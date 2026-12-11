@@ -1,31 +1,24 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
     {
-      "name": "Example Patch",
-      "description": "Example patch to start with.",
+      "name": "Unlock screen orientation",
+      "description": "Removes fixed portrait/landscape locks from all activities so the app follows the device sensor. Useful for tablets.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.example.app",
-          "name": "XYZ app",
+          "packageName": "com.shabakaty.cinemana",
+          "name": "Cinemana",
           "description": null,
           "apkFileType": "APK",
-          "appIconColor": "#FF0045",
+          "appIconColor": "#1E88E5",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.0.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "1.0.2",
+              "version": "5.3.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -34,14 +27,6 @@
           ]
         }
       ],
-      "options": []
-    },
-    {
-      "name": "Unlock screen orientation",
-      "description": "Removes fixed portrait/landscape locks from all activities so the app follows the device sensor. Useful for tablets.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": null,
       "options": []
     }
   ]

@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-11)
+
+### ✨ New Features
+
+* target Cinemana and remove example patch ([0cbedf0](https://github.com/iSoFe/cinemana-morphe-patches/commit/0cbedf00dc7da3e5d27b82176dced4bd58c8b6d2))
+
 ## [1.1.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.0.0...v1.1.0) (2026-12-11)
 
 ### ✨ New Features
