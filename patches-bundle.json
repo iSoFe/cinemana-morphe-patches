@@ -1,7 +1,7 @@
 {
-  "created_at": "",
-  "description": "",
-  "download_url": "",
+  "created_at": "2026-12-11T05:11:48",
+  "description": "## 1.0.0 (2026-12-11)\n\n### ✨ New Features\n\n* add unlock screen orientation patch ([4b1b98a](https://github.com/iSoFe/cinemana-morphe-patches/commit/4b1b98aa2cb9a104830781ff4fee2e6bfb0114dc))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.0.0/patches-1.0.0.mpp",
   "signature_download_url": "",
-  "version": ""
+  "version": "1.0.0"
 }
