@@ -1,27 +1,18 @@
-package app.morphe.patches.all.misc.orientation
+package app.template.patches.cinemana
 
 import app.morphe.patcher.patch.resourcePatch
+import app.template.patches.shared.Constants.COMPATIBILITY_CINEMANA
 import org.w3c.dom.Element
 
-/**
- * Universal resource patch: replaces any fixed android:screenOrientation
- * (portrait, landscape, sensorPortrait, ...) on every <activity> with
- * "fullSensor", so the app follows the device sensor in all four directions.
- *
- * Made for tablets where portrait-locked apps are shown letterboxed in the
- * middle of a landscape screen. Select this patch manually when patching
- * (default = false so it is never applied to other apps by accident).
- *
- * Only the manifest is touched. Orientation changes made from code
- * (setRequestedOrientation) are not affected.
- */
 @Suppress("unused")
 val unlockScreenOrientationPatch = resourcePatch(
     name = "Unlock screen orientation",
     description = "Removes fixed portrait/landscape locks from all activities so the app " +
         "follows the device sensor. Useful for tablets.",
-    default = false,
+    default = true,
 ) {
+    compatibleWith(COMPATIBILITY_CINEMANA)
+
     execute {
         var patched = 0
 
