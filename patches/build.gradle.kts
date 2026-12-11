@@ -10,15 +10,15 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
-group = "app.template"
+group = "com.isofe.patches"
 
 patches {
     // TODO: Update this section with your project details.
     about {
-        name = "UserXYZ Patches"
-        description = "Patches for apps I like"
-        source = "git@github.com:UserXYZ/morphe-patches.git"
-        author = "Awesome dev"
+        name = "iSoFe Cinemana patches"
+        description = "Unlock screen orientation for tablets"
+        source = "git@github.com:iSoFe/cinemana-morphe-patches.git"
+        author = "iSoFe"
         contact = "na"
         website = "na"
         license = "GPLv3"
