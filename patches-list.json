@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
     {
       "name": "GmsCore support",
@@ -31,7 +31,7 @@
     },
     {
       "name": "Player lock button",
-      "description": "Adds a lock button to the player that blocks touches until unlocked.",
+      "description": "Adds a lock button to the player that blocks touches until unlocked, and moves the bottom buttons below a full width seek bar.",
       "default": true,
       "category": null,
       "compatiblePackages": [

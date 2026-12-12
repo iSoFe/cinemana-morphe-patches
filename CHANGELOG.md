@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-12)
+
+### ✨ New Features
+
+* **player:** move buttons below a full width seek bar ([b5752a1](https://github.com/iSoFe/cinemana-morphe-patches/commit/b5752a1a7a5c49090b937bea68b9d97d5d121f22))
+
 ## [1.5.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-12)
 
 ### ✨ New Features
