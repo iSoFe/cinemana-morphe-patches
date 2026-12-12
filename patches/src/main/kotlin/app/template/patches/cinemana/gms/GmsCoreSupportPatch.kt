@@ -74,7 +74,7 @@ val gmsCoreSupportPatch = patch(
     name = "GmsCore support",
     description = "Allows signing in with Google by using MicroG-RE instead of Google Play services. " +
         "Use only for a normal install, not with root mount.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_CINEMANA)
 
