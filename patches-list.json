@@ -1,37 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "GmsCore support",
       "description": "Allows signing in with Google by using MicroG-RE instead of Google Play services. Use only for a normal install, not with root mount.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.shabakaty.cinemana",
-          "name": "Cinemana",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1E88E5",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "5.3.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unlock screen orientation",
-      "description": "Removes fixed portrait/landscape locks from all activities so the app follows the device sensor. Useful for tablets.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -57,8 +30,35 @@
       "options": []
     },
     {
-      "name": "Unlock screen orientation (runtime)",
-      "description": "Makes the app request sensor-based rotation when each screen opens. Works with root mount installs, where manifest changes are not applied by the system.",
+      "name": "Player lock button",
+      "description": "Adds a lock button to the player that blocks touches until unlocked.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shabakaty.cinemana",
+          "name": "Cinemana",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.3.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock screen orientation",
+      "description": "Removes the fixed portrait lock so the app follows the device sensor. Useful for tablets.",
       "default": true,
       "category": null,
       "compatiblePackages": [

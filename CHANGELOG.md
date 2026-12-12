@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-12)
+
+### ✨ New Features
+
+* merge orientation patches, add player lock button ([6c23384](https://github.com/iSoFe/cinemana-morphe-patches/commit/6c233843880e6dcf5165286f9cfd2eb8e6cb16af))
+
 ## [1.4.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-12)
 
 ### ✨ New Features
