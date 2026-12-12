@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.7.0...v1.8.0) (2026-12-12)
+
+### ✨ New Features
+
+* **player:** volume boost via audio session hook, glass HUD like local player ([18db428](https://github.com/iSoFe/cinemana-morphe-patches/commit/18db428da1f45faa25c1e6055809c84d5c05ab96))
+
 ## [1.7.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.6.1...v1.7.0) (2026-12-12)
 
 ### ✨ New Features
