@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-12T07:07:42",
-  "description": "## [1.6.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-12)\n\n### ✨ New Features\n\n* **player:** move buttons below a full width seek bar ([b5752a1](https://github.com/iSoFe/cinemana-morphe-patches/commit/b5752a1a7a5c49090b937bea68b9d97d5d121f22))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.6.0/patches-1.6.0.mpp",
+  "created_at": "2026-12-12T07:37:11",
+  "description": "## [1.6.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.6.0...v1.6.1) (2026-12-12)\n\n### 🐛 Bug Fixes\n\n* **player:** align time labels with button edge and tighten rows ([88c07f2](https://github.com/iSoFe/cinemana-morphe-patches/commit/88c07f2d6c34c7709ff90c00101e00e3585bbb88))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.6.1/patches-1.6.1.mpp",
   "signature_download_url": "",
-  "version": "1.6.0"
+  "version": "1.6.1"
 }
