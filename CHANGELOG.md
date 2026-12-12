@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-12)
+
+### ✨ New Features
+
+* unlock orientation at runtime for root installs ([0e7c2d5](https://github.com/iSoFe/cinemana-morphe-patches/commit/0e7c2d5a3f7c0e190f629668ba546b131182cba3))
+
 ## [1.2.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-11)
 
 ### ✨ New Features
