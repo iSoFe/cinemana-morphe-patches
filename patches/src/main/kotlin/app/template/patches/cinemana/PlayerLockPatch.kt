@@ -16,16 +16,56 @@ private object PlayerOnResumeFingerprint : Fingerprint(
     name = "onResume",
 )
 
-/** Adds the lock button to the bottom row of the player controls, next to the orientation button. */
+/**
+ * Reorganizes the bottom of the player controls into two rows:
+ * the progress row (current time, full width seek bar, total time) and below it a row of buttons.
+ */
 private val playerLockResourcePatch = patch {
     execute {
         resourceXml(CONTROLS_LAYOUT).use { layout ->
-            val time = layout.elements().firstOrNull {
-                it.attribute("android:id")?.endsWith("/time") == true
-            } ?: throw PatchException("Could not find the time label in the player controls layout")
+            fun find(name: String) = layout.elements().firstOrNull {
+                it.attribute("android:id")?.endsWith("/$name") == true
+            } ?: throw PatchException("Could not find $name in the player controls layout")
 
-            // Make room: the time label now ends at the lock button instead of the orientation button.
-            time.setAttribute("app:layout_constraintEnd_toStartOf", "@id/player_lock")
+            val seekRowGuideline = find("guideline4")
+            val timeCurrent = find("time_current")
+            val time = find("time")
+            val toggleOrientation = find("toggle_orientation")
+
+            // The progress row moves up to make room for the buttons row below it.
+            seekRowGuideline.setAttribute("app:layout_constraintGuide_end", "76dp")
+
+            // Time labels: wrap their content on one line, so long times never move to a second line.
+            timeCurrent.setAttribute("android:layout_width", "wrap_content")
+            timeCurrent.setAttribute("android:minWidth", "46dp")
+            timeCurrent.setAttribute("android:maxLines", "1")
+            timeCurrent.setAttribute("android:layout_marginStart", "16dp")
+
+            time.setAttribute("android:layout_width", "wrap_content")
+            time.setAttribute("android:minWidth", "46dp")
+            time.setAttribute("android:maxLines", "1")
+            time.setAttribute("app:layout_constraintEnd_toStartOf", "@id/player_seek_end_guideline")
+
+            // Orientation button moves to the buttons row, at the same side as before.
+            toggleOrientation.setAttribute("app:layout_constraintTop_toTopOf", "@id/player_buttons_guideline")
+            toggleOrientation.setAttribute("app:layout_constraintBottom_toTopOf", "@id/player_buttons_guideline")
+            toggleOrientation.setAttribute("android:layout_marginEnd", "16dp")
+
+            layout.root.appendChild("androidx.constraintlayout.widget.Guideline") {
+                setAttribute("android:id", "@+id/player_buttons_guideline")
+                setAttribute("android:layout_width", "wrap_content")
+                setAttribute("android:layout_height", "wrap_content")
+                setAttribute("android:orientation", "horizontal")
+                setAttribute("app:layout_constraintGuide_end", "28dp")
+            }
+
+            layout.root.appendChild("androidx.constraintlayout.widget.Guideline") {
+                setAttribute("android:id", "@+id/player_seek_end_guideline")
+                setAttribute("android:layout_width", "wrap_content")
+                setAttribute("android:layout_height", "wrap_content")
+                setAttribute("android:orientation", "vertical")
+                setAttribute("app:layout_constraintGuide_end", "16dp")
+            }
 
             layout.root.appendChild("ImageView") {
                 setAttribute("android:id", "@+id/player_lock")
@@ -37,8 +77,8 @@ private val playerLockResourcePatch = patch {
                 setAttribute("android:scaleType", "fitCenter")
                 setAttribute("android:contentDescription", "Lock")
                 setAttribute("app:layout_constraintEnd_toStartOf", "@id/toggle_orientation")
-                setAttribute("app:layout_constraintTop_toTopOf", "@id/guideline4")
-                setAttribute("app:layout_constraintBottom_toTopOf", "@id/guideline4")
+                setAttribute("app:layout_constraintTop_toTopOf", "@id/player_buttons_guideline")
+                setAttribute("app:layout_constraintBottom_toTopOf", "@id/player_buttons_guideline")
             }
         }
     }
@@ -47,7 +87,8 @@ private val playerLockResourcePatch = patch {
 @Suppress("unused")
 val playerLockPatch = patch(
     name = "Player lock button",
-    description = "Adds a lock button to the player that blocks touches until unlocked.",
+    description = "Adds a lock button to the player that blocks touches until unlocked, " +
+        "and moves the bottom buttons below a full width seek bar.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CINEMANA)
