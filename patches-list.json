@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "patches": [
     {
       "name": "GmsCore support",
@@ -32,6 +32,33 @@
     {
       "name": "Player lock button",
       "description": "Adds a lock button to the player that blocks touches until unlocked, and moves the bottom buttons below a full width seek bar.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shabakaty.cinemana",
+          "name": "Cinemana",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.3.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Swipe gestures",
+      "description": "Swipe up and down on the right side of the player to change the volume (up to 150%) and on the left side to change the brightness (automatic at the bottom).",
       "default": true,
       "category": null,
       "compatiblePackages": [

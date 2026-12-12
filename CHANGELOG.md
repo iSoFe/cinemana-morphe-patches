@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.6.1...v1.7.0) (2026-12-12)
+
+### ✨ New Features
+
+* **player:** swipe gestures for volume and brightness ([96c01df](https://github.com/iSoFe/cinemana-morphe-patches/commit/96c01df4175e663512ebd86bf5aef21a20f4d2ab))
+
 ## [1.6.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.6.0...v1.6.1) (2026-12-12)
 
 ### 🐛 Bug Fixes
