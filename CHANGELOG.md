@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-12)
+
+### ✨ New Features
+
+* add GmsCore support (MicroG-RE) for Google sign-in ([80e178a](https://github.com/iSoFe/cinemana-morphe-patches/commit/80e178ab9fea00e20555854e1eae88675295cedb))
+
 ## [1.3.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-12)
 
 ### ✨ New Features
