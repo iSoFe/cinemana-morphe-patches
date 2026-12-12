@@ -3,13 +3,19 @@ package app.template.extension;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.media.audiofx.LoudnessEnhancer;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -17,14 +23,15 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
+import java.util.Locale;
 
 /**
- * Vertical swipes on the player: right half = volume (up to 150% when the audio session is reachable),
- * left half = brightness (swiping below the minimum switches to automatic brightness).
+ * Vertical swipes on the player: right half = volume (up to 150%), left half = brightness
+ * (swiping below the minimum switches to automatic brightness).
  */
 @SuppressWarnings("unused")
 public final class SwipeGestures {
@@ -35,7 +42,10 @@ public final class SwipeGestures {
     private static final float MAX_LEVEL_WITH_BOOST = 1.5f;
     private static final int MILLIBELS_PER_BOOST_PERCENT = 7;
     private static final float AUTO_BRIGHTNESS_LEVEL = -0.08f;
-    private static final long INDICATOR_HIDE_DELAY_MS = 800L;
+    private static final long HUD_HIDE_DELAY_MS = 900L;
+
+    private static final int ACCENT = 0xFF9D7BFF;
+    private static final int AMBER = 0xFFFFB74D;
 
     private static final int MODE_NONE = 0;
     private static final int MODE_IGNORED = 1;
@@ -48,21 +58,42 @@ public final class SwipeGestures {
     private static int mode = MODE_NONE;
     private static float level;
 
+    private static int audioSessionId = 0;
     private static LoudnessEnhancer enhancer;
     private static int enhancerSession = -1;
     private static int boostPercent = 0;
 
-    private static WeakReference<TextView> indicatorRef = new WeakReference<TextView>(null);
+    private static WeakReference<HudPill> hudRef = new WeakReference<HudPill>(null);
 
-    private static final Runnable HIDE_INDICATOR = new Runnable() {
+    private static final Runnable HIDE_HUD = new Runnable() {
         @Override
         public void run() {
-            TextView tv = indicatorRef.get();
-            if (tv != null) tv.setVisibility(View.GONE);
+            HudPill pill = hudRef.get();
+            if (pill != null) pill.setVisibility(View.GONE);
         }
     };
 
     private SwipeGestures() {
+    }
+
+    /** Called by the patch right after the player creates its audio session id. */
+    public static void onAudioSessionId(int sessionId) {
+        try {
+            audioSessionId = sessionId;
+            if (enhancer != null && enhancerSession != sessionId) {
+                try {
+                    enhancer.release();
+                } catch (Throwable ignored) {
+                }
+                enhancer = null;
+                enhancerSession = -1;
+            }
+            // Keep the chosen boost for the next video, which gets a new player and audio session.
+            if (boostPercent > 0 && sessionId != 0 && ensureEnhancerForSession(sessionId)) {
+                applyBoost(boostPercent);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     /** Called from CinemanaPlayerView.onScroll. Returns true when the swipe was used. */
@@ -92,7 +123,7 @@ public final class SwipeGestures {
     }
 
     private static int startGesture(View view, MotionEvent e1, MotionEvent e2) {
-        float margin = dp(view, EDGE_MARGIN_DP);
+        float margin = dp(view.getContext(), EDGE_MARGIN_DP);
         float x = e1.getX();
         int width = view.getWidth();
         if (x < margin || x > width - margin) return MODE_IGNORED;
@@ -121,7 +152,7 @@ public final class SwipeGestures {
         AudioManager am = (AudioManager) view.getContext().getSystemService(Context.AUDIO_SERVICE);
         if (am == null) return;
 
-        boolean boostOk = ALLOW_VOLUME_BOOST && ensureEnhancer(view);
+        boolean boostOk = ALLOW_VOLUME_BOOST && ensureEnhancer();
         float maxLevel = boostOk ? MAX_LEVEL_WITH_BOOST : 1f;
         level = Math.max(0f, Math.min(maxLevel, level + delta));
 
@@ -131,7 +162,11 @@ public final class SwipeGestures {
         boostPercent = Math.round(Math.max(0f, level - 1f) * 100f);
         applyBoost(boostPercent);
 
-        showIndicator(view, "Volume " + Math.round(level * 100f) + "%");
+        showHud(view,
+                level <= 0.001f ? IconView.VOLUME_OFF : IconView.VOLUME,
+                level / maxLevel,
+                level > 1f ? AMBER : ACCENT,
+                Math.round(level * 100f) + "%");
     }
 
     private static void changeBrightness(View view, float delta) {
@@ -142,17 +177,17 @@ public final class SwipeGestures {
         Window window = activity.getWindow();
         WindowManager.LayoutParams params = window.getAttributes();
 
-        String text;
         if (level < 0f) {
             params.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
-            text = "Brightness: Auto";
+            window.setAttributes(params);
+            String auto = "ar".equals(Locale.getDefault().getLanguage()) ? "\u062A\u0644\u0642\u0627\u0626\u064A" : "Auto";
+            showHud(view, IconView.BRIGHTNESS_AUTO, 0f, ACCENT, auto);
         } else {
             float value = Math.max(0.01f, level);
             params.screenBrightness = value;
-            text = "Brightness " + Math.round(value * 100f) + "%";
+            window.setAttributes(params);
+            showHud(view, IconView.BRIGHTNESS, value, ACCENT, Math.round(value * 100f) + "%");
         }
-        window.setAttributes(params);
-        showIndicator(view, text);
     }
 
     private static float systemBrightness(Context context) {
@@ -166,34 +201,11 @@ public final class SwipeGestures {
 
     // ---------------------------------------------------------------- volume boost
 
-    private static int audioSessionId(View view) {
-        try {
-            Object player = call(view, "getPlayer");
-            if (player == null) return 0;
-            Object id = call(player, "getAudioSessionId");
-            return id instanceof Integer ? (Integer) id : 0;
-        } catch (Throwable t) {
-            return 0;
-        }
+    private static boolean ensureEnhancer() {
+        return audioSessionId != 0 && ensureEnhancerForSession(audioSessionId);
     }
 
-    private static Object call(Object target, String name) throws Exception {
-        Class<?> type = target.getClass();
-        while (type != null) {
-            try {
-                Method method = type.getDeclaredMethod(name);
-                method.setAccessible(true);
-                return method.invoke(target);
-            } catch (NoSuchMethodException ignored) {
-                type = type.getSuperclass();
-            }
-        }
-        throw new NoSuchMethodException(name);
-    }
-
-    private static boolean ensureEnhancer(View view) {
-        int session = audioSessionId(view);
-        if (session == 0) return false;
+    private static boolean ensureEnhancerForSession(int session) {
         if (enhancer != null && enhancerSession == session) return true;
         try {
             if (enhancer != null) enhancer.release();
@@ -223,38 +235,185 @@ public final class SwipeGestures {
         }
     }
 
-    // ---------------------------------------------------------------- UI helpers
+    // ---------------------------------------------------------------- HUD
 
-    private static void showIndicator(View view, String text) {
+    private static void showHud(View view, int icon, float fraction, int barColor, String label) {
         if (!(view instanceof ViewGroup)) return;
         ViewGroup parent = (ViewGroup) view;
 
-        TextView tv = indicatorRef.get();
-        if (tv == null || tv.getParent() != parent) {
-            tv = new TextView(view.getContext());
-            tv.setTextColor(Color.WHITE);
-            tv.setTextSize(16f);
-            int h = dp(view, 16f);
-            int v = dp(view, 8f);
-            tv.setPadding(h, v, h, v);
-            GradientDrawable background = new GradientDrawable();
-            background.setColor(0xB3000000);
-            background.setCornerRadius(dp(view, 20f));
-            tv.setBackground(background);
+        HudPill pill = hudRef.get();
+        if (pill == null || pill.getParent() != parent) {
+            pill = new HudPill(view.getContext());
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-            params.topMargin = dp(view, 48f);
-            parent.addView(tv, params);
-            indicatorRef = new WeakReference<TextView>(tv);
+            params.topMargin = dp(view.getContext(), 36f);
+            parent.addView(pill, params);
+            hudRef = new WeakReference<HudPill>(pill);
         }
 
-        tv.setText(text);
-        tv.setVisibility(View.VISIBLE);
-        tv.bringToFront();
-        HANDLER.removeCallbacks(HIDE_INDICATOR);
-        HANDLER.postDelayed(HIDE_INDICATOR, INDICATOR_HIDE_DELAY_MS);
+        pill.icon.setType(icon);
+        pill.bar.set(fraction, barColor);
+        pill.label.setText(label);
+        pill.setVisibility(View.VISIBLE);
+        pill.bringToFront();
+        HANDLER.removeCallbacks(HIDE_HUD);
+        HANDLER.postDelayed(HIDE_HUD, HUD_HIDE_DELAY_MS);
     }
+
+    /** Glass pill: icon, thin progress bar and percentage, like the HUD of the local player app. */
+    private static final class HudPill extends LinearLayout {
+        final IconView icon;
+        final BarView bar;
+        final TextView label;
+
+        HudPill(Context context) {
+            super(context);
+            setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.CENTER_VERTICAL);
+            float density = context.getResources().getDisplayMetrics().density;
+            setPadding(dp(context, 16f), dp(context, 10f), dp(context, 16f), dp(context, 10f));
+
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(0xC715151C);
+            background.setCornerRadius(dp(context, 20f));
+            background.setStroke(Math.max(1, Math.round(0.75f * density)), 0x24FFFFFF);
+            setBackground(background);
+            setElevation(dp(context, 6f));
+
+            icon = new IconView(context);
+            addView(icon, new LinearLayout.LayoutParams(dp(context, 20f), dp(context, 20f)));
+
+            bar = new BarView(context);
+            LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(dp(context, 116f), dp(context, 4f));
+            barParams.leftMargin = dp(context, 12f);
+            barParams.rightMargin = dp(context, 12f);
+            addView(bar, barParams);
+
+            label = new TextView(context);
+            label.setTextColor(Color.WHITE);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            label.setTypeface(Typeface.DEFAULT_BOLD);
+            label.setMinWidth(dp(context, 40f));
+            addView(label, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+    }
+
+    private static final class BarView extends View {
+        private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float fraction;
+
+        BarView(Context context) {
+            super(context);
+            track.setColor(0x33FFFFFF);
+            fill.setColor(ACCENT);
+        }
+
+        void set(float fraction, int color) {
+            this.fraction = Math.max(0f, Math.min(1f, fraction));
+            fill.setColor(color);
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float w = getWidth();
+            float h = getHeight();
+            float r = h / 2f;
+            canvas.drawRoundRect(0f, 0f, w, h, r, r, track);
+            if (fraction > 0f) {
+                canvas.drawRoundRect(0f, 0f, Math.max(h, w * fraction), h, r, r, fill);
+            }
+        }
+    }
+
+    /** Small icons drawn in code (speaker, muted speaker, sun, sun with A). */
+    private static final class IconView extends View {
+        static final int VOLUME = 0;
+        static final int VOLUME_OFF = 1;
+        static final int BRIGHTNESS = 2;
+        static final int BRIGHTNESS_AUTO = 3;
+
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int type = VOLUME;
+
+        IconView(Context context) {
+            super(context);
+            fill.setColor(Color.WHITE);
+            fill.setStyle(Paint.Style.FILL);
+            stroke.setColor(Color.WHITE);
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeCap(Paint.Cap.ROUND);
+            stroke.setStrokeWidth(2f);
+            text.setColor(Color.WHITE);
+            text.setTextAlign(Paint.Align.CENTER);
+            text.setTypeface(Typeface.DEFAULT_BOLD);
+            text.setTextSize(8.5f);
+        }
+
+        void setType(int type) {
+            if (this.type != type) {
+                this.type = type;
+                invalidate();
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float scale = Math.min(getWidth(), getHeight()) / 24f;
+            canvas.save();
+            canvas.scale(scale, scale);
+            if (type == VOLUME || type == VOLUME_OFF) {
+                drawSpeaker(canvas);
+            } else {
+                drawSun(canvas, type == BRIGHTNESS_AUTO);
+            }
+            canvas.restore();
+        }
+
+        private void drawSpeaker(Canvas canvas) {
+            Path body = new Path();
+            body.moveTo(3f, 9f);
+            body.lineTo(7f, 9f);
+            body.lineTo(12f, 4f);
+            body.lineTo(12f, 20f);
+            body.lineTo(7f, 15f);
+            body.lineTo(3f, 15f);
+            body.close();
+            canvas.drawPath(body, fill);
+
+            if (type == VOLUME_OFF) {
+                canvas.drawLine(15.5f, 9.5f, 21f, 15f, stroke);
+                canvas.drawLine(21f, 9.5f, 15.5f, 15f, stroke);
+            } else {
+                canvas.drawArc(new RectF(12f - 4.5f, 12f - 4.5f, 12f + 4.5f, 12f + 4.5f), -45f, 90f, false, stroke);
+                canvas.drawArc(new RectF(12f - 8f, 12f - 8f, 12f + 8f, 12f + 8f), -45f, 90f, false, stroke);
+            }
+        }
+
+        private void drawSun(Canvas canvas, boolean auto) {
+            for (int i = 0; i < 8; i++) {
+                double angle = i * Math.PI / 4.0;
+                float cos = (float) Math.cos(angle);
+                float sin = (float) Math.sin(angle);
+                canvas.drawLine(12f + cos * 7.6f, 12f + sin * 7.6f, 12f + cos * 10.4f, 12f + sin * 10.4f, stroke);
+            }
+            if (auto) {
+                canvas.drawCircle(12f, 12f, 5.2f, stroke);
+                float y = 12f - (text.ascent() + text.descent()) / 2f;
+                canvas.drawText("A", 12f, y, text);
+            } else {
+                canvas.drawCircle(12f, 12f, 4.4f, fill);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- helpers
 
     private static Activity findActivity(Context context) {
         while (context instanceof ContextWrapper) {
@@ -264,7 +423,7 @@ public final class SwipeGestures {
         return null;
     }
 
-    private static int dp(View view, float value) {
-        return (int) (value * view.getResources().getDisplayMetrics().density + 0.5f);
+    private static int dp(Context context, float value) {
+        return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
     }
 }
