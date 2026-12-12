@@ -33,17 +33,19 @@ private val playerLockResourcePatch = patch {
             val toggleOrientation = find("toggle_orientation")
 
             // The progress row moves up to make room for the buttons row below it.
-            seekRowGuideline.setAttribute("app:layout_constraintGuide_end", "76dp")
+            seekRowGuideline.setAttribute("app:layout_constraintGuide_end", "64dp")
 
             // Time labels: wrap their content on one line, so long times never move to a second line.
             timeCurrent.setAttribute("android:layout_width", "wrap_content")
             timeCurrent.setAttribute("android:minWidth", "46dp")
             timeCurrent.setAttribute("android:maxLines", "1")
             timeCurrent.setAttribute("android:layout_marginStart", "16dp")
+            timeCurrent.setAttribute("android:gravity", "start")
 
             time.setAttribute("android:layout_width", "wrap_content")
             time.setAttribute("android:minWidth", "46dp")
             time.setAttribute("android:maxLines", "1")
+            time.setAttribute("android:gravity", "end")
             time.setAttribute("app:layout_constraintEnd_toStartOf", "@id/player_seek_end_guideline")
 
             // Orientation button moves to the buttons row, at the same side as before.
