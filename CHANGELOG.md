@@ -1,3 +1,9 @@
+## [1.6.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.6.0...v1.6.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **player:** align time labels with button edge and tighten rows ([88c07f2](https://github.com/iSoFe/cinemana-morphe-patches/commit/88c07f2d6c34c7709ff90c00101e00e3585bbb88))
+
 ## [1.6.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-12)
 
 ### ✨ New Features
