@@ -19,11 +19,11 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.8.0](https://github.com/iSoFe/cinemana-morphe-patches/releases/tag/v1.8.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.9.0](https://github.com/iSoFe/cinemana-morphe-patches/releases/tag/v1.9.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**5 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Cinemana**](PATCHES.md#cinemana-comshabakatycinemana) | 4 | `5.3.3` | [`com.shabakaty.cinemana`](https://play.google.com/store/apps/details?id=com.shabakaty.cinemana) |
+| 1 | [**Cinemana**](PATCHES.md#cinemana-comshabakatycinemana) | 5 | `5.3.3` | [`com.shabakaty.cinemana`](https://play.google.com/store/apps/details?id=com.shabakaty.cinemana) |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.8.0** (`main`) · **4 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.9.0** (`main`) · **5 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -11,6 +11,7 @@
 | Patch | Details |
 |---|---|
 | **GmsCore support** | Allows signing in with Google by using MicroG-RE instead of Google Play services. Use only for a normal install, not with root mount. |
+| **Hold for speed** | Press and hold on the player to play at 2x, and release to go back. The long press no longer opens the player settings, use the settings button instead. |
 | **Player lock button** | Adds a lock button to the player that blocks touches until unlocked, and moves the bottom buttons below a full width seek bar. |
 | **Swipe gestures** | Swipe up and down on the right side of the player to change the volume (up to 150%) and on the left side to change the brightness (automatic at the bottom). |
 | **Unlock screen orientation** | Removes the fixed portrait lock so the app follows the device sensor. Useful for tablets. |

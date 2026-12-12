@@ -1,3 +1,9 @@
+## [1.9.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-12)
+
+### ✨ New Features
+
+* **player:** hold to play at 2x speed ([8fd6af4](https://github.com/iSoFe/cinemana-morphe-patches/commit/8fd6af4b474fd005b249209934ec46fa8d8cb708))
+
 ## [1.8.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.7.0...v1.8.0) (2026-12-12)
 
 ### ✨ New Features

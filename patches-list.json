@@ -1,10 +1,37 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "patches": [
     {
       "name": "GmsCore support",
       "description": "Allows signing in with Google by using MicroG-RE instead of Google Play services. Use only for a normal install, not with root mount.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shabakaty.cinemana",
+          "name": "Cinemana",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.3.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hold for speed",
+      "description": "Press and hold on the player to play at 2x, and release to go back. The long press no longer opens the player settings, use the settings button instead.",
       "default": true,
       "category": null,
       "compatiblePackages": [
