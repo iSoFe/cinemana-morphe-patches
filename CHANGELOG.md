@@ -1,3 +1,9 @@
+## [1.10.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-13)
+
+### ✨ New Features
+
+* **player:** lock behaves like the local player (instant hide, glass unlock pill) ([9f51395](https://github.com/iSoFe/cinemana-morphe-patches/commit/9f51395cdd981b184763ef236dba7c1eb3fe8151))
+
 ## [1.9.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-12)
 
 ### ✨ New Features
