@@ -78,6 +78,7 @@ public final class PlayerSheets {
     private static void open(Activity activity, View button, int kind) {
         try {
             View controller = findController(button);
+            if (kind == QUALITY && controller != null && QualityMenu.show(activity, button, controller)) return;
             Object action = null;
             if (controller != null) {
                 String title = titleOf(activity, kind);
