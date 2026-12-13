@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-13T12:44:33",
-  "description": "## [1.15.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.14.0...v1.15.0) (2026-12-13)\n\n### ✨ New Features\n\n* **player:** redesigned settings menu like the local player ([a29d19a](https://github.com/iSoFe/cinemana-morphe-patches/commit/a29d19ae32087ce6f1d6c9ea1f4a9271c0414b4d))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.15.0/patches-1.15.0.mpp",
+  "created_at": "2026-12-13T13:15:50",
+  "description": "## [1.15.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.15.0...v1.15.1) (2026-12-13)\n\n### 🐛 Bug Fixes\n\n* **player:** settings menu sits above the seek row, short names, centered tabs, controls stay visible ([3547dd2](https://github.com/iSoFe/cinemana-morphe-patches/commit/3547dd23d7087885340d5233bc342cae7a54db9b))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.15.1/patches-1.15.1.mpp",
   "signature_download_url": "",
-  "version": "1.15.0"
+  "version": "1.15.1"
 }
