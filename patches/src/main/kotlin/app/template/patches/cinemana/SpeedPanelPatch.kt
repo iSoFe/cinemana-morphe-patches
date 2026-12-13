@@ -15,7 +15,7 @@ private object SpeedPanelOnResumeFingerprint : Fingerprint(
     name = "onResume",
 )
 
-/** Adds the speed button to the bottom row, at the start side of the lock button. */
+/** Adds the speed button to the bottom row, second slot of the left group (after subtitles). */
 private val speedButtonResourcePatch = patch {
     dependsOn(playerLockPatch)
 
@@ -25,12 +25,12 @@ private val speedButtonResourcePatch = patch {
                 setAttribute("android:id", "@+id/player_speed")
                 setAttribute("android:layout_width", "38dp")
                 setAttribute("android:layout_height", "38dp")
-                setAttribute("android:layout_marginEnd", "4dp")
+                setAttribute("android:layout_marginStart", "4dp")
                 setAttribute("android:padding", "8dp")
                 setAttribute("android:background", "@drawable/ripple")
                 setAttribute("android:scaleType", "fitCenter")
                 setAttribute("android:contentDescription", "Speed")
-                setAttribute("app:layout_constraintEnd_toStartOf", "@id/player_lock")
+                setAttribute("app:layout_constraintStart_toEndOf", "@id/player_subtitles")
                 setAttribute("app:layout_constraintTop_toTopOf", "@id/player_buttons_guideline")
                 setAttribute("app:layout_constraintBottom_toTopOf", "@id/player_buttons_guideline")
             }
