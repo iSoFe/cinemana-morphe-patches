@@ -1,3 +1,9 @@
+## [1.15.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.14.0...v1.15.0) (2026-12-13)
+
+### ✨ New Features
+
+* **player:** redesigned settings menu like the local player ([a29d19a](https://github.com/iSoFe/cinemana-morphe-patches/commit/a29d19ae32087ce6f1d6c9ea1f4a9271c0414b4d))
+
 ## [1.14.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-13)
 
 ### ✨ New Features
