@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-12T16:09:13",
-  "description": "## [1.9.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-12)\n\n### ✨ New Features\n\n* **player:** hold to play at 2x speed ([8fd6af4](https://github.com/iSoFe/cinemana-morphe-patches/commit/8fd6af4b474fd005b249209934ec46fa8d8cb708))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.9.0/patches-1.9.0.mpp",
+  "created_at": "2026-12-13T01:12:05",
+  "description": "## [1.10.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-13)\n\n### ✨ New Features\n\n* **player:** lock behaves like the local player (instant hide, glass unlock pill) ([9f51395](https://github.com/iSoFe/cinemana-morphe-patches/commit/9f51395cdd981b184763ef236dba7c1eb3fe8151))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.10.0/patches-1.10.0.mpp",
   "signature_download_url": "",
-  "version": "1.9.0"
+  "version": "1.10.0"
 }
