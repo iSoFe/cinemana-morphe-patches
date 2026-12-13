@@ -1,3 +1,9 @@
+## [1.14.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-13)
+
+### ✨ New Features
+
+* **player:** small quality menu above the quality button ([1faa7ae](https://github.com/iSoFe/cinemana-morphe-patches/commit/1faa7ae827b277e488787255dd7f004199deb615))
+
 ## [1.13.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.12.0...v1.13.0) (2026-12-13)
 
 ### ✨ New Features
