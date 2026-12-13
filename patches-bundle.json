@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-13T07:48:57",
-  "description": "## [1.13.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.12.0...v1.13.0) (2026-12-13)\n\n### ✨ New Features\n\n* **player:** arrange the bottom bar like the local player ([1c03ddd](https://github.com/iSoFe/cinemana-morphe-patches/commit/1c03ddd3b52e7367af29529b3b45a2306eb68162))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.13.0/patches-1.13.0.mpp",
+  "created_at": "2026-12-13T08:07:57",
+  "description": "## [1.14.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-13)\n\n### ✨ New Features\n\n* **player:** small quality menu above the quality button ([1faa7ae](https://github.com/iSoFe/cinemana-morphe-patches/commit/1faa7ae827b277e488787255dd7f004199deb615))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.14.0/patches-1.14.0.mpp",
   "signature_download_url": "",
-  "version": "1.13.0"
+  "version": "1.14.0"
 }
