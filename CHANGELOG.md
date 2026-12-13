@@ -1,3 +1,9 @@
+## [1.16.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.15.1...v1.16.0) (2026-12-13)
+
+### ✨ New Features
+
+* **home:** taller banner, no top bar and bigger poster cards on tablets ([e913656](https://github.com/iSoFe/cinemana-morphe-patches/commit/e913656363621d944929a8fd316c097bfc76efae))
+
 ## [1.15.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.15.0...v1.15.1) (2026-12-13)
 
 ### 🐛 Bug Fixes
