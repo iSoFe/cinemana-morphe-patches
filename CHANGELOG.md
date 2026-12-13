@@ -1,3 +1,9 @@
+## [1.11.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-13)
+
+### ✨ New Features
+
+* **player:** speed button with ruler panel ([c4ade3e](https://github.com/iSoFe/cinemana-morphe-patches/commit/c4ade3ec3e81e77aaa3ff2e06fc1416a56037695))
+
 ## [1.10.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-13)
 
 ### ✨ New Features
