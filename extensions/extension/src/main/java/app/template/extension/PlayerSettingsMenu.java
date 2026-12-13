@@ -78,7 +78,7 @@ public final class PlayerSettingsMenu {
             "\u0627\u0644\u062A\u0631\u062C\u0645\u0629",
             "\u0627\u0644\u0633\u0631\u0639\u0629",
             "\u0641\u062A\u0631\u0629 \u0627\u0644\u062A\u0645\u0631\u064A\u0631",
-            "\u062D\u0630\u0641 \u0627\u0644\u0645\u0634\u0627\u0647\u062F \u063A\u064A\u0631 \u0627\u0644\u0644\u0627\u0626\u0642\u0629",
+            "\u062A\u062E\u0637\u064A \u0627\u0644\u0645\u0634\u0627\u0647\u062F \u0627\u0644\u062C\u0631\u064A\u0626\u0629",
             "\u0627\u0644\u062D\u0644\u0642\u0629 \u0627\u0644\u062A\u0627\u0644\u064A\u0629 \u062A\u0644\u0642\u0627\u0626\u064A\u0627\u064B"
     };
     private static final String[] SHORT_EN = {
@@ -803,6 +803,7 @@ public final class PlayerSettingsMenu {
 
         /** Short names for the rows: the app's own names are long and wrap to two lines. */
         String shortTitle(String title) {
+            if ("\u062A\u062E\u0637\u064A \u0627\u0644\u0645\u0634\u0627\u0647\u062F \u063A\u064A\u0631 \u0627\u0644\u0644\u0627\u0626\u0642\u0629".equals(title)) return isArabic() ? SHORT_AR[4] : SHORT_EN[4];
             for (int i = 0; i < SHORT_RES.length; i++) {
                 String t = resTitle(SHORT_RES[i]);
                 if (t != null && t.equals(title)) return isArabic() ? SHORT_AR[i] : SHORT_EN[i];
