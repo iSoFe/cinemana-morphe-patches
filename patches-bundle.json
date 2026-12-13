@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-13T07:04:53",
-  "description": "## [1.11.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-13)\n\n### ✨ New Features\n\n* **player:** speed button with ruler panel ([c4ade3e](https://github.com/iSoFe/cinemana-morphe-patches/commit/c4ade3ec3e81e77aaa3ff2e06fc1416a56037695))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.11.0/patches-1.11.0.mpp",
+  "created_at": "2026-12-13T07:36:23",
+  "description": "## [1.12.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-13)\n\n### ✨ New Features\n\n* **player:** quality and subtitles buttons in the bottom bar ([b3673ba](https://github.com/iSoFe/cinemana-morphe-patches/commit/b3673baa12d3b37a013a95db505e5f6b09f6d517))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.12.0/patches-1.12.0.mpp",
   "signature_download_url": "",
-  "version": "1.11.0"
+  "version": "1.12.0"
 }
