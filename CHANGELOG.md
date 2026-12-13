@@ -1,3 +1,9 @@
+## [1.15.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.15.0...v1.15.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **player:** settings menu sits above the seek row, short names, centered tabs, controls stay visible ([3547dd2](https://github.com/iSoFe/cinemana-morphe-patches/commit/3547dd23d7087885340d5233bc342cae7a54db9b))
+
 ## [1.15.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.14.0...v1.15.0) (2026-12-13)
 
 ### ✨ New Features
