@@ -3,10 +3,10 @@ package app.template.extension;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
-import android.graphics.ColorFilter;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -15,6 +15,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -37,8 +38,9 @@ import java.util.Locale;
 
 /**
  * Redesigned player settings panel. It reads the items of the app's own settings sheet
- * (rows, options and switches) and shows them in a glass side panel. Every action is the
- * app's own action, so nothing is re-implemented. If anything fails, the original sheet opens.
+ * (rows, options and switches) and shows them in a glass panel that sits right above the
+ * seek bar row, over the settings button. Every action is the app's own action, so nothing
+ * is re-implemented. If anything fails, the original sheet opens.
  */
 @SuppressWarnings("unused")
 public final class PlayerSettingsMenu {
@@ -66,6 +68,22 @@ public final class PlayerSettingsMenu {
     private static final int L_PLAYBACK = 2;
     private static final int L_OPTIONS = 3;
     private static final int L_UNAVAILABLE = 4;
+
+    private static final String[] SHORT_RES = {
+            "video_quality", "subtitles_txt", "playback_speed_txt", "seek_period_txt",
+            "parental_skipping", "auto_play_next_episode_txt"
+    };
+    private static final String[] SHORT_AR = {
+            "\u0627\u0644\u062C\u0648\u062F\u0629",
+            "\u0627\u0644\u062A\u0631\u062C\u0645\u0629",
+            "\u0627\u0644\u0633\u0631\u0639\u0629",
+            "\u0641\u062A\u0631\u0629 \u0627\u0644\u062A\u0645\u0631\u064A\u0631",
+            "\u062D\u0630\u0641 \u0627\u0644\u0645\u0634\u0627\u0647\u062F \u063A\u064A\u0631 \u0627\u0644\u0644\u0627\u0626\u0642\u0629",
+            "\u0627\u0644\u062D\u0644\u0642\u0629 \u0627\u0644\u062A\u0627\u0644\u064A\u0629 \u062A\u0644\u0642\u0627\u0626\u064A\u0627\u064B"
+    };
+    private static final String[] SHORT_EN = {
+            "Quality", "Subtitles", "Speed", "Seek period", "Skip scenes", "Auto-play next"
+    };
 
     private static Menu current;
 
@@ -116,7 +134,7 @@ public final class PlayerSettingsMenu {
             if (controller == null) return;
             boolean ok = false;
             try {
-                ok = new Menu(activity, controller).show();
+                ok = new Menu(activity, controller, button).show();
             } catch (Throwable ignored) {
             }
             if (!ok) fallbackOriginal(controller);
@@ -153,6 +171,7 @@ public final class PlayerSettingsMenu {
         return null;
     }
 
+    /** Restarts the controller's auto hide countdown. */
     private static void restartAutoHide(View controller) {
         try {
             callNoArg(controller, "D");
@@ -221,8 +240,12 @@ public final class PlayerSettingsMenu {
         throw new NoSuchMethodException("invoke");
     }
 
+    private static boolean isArabic() {
+        return "ar".equals(Locale.getDefault().getLanguage());
+    }
+
     private static String str(int key) {
-        boolean ar = "ar".equals(Locale.getDefault().getLanguage());
+        boolean ar = isArabic();
         switch (key) {
             case L_SETTINGS:
                 return ar ? "\u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A" : "Settings";
@@ -252,6 +275,7 @@ public final class PlayerSettingsMenu {
     private static final class Entry {
         int kind;
         String title = "";
+        String rawTitle = "";
         String value = "";
         Drawable icon;
         boolean flag;
@@ -263,17 +287,30 @@ public final class PlayerSettingsMenu {
     private static final class Menu {
         final Activity activity;
         final View controller;
+        final View anchor;
         final float density;
         final boolean rtl;
+        final Handler handler = new Handler(Looper.getMainLooper());
         final ArrayList<Page> pages = new ArrayList<Page>();
         FrameLayout scrim;
         LinearLayout header;
         LinearLayout body;
         ScrollView scroll;
 
-        Menu(Activity activity, View controller) {
+        /** While the panel is open the controls stay on screen: the hide countdown is restarted every second. */
+        final Runnable keepAlive = new Runnable() {
+            @Override
+            public void run() {
+                if (!isShown()) return;
+                restartAutoHide(controller);
+                handler.postDelayed(this, 1000L);
+            }
+        };
+
+        Menu(Activity activity, View controller, View anchor) {
             this.activity = activity;
             this.controller = controller;
+            this.anchor = anchor;
             this.density = activity.getResources().getDisplayMetrics().density;
             this.rtl = activity.getResources().getConfiguration().getLayoutDirection()
                     == View.LAYOUT_DIRECTION_RTL;
@@ -288,10 +325,13 @@ public final class PlayerSettingsMenu {
         }
 
         void close() {
+            handler.removeCallbacks(keepAlive);
+            boolean wasShown = isShown();
             if (scrim != null && scrim.getParent() instanceof ViewGroup) {
                 ((ViewGroup) scrim.getParent()).removeView(scrim);
             }
             if (current == this) current = null;
+            if (wasShown) restartAutoHide(controller);
         }
 
         void back() {
@@ -308,6 +348,25 @@ public final class PlayerSettingsMenu {
             }
         }
 
+        /** Top of the time and seek bar row, in the coordinates of the content frame. */
+        int topOfSeekRow(int[] contentLocation) {
+            String[] names = {"player_playback_seek_bar", "time_current", "time"};
+            int best = Integer.MAX_VALUE;
+            int[] loc = new int[2];
+            for (String name : names) {
+                int id = activity.getResources().getIdentifier(name, "id", activity.getPackageName());
+                View v = id == 0 ? null : activity.findViewById(id);
+                if (v == null || v.getVisibility() != View.VISIBLE || v.getHeight() == 0) continue;
+                v.getLocationOnScreen(loc);
+                best = Math.min(best, loc[1] - contentLocation[1]);
+            }
+            if (best == Integer.MAX_VALUE) {
+                anchor.getLocationOnScreen(loc);
+                best = loc[1] - contentLocation[1];
+            }
+            return best;
+        }
+
         boolean show() throws Exception {
             Object builder = callNoArg(controller, "getSettingsBottomSheetList");
             List<?> list = listOf(builder);
@@ -315,7 +374,7 @@ public final class PlayerSettingsMenu {
             pages.add(new Page(str(L_SETTINGS), list, true));
 
             scrim = new FrameLayout(activity);
-            scrim.setBackgroundColor(0x6B000000);
+            scrim.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             scrim.setClickable(true);
             scrim.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -350,17 +409,47 @@ public final class PlayerSettingsMenu {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             View content = activity.findViewById(android.R.id.content);
-            int width = Math.max(dp(240f), Math.min(dp(320f), content.getWidth() - dp(24f)));
+            int[] contentLocation = new int[2];
+            content.getLocationOnScreen(contentLocation);
+            int[] buttonLocation = new int[2];
+            anchor.getLocationOnScreen(buttonLocation);
+
+            int margin = dp(12f);
+            int width = Math.max(dp(240f), Math.min(dp(300f), content.getWidth() - 2 * margin));
+            int centerX = buttonLocation[0] - contentLocation[0] + anchor.getWidth() / 2;
+            int left = Math.max(margin, Math.min(centerX - width / 2, content.getWidth() - width - margin));
+            int bottom = content.getHeight() - topOfSeekRow(contentLocation) + dp(8f);
+
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                    width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-            params.setMargins(dp(12f), dp(12f), dp(12f), dp(12f));
+                    width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT);
+            params.leftMargin = left;
+            params.topMargin = margin;
+            params.bottomMargin = Math.max(dp(8f), bottom);
             scrim.addView(panel, params);
 
             render();
             if (body.getChildCount() == 0) return false;
+
+            final int[] size = {0, 0};
+            scrim.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int l, int t, int r, int b,
+                                           int oldL, int oldT, int oldR, int oldB) {
+                    int w = r - l;
+                    int h = b - t;
+                    if (size[0] == 0) {
+                        size[0] = w;
+                        size[1] = h;
+                    } else if (w != size[0] || h != size[1]) {
+                        close();
+                    }
+                }
+            });
+
             restartAutoHide(controller);
             activity.addContentView(scrim, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            handler.postDelayed(keepAlive, 1000L);
             current = this;
             return true;
         }
@@ -386,6 +475,7 @@ public final class PlayerSettingsMenu {
                 header.addView(back, new LinearLayout.LayoutParams(dp(32f), dp(32f)));
             }
             TextView title = textView(page.title, 16f, TEXT, true);
+            oneLine(title);
             LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             if (!page.root) titleParams.setMarginStart(dp(10f));
@@ -410,19 +500,18 @@ public final class PlayerSettingsMenu {
                     switches.add(e);
                 } else if (e.kind == KIND_NOTE) {
                     continue;
-                } else if (zoom == null && e.kind == KIND_NAV && zoomTitle != null && zoomTitle.equals(e.title)) {
+                } else if (zoom == null && e.kind == KIND_NAV && zoomTitle != null && zoomTitle.equals(e.rawTitle)) {
                     zoom = e;
                 } else {
                     nav.add(e);
                 }
             }
             ArrayList<Entry> ordered = new ArrayList<Entry>();
-            String[] order = {"video_quality", "subtitles_txt", "playback_speed_txt", "seek_period_txt"};
-            for (String name : order) {
-                String title = resTitle(name);
+            for (int i = 0; i < 4; i++) {
+                String title = resTitle(SHORT_RES[i]);
                 if (title == null) continue;
                 for (Entry e : nav) {
-                    if (!ordered.contains(e) && title.equals(e.title)) {
+                    if (!ordered.contains(e) && title.equals(e.rawTitle)) {
                         ordered.add(e);
                         break;
                     }
@@ -463,7 +552,7 @@ public final class PlayerSettingsMenu {
             if (!group.isEmpty()) addCard(group);
         }
 
-        /** Shows the two or three zoom choices as filled tabs. Returns false when they are not available. */
+        /** Shows the zoom choices as filled tabs. Returns false when they are not available. */
         boolean addTabs(Entry zoom) {
             List<?> sub;
             try {
@@ -492,6 +581,8 @@ public final class PlayerSettingsMenu {
                 final Entry option = options.get(i);
                 TextView tab = textView(option.title, 13f, TEXT_SOFT, false);
                 tab.setGravity(Gravity.CENTER);
+                tab.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+                oneLine(tab);
                 styleTab(tab, i == selected);
                 tab.setOnClickListener(new View.OnClickListener() {
                     @Override
@@ -499,6 +590,7 @@ public final class PlayerSettingsMenu {
                         try {
                             invoke0(option.cb);
                             for (int j = 0; j < tabs.size(); j++) styleTab(tabs.get(j), j == index);
+                            restartAutoHide(controller);
                         } catch (Throwable t) {
                             toastUnavailable();
                         }
@@ -586,8 +678,9 @@ public final class PlayerSettingsMenu {
         View navRow(final Entry e) {
             LinearLayout row = baseRow();
             addIcon(row, e.icon);
-            row.addView(textView(e.title, 14f, TEXT, false),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView title = textView(e.title, 14f, TEXT, false);
+            oneLine(title);
+            row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             addBadge(row, e.value);
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(dp(18f), dp(18f));
             cl.setMarginStart(dp(6f));
@@ -604,8 +697,9 @@ public final class PlayerSettingsMenu {
         View optionRow(final Entry e) {
             LinearLayout row = baseRow();
             addIcon(row, e.icon);
-            row.addView(textView(e.title, 14f, e.flag ? ACCENT : TEXT, e.flag),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView title = textView(e.title, 14f, e.flag ? ACCENT : TEXT, e.flag);
+            oneLine(title);
+            row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             addBadge(row, e.value);
             if (e.flag) {
                 LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(dp(18f), dp(18f));
@@ -621,7 +715,6 @@ public final class PlayerSettingsMenu {
                         toastUnavailable();
                     }
                     close();
-                    restartAutoHide(controller);
                 }
             });
             return row;
@@ -629,8 +722,9 @@ public final class PlayerSettingsMenu {
 
         View switchRow(final Entry e) {
             LinearLayout row = baseRow();
-            row.addView(textView(e.title, 14f, TEXT, false),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView title = textView(e.title, 14f, TEXT, false);
+            oneLine(title);
+            row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             final Toggle toggle = new Toggle(activity, e.flag, rtl);
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(dp(38f), dp(22f));
             tl.setMarginStart(dp(12f));
@@ -642,7 +736,6 @@ public final class PlayerSettingsMenu {
                     try {
                         invoke1(e.listener, Boolean.valueOf(next));
                         toggle.setChecked(next);
-                        restartAutoHide(controller);
                     } catch (Throwable t) {
                         toastUnavailable();
                     }
@@ -664,7 +757,7 @@ public final class PlayerSettingsMenu {
         void addBadge(LinearLayout row, String value) {
             if (value == null || value.length() == 0) return;
             TextView badge = textView(value, 12f, TEXT_MUTED, true);
-            badge.setMaxLines(1);
+            oneLine(badge);
             badge.setPadding(dp(8f), dp(3f), dp(8f), dp(3f));
             badge.setBackground(rounded(0x12FFFFFF, 8f, 0));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -706,6 +799,15 @@ public final class PlayerSettingsMenu {
         String resTitle(String name) {
             int id = activity.getResources().getIdentifier(name, "string", activity.getPackageName());
             return id == 0 ? null : activity.getString(id);
+        }
+
+        /** Short names for the rows: the app's own names are long and wrap to two lines. */
+        String shortTitle(String title) {
+            for (int i = 0; i < SHORT_RES.length; i++) {
+                String t = resTitle(SHORT_RES[i]);
+                if (t != null && t.equals(title)) return isArabic() ? SHORT_AR[i] : SHORT_EN[i];
+            }
+            return title;
         }
 
         ArrayList<Entry> parseAll(List<?> items) {
@@ -754,14 +856,16 @@ public final class PlayerSettingsMenu {
             if (listener != null && callback == null) {
                 e.kind = KIND_SWITCH;
                 e.listener = listener;
-                e.title = pick(strings, "c", firstString);
+                e.rawTitle = pick(strings, "c", firstString);
+                e.title = shortTitle(e.rawTitle);
                 Boolean checked = booleans.get("b");
                 e.flag = checked != null && checked.booleanValue();
                 return e;
             }
             if (callback != null) {
                 e.cb = callback;
-                e.title = pick(strings, "b", firstString);
+                e.rawTitle = pick(strings, "b", firstString);
+                e.title = shortTitle(e.rawTitle);
                 String value = strings.get("d");
                 e.value = value == null ? "" : value;
                 Boolean selected = booleans.get("e");
@@ -772,6 +876,7 @@ public final class PlayerSettingsMenu {
             }
             if (firstString != null) {
                 e.kind = KIND_NOTE;
+                e.rawTitle = firstString;
                 e.title = firstString;
                 return e;
             }
@@ -795,6 +900,11 @@ public final class PlayerSettingsMenu {
                 }
             }
             return null;
+        }
+
+        void oneLine(TextView view) {
+            view.setMaxLines(1);
+            view.setEllipsize(TextUtils.TruncateAt.END);
         }
 
         TextView textView(String text, float sp, int color, boolean bold) {
