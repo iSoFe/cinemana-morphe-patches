@@ -1,3 +1,9 @@
+## [1.12.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-13)
+
+### ✨ New Features
+
+* **player:** quality and subtitles buttons in the bottom bar ([b3673ba](https://github.com/iSoFe/cinemana-morphe-patches/commit/b3673baa12d3b37a013a95db505e5f6b09f6d517))
+
 ## [1.11.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-13)
 
 ### ✨ New Features
