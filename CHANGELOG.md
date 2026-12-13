@@ -1,3 +1,9 @@
+## [1.13.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.12.0...v1.13.0) (2026-12-13)
+
+### ✨ New Features
+
+* **player:** arrange the bottom bar like the local player ([1c03ddd](https://github.com/iSoFe/cinemana-morphe-patches/commit/1c03ddd3b52e7367af29529b3b45a2306eb68162))
+
 ## [1.12.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-13)
 
 ### ✨ New Features
