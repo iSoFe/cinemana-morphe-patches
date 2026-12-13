@@ -39,6 +39,7 @@ public final class PlayerSheets {
 
     public static void attach(final Activity activity) {
         tryAttach(activity, 0);
+        PlayerSettingsMenu.attach(activity);
     }
 
     private static void tryAttach(final Activity activity, final int attempt) {
