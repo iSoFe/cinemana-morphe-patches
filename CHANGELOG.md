@@ -1,3 +1,9 @@
+## [1.16.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.16.2...v1.16.3) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **home:** collapse the top bar so the banner starts at the top ([65473db](https://github.com/iSoFe/cinemana-morphe-patches/commit/65473db9a39e63f647b0f2d15c14ad76502358ad))
+
 ## [1.16.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.16.1...v1.16.2) (2026-12-14)
 
 ### 🐛 Bug Fixes
