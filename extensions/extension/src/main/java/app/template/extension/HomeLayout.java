@@ -123,7 +123,7 @@ public final class HomeLayout {
         });
     }
 
-    /** Hides the app bar (the Cinemana title bar) of this screen, and hides it again if the app shows it. */
+    /** Removes the app bar of this screen completely, so the page starts at the top. */
     private static void hideToolbar(View start) {
         Context context = start.getContext();
         int id = context.getResources().getIdentifier("main_app_bar", "id", context.getPackageName());
@@ -132,19 +132,32 @@ public final class HomeLayout {
         while (parent instanceof View) {
             View found = ((View) parent).findViewById(id);
             if (found != null) {
-                if (found.getVisibility() != View.GONE) found.setVisibility(View.GONE);
+                collapse(found);
                 if (BARS.put(found, Boolean.TRUE) == null) {
                     found.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
                         @Override
                         public void onLayoutChange(View v, int l, int t, int r, int b,
                                                    int oldL, int oldT, int oldR, int oldB) {
-                            if (v.getVisibility() != View.GONE) v.setVisibility(View.GONE);
+                            collapse(v);
                         }
                     });
                 }
                 return;
             }
             parent = parent.getParent();
+        }
+    }
+
+    /**
+     * A hidden (gone) view keeps its old bounds, and the page stays below them. So the bar gets a height
+     * of zero and is invisible, and it is collapsed again whenever the app changes it back.
+     */
+    private static void collapse(View bar) {
+        if (bar.getVisibility() != View.INVISIBLE) bar.setVisibility(View.INVISIBLE);
+        ViewGroup.LayoutParams lp = bar.getLayoutParams();
+        if (lp != null && lp.height != 0) {
+            lp.height = 0;
+            bar.setLayoutParams(lp);
         }
     }
 }
