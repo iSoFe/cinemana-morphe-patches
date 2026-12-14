@@ -25,3 +25,6 @@ Updated by Claude at the end of every stage. The user's tablet tests are the onl
 - Hero image patch (stage 1) gave no visible change on the tablet; parked with default=false until the episodes test says whether the hook approach works on the details page.
 - EpisodesRow.java + EpisodesRowPatch.kt: hook uj1.i (binding of fragment_internal_season), horizontal LinearLayoutManager, each episode item rebuilt as a 270x152 card (views moved into it). Tablet landscape only. DEBUG toasts inside (EpisodesRow.DEBUG).
 - Toasts to expect on opening a series: hook reached / horizontal OK / first card built.
+
+## Stage 2c - NOT confirmed
+- Episodes hook confirmed working (toast "hook reached"). Horizontal layout failed because R8 removed LinearLayoutManager(Context,int,boolean); now uses LinearLayoutManager(int,boolean).

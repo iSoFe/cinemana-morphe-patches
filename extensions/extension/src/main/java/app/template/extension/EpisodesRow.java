@@ -113,11 +113,25 @@ public final class EpisodesRow {
         rv.requestLayout();
     }
 
+    /** The app's shrunk RecyclerView only keeps LinearLayoutManager(int, boolean), so try both forms. */
+    private static Object newHorizontalManager(Class<?> lmClass, Context ctx) {
+        try {
+            return lmClass.getConstructor(Context.class, int.class, boolean.class)
+                    .newInstance(ctx, 0, Boolean.FALSE);
+        } catch (Throwable ignored) {
+        }
+        try {
+            return lmClass.getConstructor(int.class, boolean.class).newInstance(0, Boolean.FALSE);
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     private static boolean setHorizontal(Context ctx, ViewGroup rv) {
         try {
             Class<?> lmClass = Class.forName("androidx.recyclerview.widget.LinearLayoutManager");
-            Object lm = lmClass.getConstructor(Context.class, int.class, boolean.class)
-                    .newInstance(ctx, 0, Boolean.FALSE);
+            Object lm = newHorizontalManager(lmClass, ctx);
+            if (lm == null) return false;
             Class<?> base = lmClass.getSuperclass();
             for (Method m : rv.getClass().getMethods()) {
                 Class<?>[] p = m.getParameterTypes();
