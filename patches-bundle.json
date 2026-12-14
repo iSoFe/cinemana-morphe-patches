@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-13T18:40:56",
-  "description": "## [1.16.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.15.1...v1.16.0) (2026-12-13)\n\n### ✨ New Features\n\n* **home:** taller banner, no top bar and bigger poster cards on tablets ([e913656](https://github.com/iSoFe/cinemana-morphe-patches/commit/e913656363621d944929a8fd316c097bfc76efae))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.16.0/patches-1.16.0.mpp",
+  "created_at": "2026-12-14T01:46:44",
+  "description": "## [1.16.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.16.0...v1.16.1) (2026-12-14)\n\n### 🐛 Bug Fixes\n\n* **home:** resize the poster inside each card, crop the banner image, keep the top bar hidden ([86433a8](https://github.com/iSoFe/cinemana-morphe-patches/commit/86433a8c8090987ecc441f07b8d07313e635adaf))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.16.1/patches-1.16.1.mpp",
   "signature_download_url": "",
-  "version": "1.16.0"
+  "version": "1.16.1"
 }
