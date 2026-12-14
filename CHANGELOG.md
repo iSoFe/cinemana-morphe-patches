@@ -1,3 +1,9 @@
+## [1.16.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.16.0...v1.16.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **home:** resize the poster inside each card, crop the banner image, keep the top bar hidden ([86433a8](https://github.com/iSoFe/cinemana-morphe-patches/commit/86433a8c8090987ecc441f07b8d07313e635adaf))
+
 ## [1.16.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.15.1...v1.16.0) (2026-12-13)
 
 ### ✨ New Features
