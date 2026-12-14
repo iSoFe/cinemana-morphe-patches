@@ -1,9 +1,12 @@
 package app.template.extension;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -17,10 +20,11 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.Locale;
 import java.util.WeakHashMap;
 
 /**
- * Home page layout for tablets: a taller banner with a gradient, title, description and the watch button
+ * Home page layout for tablets: a taller banner with a gradient, title, description and a watch button
  * at the bottom, no top bar, and bigger poster cards.
  * Sizes are worked out from the screen, so portrait and landscape both work.
  */
@@ -38,6 +42,8 @@ public final class HomeLayout {
     private static final float POSTERS_PORTRAIT = 3.6f;
     /** Horizontal margins of a card in the app's own layout, in dp (6 start + 10 end). */
     private static final float CARD_MARGINS_DP = 16f;
+    /** Used when the app's accent color cannot be read. */
+    private static final int FALLBACK_ACCENT = 0xFFC4161C;
 
     private static final String BANNER_TAG = "cinemana_patch_banner";
 
@@ -143,9 +149,10 @@ public final class HomeLayout {
     }
 
     /**
-     * Banner design: a dark gradient from the bottom, and the app's own title, description and watch button
-     * moved into a block at the bottom start. The app's views are reused, so its data binding and click
-     * handlers keep working. The title and description only show when they have text.
+     * Banner design: a dark gradient from the bottom, and the app's own title and description moved into a
+     * block at the bottom start, with our own watch button under them. The app's views are reused, so its
+     * data binding keeps working; our button presses the app's own button. The title and description only
+     * show when they have text.
      */
     private static void styleBanner(View root) {
         try {
@@ -154,8 +161,8 @@ public final class HomeLayout {
             if (group.findViewWithTag(BANNER_TAG) != null) return;
             View titleView = byId(root, "item_slider_title");
             View descView = byId(root, "item_slider_description");
-            View button = byId(root, "item_slider_watch_now");
-            if (!(titleView instanceof TextView) || !(descView instanceof TextView) || button == null) return;
+            View original = byId(root, "item_slider_watch_now");
+            if (!(titleView instanceof TextView) || !(descView instanceof TextView) || original == null) return;
 
             Context context = root.getContext();
             DisplayMetrics metrics = context.getResources().getDisplayMetrics();
@@ -163,9 +170,11 @@ public final class HomeLayout {
 
             TextView title = (TextView) titleView;
             TextView description = (TextView) descView;
+            // Read the button text before it leaves the screen.
+            View watch = buildWatchButton(context, original);
             detach(title);
             detach(description);
-            detach(button);
+            detach(original);
 
             title.setSingleLine(false);
             title.setMaxLines(2);
@@ -187,9 +196,6 @@ public final class HomeLayout {
             description.setShadowLayer(dp(context, 4f), 0f, dp(context, 1f), 0x99000000);
             showOnlyWithText(description);
 
-            if (button instanceof TextView) ((TextView) button).setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-            button.setPadding(dp(context, 24f), dp(context, 12f), dp(context, 24f), dp(context, 12f));
-
             LinearLayout box = new LinearLayout(context);
             box.setOrientation(LinearLayout.VERTICAL);
             box.addView(title, new LinearLayout.LayoutParams(
@@ -198,10 +204,10 @@ public final class HomeLayout {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             descParams.topMargin = dp(context, 8f);
             box.addView(description, descParams);
-            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            buttonParams.topMargin = dp(context, 18f);
-            box.addView(button, buttonParams);
+            LinearLayout.LayoutParams watchParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 48f));
+            watchParams.topMargin = dp(context, 18f);
+            box.addView(watch, watchParams);
 
             FrameLayout overlay = new FrameLayout(context);
             overlay.setTag(BANNER_TAG);
@@ -219,6 +225,57 @@ public final class HomeLayout {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         } catch (Throwable ignored) {
         }
+    }
+
+    /** Our own watch button: a pill in the app's accent color. Pressing it presses the app's own button. */
+    private static View buildWatchButton(Context context, final View original) {
+        CharSequence label = original instanceof TextView ? ((TextView) original).getText() : null;
+        if (label == null || label.length() == 0) {
+            label = "ar".equals(Locale.getDefault().getLanguage())
+                    ? "\u0634\u0627\u0647\u062F \u0627\u0644\u0622\u0646" : "Watch now";
+        }
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(accentColor(context));
+        shape.setCornerRadius(dp(context, 24f));
+
+        TextView button = new TextView(context);
+        button.setText(label);
+        button.setTextColor(0xFFFFFFFF);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        button.setTypeface(Typeface.DEFAULT_BOLD);
+        button.setSingleLine(true);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(dp(context, 24f), 0, dp(context, 24f), 0);
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), shape, null));
+        button.setClickable(true);
+
+        int iconId = context.getResources().getIdentifier("ic_play_new", "drawable", context.getPackageName());
+        if (iconId != 0) {
+            try {
+                Drawable icon = context.getDrawable(iconId).mutate();
+                icon.setTint(0xFFFFFFFF);
+                icon.setBounds(0, 0, dp(context, 20f), dp(context, 20f));
+                button.setCompoundDrawablesRelative(icon, null, null, null);
+                button.setCompoundDrawablePadding(dp(context, 8f));
+            } catch (Throwable ignored) {
+            }
+        }
+        button.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                original.performClick();
+            }
+        });
+        return button;
+    }
+
+    private static int accentColor(Context context) {
+        try {
+            int id = context.getResources().getIdentifier("colorAccent", "color", context.getPackageName());
+            if (id != 0) return context.getColor(id);
+        } catch (Throwable ignored) {
+        }
+        return FALLBACK_ACCENT;
     }
 
     /** The app fills these texts itself; show them only when there is something to show. */
