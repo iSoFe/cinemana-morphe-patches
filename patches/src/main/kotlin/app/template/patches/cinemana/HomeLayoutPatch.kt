@@ -2,10 +2,29 @@ package app.template.patches.cinemana
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.COMPATIBILITY_CINEMANA
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val EXTENSION_CLASS = "Lapp/template/extension/HomeLayout;"
+
+/** androidx LinearSnapHelper in 5.3.3: one swipe can fly over many banner pages. */
+private const val LINEAR_SNAP_CLASS = "Landroidx/recyclerview/widget/r;"
+
+/** androidx PagerSnapHelper in 5.3.3: one swipe moves one page. */
+private const val PAGER_SNAP_CLASS = "Landroidx/recyclerview/widget/y;"
+
+/** The banner list creates its snap helper in its constructor. */
+private object HomeSliderInitFingerprint : Fingerprint(
+    definingClass = "Lcom/shabakaty/cinemana/ui/home_fragment/SliderView;",
+    name = "<init>",
+)
 
 private object HomeSliderFingerprint : Fingerprint(
     definingClass = "Lcom/shabakaty/cinemana/ui/home_fragment/SliderView;",
@@ -30,6 +49,21 @@ val homeLayoutPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        val constructor = HomeSliderInitFingerprint.method
+        val instructions = constructor.implementation!!.instructions.toList()
+        val createIndex = instructions.indexOfFirst {
+            it.opcode == Opcode.NEW_INSTANCE &&
+                ((it as ReferenceInstruction).reference as TypeReference).type == LINEAR_SNAP_CLASS
+        }
+        val initIndex = instructions.indexOfFirst {
+            it.opcode == Opcode.INVOKE_DIRECT &&
+                ((it as ReferenceInstruction).reference as MethodReference).definingClass == LINEAR_SNAP_CLASS
+        }
+        if (createIndex < 0 || initIndex < 0) throw PatchException("Banner snap helper not found")
+        val register = (instructions[createIndex] as OneRegisterInstruction).registerA
+        constructor.replaceInstruction(createIndex, "new-instance v$register, $PAGER_SNAP_CLASS")
+        constructor.replaceInstruction(initIndex, "invoke-direct { v$register }, $PAGER_SNAP_CLASS-><init>()V")
+
         HomeSliderFingerprint.method.addInstruction(
             0,
             "invoke-static {p0}, $EXTENSION_CLASS->onSlider(Landroid/view/View;)V"

@@ -18,3 +18,4 @@ The user's tablet tests are the only proof that something works.
 - banner watch button replaced by our own styled pill (presses the app's button): built, NOT confirmed
 - banner redesign like the HTML mockup: built, NOT confirmed
 - full width banner, taller, centered dots: built, NOT confirmed
+- banner: one page per swipe, side fades: built, NOT confirmed

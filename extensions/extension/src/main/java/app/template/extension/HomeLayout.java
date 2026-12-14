@@ -52,6 +52,8 @@ public final class HomeLayout {
     private static final float BANNER_BOTTOM_PADDING_DP = 40f;
     private static final float BANNER_TEXT_MAX_WIDTH_DP = 560f;
     private static final int BANNER_MUTED = 0xFFD3D6E2;
+    /** Each page fades into the page color at its sides, so two pages do not look glued while swiping. */
+    private static final float BANNER_EDGE_FADE_DP = 40f;
     /** Shade color when the page behind the banner is light or cannot be read. */
     private static final int DARK_SHADE = 0xFF0C1220;
     private static final String VIDEO_CLASS = "com.shabakaty.cinemana.domain.models.local.VideoModel";
@@ -444,6 +446,13 @@ public final class HomeLayout {
                     new int[]{clear, clear | 0x99000000, page},
                     new float[]{0f, 0.6f, 1f}, Shader.TileMode.CLAMP));
             canvas.drawRect(0f, image * 0.5f, width, height, paint);
+
+            // Side fades.
+            float edge = dp(context, BANNER_EDGE_FADE_DP);
+            paint.setShader(new LinearGradient(0f, 0f, edge, 0f, page, clear, Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, edge, height, paint);
+            paint.setShader(new LinearGradient(width - edge, 0f, width, 0f, clear, page, Shader.TileMode.CLAMP));
+            canvas.drawRect(width - edge, 0f, width, height, paint);
 
             // Corner shade: an oval centred on the bottom start corner.
             boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
