@@ -1,3 +1,9 @@
+## [1.16.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.16.1...v1.16.2) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **home:** hook the row method the app really uses, hide the top bar after attach, shorter portrait banner ([7765687](https://github.com/iSoFe/cinemana-morphe-patches/commit/77656878e99352e34c84477120617eb3185d988c))
+
 ## [1.16.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.16.0...v1.16.1) (2026-12-14)
 
 ### 🐛 Bug Fixes
