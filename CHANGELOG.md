@@ -1,3 +1,9 @@
+## [1.19.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.18.0...v1.19.0) (2026-12-14)
+
+### ✨ New Features
+
+* full width home banner and centered dots ([08d9c5c](https://github.com/iSoFe/cinemana-morphe-patches/commit/08d9c5c4337bb26fca5628a11a9951c01cf7ea04))
+
 ## [1.18.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.17.1...v1.18.0) (2026-12-14)
 
 ### ✨ New Features
