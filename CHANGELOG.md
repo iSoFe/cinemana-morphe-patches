@@ -1,3 +1,9 @@
+## [1.19.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.19.1...v1.19.2) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* lighter banner side fades and update docs ([06d93f6](https://github.com/iSoFe/cinemana-morphe-patches/commit/06d93f62dd2f906d5c727f08b477a6ad40d462db))
+
 ## [1.19.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.19.0...v1.19.1) (2026-12-14)
 
 ### 🐛 Bug Fixes
