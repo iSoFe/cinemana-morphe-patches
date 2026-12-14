@@ -1,3 +1,9 @@
+## [1.18.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.17.1...v1.18.0) (2026-12-14)
+
+### ✨ New Features
+
+* redesign tablet home banner ([208696b](https://github.com/iSoFe/cinemana-morphe-patches/commit/208696b6338e4f8855ceb886adc4b9ac31534f80))
+
 ## [1.17.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.17.0...v1.17.1) (2026-12-14)
 
 ### 🐛 Bug Fixes
