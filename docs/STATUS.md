@@ -1,0 +1,16 @@
+# STATUS - read together with docs/HANDOFF.md
+
+Updated by Claude at the end of every stage: the stage command appends a line to the Log below.
+The user's tablet tests are the only proof that something works.
+
+## Not confirmed on the tablet yet (ask the user)
+- hold-to-speed, lock redesign, speed panel, bottom row arrangement, quality popup
+- player settings panel (last version), top bar collapse on the home page, portrait banner
+- label rename to "تخطي المشاهد الجريئة" (check SHORT_AR[4] in PlayerSettingsMenu.java)
+
+## Next
+- banner redesign (gradient, big title, short description, restyled "Watch now"), then card details,
+  other tablet pages, bottom navigation capsule, patch settings screen, themes/colors
+
+## Log
+- docs, tools and this status file added to the repo
