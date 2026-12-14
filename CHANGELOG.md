@@ -1,3 +1,9 @@
+## [1.21.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.20.0...v1.21.0) (2026-12-14)
+
+### ✨ New Features
+
+* **details:** horizontal episode cards on tablet landscape ([43010a4](https://github.com/iSoFe/cinemana-morphe-patches/commit/43010a477a11698797f8ac9011ba572572a3ae2c))
+
 ## [1.20.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.19.2...v1.20.0) (2026-12-14)
 
 ### ✨ New Features
