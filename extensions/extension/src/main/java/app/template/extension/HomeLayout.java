@@ -20,8 +20,11 @@ public final class HomeLayout {
     /** How many poster cards are visible in a row (the last one is cut, to show the row scrolls). */
     private static final float POSTERS_LANDSCAPE = 5.5f;
     private static final float POSTERS_PORTRAIT = 3.6f;
+    /** Horizontal margins of a card in the app's own layout, in dp (6 start + 10 end). */
+    private static final float CARD_MARGINS_DP = 16f;
 
     private static final WeakHashMap<View, Boolean> HOOKED = new WeakHashMap<View, Boolean>();
+    private static final WeakHashMap<View, Boolean> BARS = new WeakHashMap<View, Boolean>();
 
     private HomeLayout() {
     }
@@ -75,29 +78,35 @@ public final class HomeLayout {
 
     private static void apply(View child, boolean banner) {
         try {
-            ViewGroup.LayoutParams lp = child.getLayoutParams();
-            if (lp == null) return;
             Context context = child.getContext();
             DisplayMetrics metrics = context.getResources().getDisplayMetrics();
             if (banner) {
+                ViewGroup.LayoutParams lp = child.getLayoutParams();
+                if (lp == null) return;
                 int height = Math.round(metrics.heightPixels * BANNER_HEIGHT_FRACTION);
                 if (lp.height != height) {
                     lp.height = height;
                     child.setLayoutParams(lp);
                 }
             } else {
+                // The card width comes from its poster, which has a fixed width in the app's layout.
+                int id = context.getResources().getIdentifier("videoThumb", "id", context.getPackageName());
+                View thumb = id == 0 ? null : child.findViewById(id);
+                if (thumb == null) return;
+                ViewGroup.LayoutParams tp = thumb.getLayoutParams();
+                if (tp == null) return;
                 float visible = isLandscape(context) ? POSTERS_LANDSCAPE : POSTERS_PORTRAIT;
-                int width = Math.round(metrics.widthPixels / visible);
-                if (lp.width != width) {
-                    lp.width = width;
-                    child.setLayoutParams(lp);
+                int width = Math.round(metrics.widthPixels / visible - CARD_MARGINS_DP * metrics.density);
+                if (tp.width != width) {
+                    tp.width = width;
+                    thumb.setLayoutParams(tp);
                 }
             }
         } catch (Throwable ignored) {
         }
     }
 
-    /** Hides the app bar (the Cinemana title bar) of the screen this view is in. */
+    /** Hides the app bar (the Cinemana title bar) of this screen, and hides it again if the app shows it. */
     private static void hideToolbar(View start) {
         Context context = start.getContext();
         int id = context.getResources().getIdentifier("main_app_bar", "id", context.getPackageName());
@@ -107,6 +116,15 @@ public final class HomeLayout {
             View found = ((View) parent).findViewById(id);
             if (found != null) {
                 if (found.getVisibility() != View.GONE) found.setVisibility(View.GONE);
+                if (BARS.put(found, Boolean.TRUE) == null) {
+                    found.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                        @Override
+                        public void onLayoutChange(View v, int l, int t, int r, int b,
+                                                   int oldL, int oldT, int oldR, int oldB) {
+                            if (v.getVisibility() != View.GONE) v.setVisibility(View.GONE);
+                        }
+                    });
+                }
                 return;
             }
             parent = parent.getParent();
