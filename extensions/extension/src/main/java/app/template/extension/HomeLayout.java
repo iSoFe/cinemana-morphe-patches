@@ -53,7 +53,7 @@ public final class HomeLayout {
     private static final float BANNER_TEXT_MAX_WIDTH_DP = 560f;
     private static final int BANNER_MUTED = 0xFFD3D6E2;
     /** Each page fades into the page color at its sides, so two pages do not look glued while swiping. */
-    private static final float BANNER_EDGE_FADE_DP = 40f;
+    private static final float BANNER_EDGE_FADE_DP = 20f;
     /** Shade color when the page behind the banner is light or cannot be read. */
     private static final int DARK_SHADE = 0xFF0C1220;
     private static final String VIDEO_CLASS = "com.shabakaty.cinemana.domain.models.local.VideoModel";

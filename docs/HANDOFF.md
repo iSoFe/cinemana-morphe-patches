@@ -1,3 +1,30 @@
+# UPDATE v3 (December 2026) - READ FIRST
+This section replaces anything older below about the home banner (sections 5, 6.2, 10 stage 1, 12).
+
+## How the user works
+Iraqi Arabic, short answers. ONE paste-ready Termux block per stage. Never say it works unless he confirmed it.
+For design he lets you decide: he wants a professional, cinematic, elegant look.
+To continue in a new chat he attaches a fresh repo zip and Cinemana-5_3_3.apk.
+
+## Home banner now (HomeLayout.java + HomeLayoutPatch.kt)
+- Edge to edge (he saw a rounded card first and left the choice to Claude). No border.
+- Landscape: banner 0.74 of screen height, image the top 0.64. Portrait: image 16:9 plus 90dp.
+- The app's fitXY image scaling is unchanged.
+- BannerShade: bottom fade into the page color, side fades 20dp, corner shade behind the text.
+- Text: title 36sp/30sp, meta 14sp, description 16sp (4 lines landscape, 3 portrait), max width 560dp.
+- White 48dp watch button, outlined play icon in the accent color.
+- NOT added: "+" (add to list) button, no ready hook found from the banner; 4K tag, quality data not verified.
+- Dots: app's com.rd.PageIndicatorView restyled (radius 3, padding 7), centered over the banner.
+- Swipe: patch replaces LinearSnapHelper (androidx/recyclerview/widget/r) with PagerSnapHelper (.../y)
+  in the SliderView constructor. This also affects phones.
+
+## Internals found in 5.3.3
+- Page root tag id "dataBinding" holds the binding (m52 extends h42); its VideoModel field is the video.
+- VideoModel field names are kept: arTitle, enTitle, arContent, year, stars (the app calls it rating;
+  shown as "IMDb", not verified), rate, categories (Category.arTitle/enTitle).
+
+---
+
 # HANDOFF (v2) - Cinemana + Morphe patches project (continue in a NEW chat)
 
 > Written by Claude at the end of the SECOND long conversation, for the next Claude instance that continues with the
