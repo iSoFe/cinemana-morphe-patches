@@ -1,3 +1,9 @@
+## [1.17.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.16.3...v1.17.0) (2026-12-14)
+
+### ✨ New Features
+
+* **home:** tablet banner with gradient, title, description and watch button ([b434c89](https://github.com/iSoFe/cinemana-morphe-patches/commit/b434c89b6c9b86588d436c7ec51c7878d1b15ccd))
+
 ## [1.16.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.16.2...v1.16.3) (2026-12-14)
 
 ### 🐛 Bug Fixes
