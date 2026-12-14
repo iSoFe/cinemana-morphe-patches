@@ -15,3 +15,8 @@ Updated by Claude at the end of every stage. The user's tablet tests are the onl
 ## Next
 - banner fine tuning from screenshots, then card details, other tablet pages,
   bottom navigation capsule, patch settings screen, themes/colors
+
+## Details page redesign (tablet landscape only) - see TMDb plan in chat
+- Stage 1 built, NOT confirmed: DetailsHero.java + DetailsHeroPatch.kt (hook: kl1.i, hero height 52% of screen, TMDb backdrop w1280 fades over the poster, cache in prefs + cache dir, fallback = poster).
+- To check on the tablet: image appears, fade, hero height, page without internet, series vs movie, back and reopen.
+- Later: TMDb attribution (last step), episode images, page layout, cast, themes.
