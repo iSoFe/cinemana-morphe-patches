@@ -2,15 +2,26 @@ package app.template.extension;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.DisplayMetrics;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.util.WeakHashMap;
 
 /**
- * Home page layout for tablets: a taller banner, no top bar, and bigger poster cards.
+ * Home page layout for tablets: a taller banner with a gradient, title, description and the watch button
+ * at the bottom, no top bar, and bigger poster cards.
  * Sizes are worked out from the screen, so portrait and landscape both work.
  */
 @SuppressWarnings("unused")
@@ -19,11 +30,16 @@ public final class HomeLayout {
     private static final float BANNER_LANDSCAPE_HEIGHT_FRACTION = 0.5f;
     /** Portrait: the banner height is this part of the screen width (9 / 16). */
     private static final float BANNER_PORTRAIT_HEIGHT_OVER_WIDTH = 9f / 16f;
+    /** The banner text block takes this part of the screen width. */
+    private static final float BANNER_TEXT_WIDTH_LANDSCAPE = 0.5f;
+    private static final float BANNER_TEXT_WIDTH_PORTRAIT = 0.88f;
     /** How many poster cards are visible in a row (the last one is cut, to show the row scrolls). */
     private static final float POSTERS_LANDSCAPE = 5.5f;
     private static final float POSTERS_PORTRAIT = 3.6f;
     /** Horizontal margins of a card in the app's own layout, in dp (6 start + 10 end). */
     private static final float CARD_MARGINS_DP = 16f;
+
+    private static final String BANNER_TAG = "cinemana_patch_banner";
 
     private static final WeakHashMap<View, Boolean> HOOKED = new WeakHashMap<View, Boolean>();
     private static final WeakHashMap<View, Boolean> BARS = new WeakHashMap<View, Boolean>();
@@ -37,6 +53,10 @@ public final class HomeLayout {
 
     private static boolean isLandscape(Context context) {
         return context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    private static int dp(Context context, float value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 
     /** Called when the banner (slider) gets its data. */
@@ -84,18 +104,19 @@ public final class HomeLayout {
             DisplayMetrics metrics = context.getResources().getDisplayMetrics();
             if (banner) {
                 ViewGroup.LayoutParams lp = child.getLayoutParams();
-                if (lp == null) return;
-                int height = isLandscape(context)
-                        ? Math.round(metrics.heightPixels * BANNER_LANDSCAPE_HEIGHT_FRACTION)
-                        : Math.round(metrics.widthPixels * BANNER_PORTRAIT_HEIGHT_OVER_WIDTH);
-                if (lp.height != height) {
-                    lp.height = height;
-                    child.setLayoutParams(lp);
+                if (lp != null) {
+                    int height = isLandscape(context)
+                            ? Math.round(metrics.heightPixels * BANNER_LANDSCAPE_HEIGHT_FRACTION)
+                            : Math.round(metrics.widthPixels * BANNER_PORTRAIT_HEIGHT_OVER_WIDTH);
+                    if (lp.height != height) {
+                        lp.height = height;
+                        child.setLayoutParams(lp);
+                    }
                 }
+                styleBanner(child);
             } else {
                 // The card width comes from its poster, which has a fixed width in the app's layout.
-                int id = context.getResources().getIdentifier("videoThumb", "id", context.getPackageName());
-                View thumb = id == 0 ? null : child.findViewById(id);
+                View thumb = byId(child, "videoThumb");
                 if (thumb == null) return;
                 ViewGroup.LayoutParams tp = thumb.getLayoutParams();
                 if (tp == null) return;
@@ -108,6 +129,115 @@ public final class HomeLayout {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    private static View byId(View root, String name) {
+        Context context = root.getContext();
+        int id = context.getResources().getIdentifier(name, "id", context.getPackageName());
+        return id == 0 ? null : root.findViewById(id);
+    }
+
+    private static void detach(View view) {
+        ViewParent parent = view.getParent();
+        if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(view);
+    }
+
+    /**
+     * Banner design: a dark gradient from the bottom, and the app's own title, description and watch button
+     * moved into a block at the bottom start. The app's views are reused, so its data binding and click
+     * handlers keep working. The title and description only show when they have text.
+     */
+    private static void styleBanner(View root) {
+        try {
+            if (!(root instanceof ViewGroup)) return;
+            ViewGroup group = (ViewGroup) root;
+            if (group.findViewWithTag(BANNER_TAG) != null) return;
+            View titleView = byId(root, "item_slider_title");
+            View descView = byId(root, "item_slider_description");
+            View button = byId(root, "item_slider_watch_now");
+            if (!(titleView instanceof TextView) || !(descView instanceof TextView) || button == null) return;
+
+            Context context = root.getContext();
+            DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+            boolean landscape = isLandscape(context);
+
+            TextView title = (TextView) titleView;
+            TextView description = (TextView) descView;
+            detach(title);
+            detach(description);
+            detach(button);
+
+            title.setSingleLine(false);
+            title.setMaxLines(2);
+            title.setEllipsize(TextUtils.TruncateAt.END);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, landscape ? 34f : 26f);
+            title.setTypeface(Typeface.DEFAULT_BOLD);
+            title.setTextColor(0xFFFFFFFF);
+            title.setGravity(Gravity.START);
+            title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            title.setShadowLayer(dp(context, 6f), 0f, dp(context, 1f), 0x99000000);
+            showOnlyWithText(title);
+
+            description.setMaxLines(landscape ? 3 : 2);
+            description.setEllipsize(TextUtils.TruncateAt.END);
+            description.setTextSize(TypedValue.COMPLEX_UNIT_SP, landscape ? 16f : 14f);
+            description.setTextColor(0xE6FFFFFF);
+            description.setGravity(Gravity.START);
+            description.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            description.setShadowLayer(dp(context, 4f), 0f, dp(context, 1f), 0x99000000);
+            showOnlyWithText(description);
+
+            if (button instanceof TextView) ((TextView) button).setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+            button.setPadding(dp(context, 24f), dp(context, 12f), dp(context, 24f), dp(context, 12f));
+
+            LinearLayout box = new LinearLayout(context);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.addView(title, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            descParams.topMargin = dp(context, 8f);
+            box.addView(description, descParams);
+            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            buttonParams.topMargin = dp(context, 18f);
+            box.addView(button, buttonParams);
+
+            FrameLayout overlay = new FrameLayout(context);
+            overlay.setTag(BANNER_TAG);
+            overlay.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                    new int[]{0xF2060A12, 0x99060A12, 0x00060A12}));
+            int boxWidth = Math.round(metrics.widthPixels
+                    * (landscape ? BANNER_TEXT_WIDTH_LANDSCAPE : BANNER_TEXT_WIDTH_PORTRAIT));
+            FrameLayout.LayoutParams boxParams = new FrameLayout.LayoutParams(
+                    boxWidth, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
+            int margin = dp(context, 32f);
+            boxParams.setMargins(margin, margin, margin, margin);
+            overlay.addView(box, boxParams);
+
+            group.addView(overlay, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** The app fills these texts itself; show them only when there is something to show. */
+    private static void showOnlyWithText(final TextView view) {
+        view.setVisibility(view.getText() != null && view.getText().length() > 0 ? View.VISIBLE : View.GONE);
+        view.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                view.setVisibility(s != null && s.length() > 0 ? View.VISIBLE : View.GONE);
+            }
+        });
     }
 
     /** The view is bound before it is added to the screen, so the bar is looked up once it is attached. */

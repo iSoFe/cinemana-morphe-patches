@@ -14,3 +14,4 @@ The user's tablet tests are the only proof that something works.
 
 ## Log
 - docs, tools and this status file added to the repo
+- banner redesign on tablets (gradient, title, description, watch button at the bottom start): built, NOT confirmed
