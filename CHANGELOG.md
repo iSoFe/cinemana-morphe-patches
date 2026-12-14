@@ -1,3 +1,9 @@
+## [1.20.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.19.2...v1.20.0) (2026-12-14)
+
+### ✨ New Features
+
+* **details:** TMDb hero image and taller hero on tablet landscape ([914b28d](https://github.com/iSoFe/cinemana-morphe-patches/commit/914b28dec9ee628f9d039ad89032ec7c936edd13))
+
 ## [1.19.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.19.1...v1.19.2) (2026-12-14)
 
 ### 🐛 Bug Fixes
