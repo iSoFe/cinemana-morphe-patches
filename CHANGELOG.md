@@ -1,3 +1,9 @@
+## [1.19.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.19.0...v1.19.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* one banner per swipe and side fades ([3e086e9](https://github.com/iSoFe/cinemana-morphe-patches/commit/3e086e98bbd6717da10205183da407e55bb7aa59))
+
 ## [1.19.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.18.0...v1.19.0) (2026-12-14)
 
 ### ✨ New Features
