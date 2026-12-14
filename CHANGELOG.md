@@ -1,3 +1,9 @@
+## [1.17.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.17.0...v1.17.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **home:** own styled watch button in the tablet banner ([4729d1b](https://github.com/iSoFe/cinemana-morphe-patches/commit/4729d1b7656c11b4edc347dd526af1028a9627e2))
+
 ## [1.17.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.16.3...v1.17.0) (2026-12-14)
 
 ### ✨ New Features
