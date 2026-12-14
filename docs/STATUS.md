@@ -28,3 +28,9 @@ Updated by Claude at the end of every stage. The user's tablet tests are the onl
 
 ## Stage 2c - NOT confirmed
 - Episodes hook confirmed working (toast "hook reached"). Horizontal layout failed because R8 removed LinearLayoutManager(Context,int,boolean); now uses LinearLayoutManager(int,boolean).
+
+## Stage 3 + hero back - NOT confirmed
+- Episodes row confirmed working on the tablet (horizontal cards, 5 visible).
+- New EpisodeStills.java: each card gets its own TMDb picture (show id from IMDb id, one request per season, cached); EpisodesRow adds a picture layer per card and calls EpisodeStills.attach.
+- Hero image patch (DetailsHero) switched back on (default=true); DEBUG toasts added to it too.
+- Toasts: "DetailsHero: hook reached / tablet landscape, imdb=.. / image shown"; "EpisodeStills: .. S1E1 / image shown". Remove (DEBUG=false) once confirmed.

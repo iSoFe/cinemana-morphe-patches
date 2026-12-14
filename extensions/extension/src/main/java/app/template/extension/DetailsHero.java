@@ -42,12 +42,35 @@ public final class DetailsHero {
     private DetailsHero() {
     }
 
+    private static final boolean DEBUG = true;
+    private static final boolean[] SHOWN = new boolean[8];
+
+    private static void dbg(Context ctx, int slot, final String msg) {
+        if (!DEBUG || ctx == null || slot < 0 || slot >= SHOWN.length) return;
+        synchronized (SHOWN) {
+            if (SHOWN[slot]) return;
+            SHOWN[slot] = true;
+        }
+        final Context app = ctx.getApplicationContext();
+        if (app == null) return;
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_SHORT).show();
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+    }
+
     /** Called at the start of the details page binding (p0 = the binding object). */
     public static void onBind(Object binding) {
         try {
             if (binding == null) return;
             final View root = rootOf(binding);
             if (root == null) return;
+            dbg(root.getContext(), 0, "DetailsHero: hook reached");
             Object model = findModel(binding);
             final String imdb = imdbId(model);
             final String kind = stringField(model, "kind");
@@ -67,9 +90,13 @@ public final class DetailsHero {
     private static void apply(View root, String imdb, String kind) {
         Context ctx = root.getContext();
         if (!isTabletLandscape(ctx)) return;
+        dbg(ctx, 1, "DetailsHero: tablet landscape, imdb=" + imdb + " kind=" + kind);
         sizeHero(ctx, byName(root, "video_info_appbar"));
         View poster = byName(root, "video_info_poster");
-        if (poster == null || !(poster.getParent() instanceof ViewGroup)) return;
+        if (poster == null || !(poster.getParent() instanceof ViewGroup)) {
+            dbg(ctx, 2, "DetailsHero: poster view not found");
+            return;
+        }
         ViewGroup parent = (ViewGroup) poster.getParent();
         ImageView overlay = findOverlay(parent);
         if (imdb == null) {
@@ -216,7 +243,10 @@ public final class DetailsHero {
             public void run() {
                 try {
                     final Bitmap bmp = load(app, imdb, kind);
-                    if (bmp == null) return;
+                    if (bmp == null) {
+                        dbg(app, 4, "DetailsHero: no TMDb image for " + imdb);
+                        return;
+                    }
                     overlay.post(new Runnable() {
                         @Override
                         public void run() {
@@ -224,11 +254,13 @@ public final class DetailsHero {
                                 if (!wanted.equals(overlay.getTag())) return;
                                 overlay.setImageBitmap(bmp);
                                 overlay.animate().alpha(1f).setDuration(700L).start();
+                                dbg(overlay.getContext(), 3, "DetailsHero: image shown");
                             } catch (Throwable ignored) {
                             }
                         }
                     });
-                } catch (Throwable ignored) {
+                } catch (Throwable e) {
+                    dbg(app, 5, "DetailsHero failed: " + e);
                 }
             }
         });

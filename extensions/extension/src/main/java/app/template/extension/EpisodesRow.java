@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -63,6 +64,7 @@ public final class EpisodesRow {
                     restructure(ctx, child);
                 } catch (Throwable ignored) {
                 }
+                EpisodeStills.attach(ctx, child);
             }
 
             @Override
@@ -109,6 +111,7 @@ public final class EpisodesRow {
                 restructure(ctx, rv.getChildAt(i));
             } catch (Throwable ignored) {
             }
+            EpisodeStills.attach(ctx, rv.getChildAt(i));
         }
         rv.requestLayout();
     }
@@ -199,6 +202,14 @@ public final class EpisodesRow {
         plp.setMargins(inset, inset, inset, inset);
         card.addView(poster, plp);
         centerCrop(poster);
+        ImageView still = new ImageView(ctx);
+        still.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        still.setAlpha(0f);
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        slp.setMargins(inset, inset, inset, inset);
+        card.addView(still, slp);
+        item.setTag(idOf(ctx, "video_info_episode_number"), still);
         for (View o : overlays) {
             detach(o);
             card.addView(o, new FrameLayout.LayoutParams(
