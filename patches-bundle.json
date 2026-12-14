@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T12:28:41",
-  "description": "## [1.20.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.19.2...v1.20.0) (2026-12-14)\n\n### ✨ New Features\n\n* **details:** TMDb hero image and taller hero on tablet landscape ([914b28d](https://github.com/iSoFe/cinemana-morphe-patches/commit/914b28dec9ee628f9d039ad89032ec7c936edd13))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.20.0/patches-1.20.0.mpp",
+  "created_at": "2026-12-14T12:44:40",
+  "description": "## [1.21.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.20.0...v1.21.0) (2026-12-14)\n\n### ✨ New Features\n\n* **details:** horizontal episode cards on tablet landscape ([43010a4](https://github.com/iSoFe/cinemana-morphe-patches/commit/43010a477a11698797f8ac9011ba572572a3ae2c))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.21.0/patches-1.21.0.mpp",
   "signature_download_url": "",
-  "version": "1.20.0"
+  "version": "1.21.0"
 }
