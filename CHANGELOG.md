@@ -1,3 +1,9 @@
+## [1.21.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.21.0...v1.21.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **details:** create the horizontal layout manager with the constructor the app keeps ([f50cb9c](https://github.com/iSoFe/cinemana-morphe-patches/commit/f50cb9ca5794effee9018cbbab334bcaa0ba6c25))
+
 ## [1.21.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.20.0...v1.21.0) (2026-12-14)
 
 ### ✨ New Features
