@@ -3,10 +3,17 @@ package app.template.extension;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.graphics.Canvas;
+import android.graphics.Outline;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.PathShape;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -15,17 +22,20 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.lang.reflect.Field;
+import java.util.List;
 import java.util.Locale;
 import java.util.WeakHashMap;
 
 /**
- * Home page layout for tablets: a taller banner with a gradient, title, description and a watch button
- * at the bottom, no top bar, and bigger poster cards.
+ * Home page layout for tablets: a taller rounded banner with a corner shade, title, details, description
+ * and a watch button, no top bar, and bigger poster cards.
  * Sizes are worked out from the screen, so portrait and landscape both work.
  */
 @SuppressWarnings("unused")
@@ -34,9 +44,14 @@ public final class HomeLayout {
     private static final float BANNER_LANDSCAPE_HEIGHT_FRACTION = 0.5f;
     /** Portrait: the banner height is this part of the screen width (9 / 16). */
     private static final float BANNER_PORTRAIT_HEIGHT_OVER_WIDTH = 9f / 16f;
-    /** The banner text block takes this part of the screen width. */
-    private static final float BANNER_TEXT_WIDTH_LANDSCAPE = 0.5f;
-    private static final float BANNER_TEXT_WIDTH_PORTRAIT = 0.88f;
+    /** Banner card, same numbers as the HTML design (dp). */
+    private static final float BANNER_SIDE_INSET_DP = 16f;
+    private static final float BANNER_TOP_INSET_DP = 12f;
+    private static final float BANNER_RADIUS_DP = 14f;
+    private static final float BANNER_PADDING_DP = 22f;
+    private static final float BANNER_TEXT_MAX_WIDTH_DP = 420f;
+    private static final int BANNER_MUTED = 0xFFD3D6E2;
+    private static final String VIDEO_CLASS = "com.shabakaty.cinemana.domain.models.local.VideoModel";
     /** How many poster cards are visible in a row (the last one is cut, to show the row scrolls). */
     private static final float POSTERS_LANDSCAPE = 5.5f;
     private static final float POSTERS_PORTRAIT = 3.6f;
@@ -149,12 +164,11 @@ public final class HomeLayout {
     }
 
     /**
-     * Banner design: a dark gradient from the bottom, and the app's own title and description moved into a
-     * block at the bottom start, with our own watch button under them. The app's views are reused, so its
-     * data binding keeps working; our button presses the app's own button. The title and description only
-     * show when they have text.
+     * Banner design: a rounded card, a dark shade in the bottom start corner, then title, one line of
+     * details, description, a white watch button. The app's title, description and button are reused,
+     * so its data binding and click handling keep working.
      */
-    private static void styleBanner(View root) {
+    private static void styleBanner(final View root) {
         try {
             if (!(root instanceof ViewGroup)) return;
             ViewGroup group = (ViewGroup) root;
@@ -166,68 +180,185 @@ public final class HomeLayout {
 
             Context context = root.getContext();
             DisplayMetrics metrics = context.getResources().getDisplayMetrics();
-            boolean landscape = isLandscape(context);
 
-            TextView title = (TextView) titleView;
-            TextView description = (TextView) descView;
-            // Read the button text before it leaves the screen.
+            final TextView title = (TextView) titleView;
+            final TextView description = (TextView) descView;
             View watch = buildWatchButton(context, original);
             detach(title);
             detach(description);
             detach(original);
 
-            title.setSingleLine(false);
-            title.setMaxLines(2);
-            title.setEllipsize(TextUtils.TruncateAt.END);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, landscape ? 34f : 26f);
+            styleText(title, 28f, 0xFFFFFFFF, 2);
             title.setTypeface(Typeface.DEFAULT_BOLD);
-            title.setTextColor(0xFFFFFFFF);
-            title.setGravity(Gravity.START);
-            title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            title.setShadowLayer(dp(context, 6f), 0f, dp(context, 1f), 0x99000000);
             showOnlyWithText(title);
 
-            description.setMaxLines(landscape ? 3 : 2);
-            description.setEllipsize(TextUtils.TruncateAt.END);
-            description.setTextSize(TypedValue.COMPLEX_UNIT_SP, landscape ? 16f : 14f);
-            description.setTextColor(0xE6FFFFFF);
-            description.setGravity(Gravity.START);
-            description.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            description.setShadowLayer(dp(context, 4f), 0f, dp(context, 1f), 0x99000000);
+            styleText(description, 14f, BANNER_MUTED, 2);
+            description.setLineSpacing(0f, 1.25f);
             showOnlyWithText(description);
+
+            final LinearLayout meta = new LinearLayout(context);
+            meta.setOrientation(LinearLayout.HORIZONTAL);
+            meta.setGravity(Gravity.CENTER_VERTICAL);
 
             LinearLayout box = new LinearLayout(context);
             box.setOrientation(LinearLayout.VERTICAL);
-            box.addView(title, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            descParams.topMargin = dp(context, 8f);
-            box.addView(description, descParams);
-            LinearLayout.LayoutParams watchParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 48f));
-            watchParams.topMargin = dp(context, 18f);
-            box.addView(watch, watchParams);
+            box.addView(title, rowParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 0f));
+            box.addView(meta, rowParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 4f));
+            box.addView(description, rowParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 8f));
+            box.addView(watch, rowParams(context, ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 44f), 16f));
 
             FrameLayout overlay = new FrameLayout(context);
             overlay.setTag(BANNER_TAG);
-            overlay.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                    new int[]{0xF2060A12, 0x99060A12, 0x00060A12}));
-            int boxWidth = Math.round(metrics.widthPixels
-                    * (landscape ? BANNER_TEXT_WIDTH_LANDSCAPE : BANNER_TEXT_WIDTH_PORTRAIT));
+            overlay.addView(new CornerShade(context), new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+            int side = dp(context, BANNER_SIDE_INSET_DP + BANNER_PADDING_DP);
+            int width = Math.min(dp(context, BANNER_TEXT_MAX_WIDTH_DP), metrics.widthPixels - 2 * side);
             FrameLayout.LayoutParams boxParams = new FrameLayout.LayoutParams(
-                    boxWidth, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
-            int margin = dp(context, 32f);
-            boxParams.setMargins(margin, margin, margin, margin);
+                    width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
+            boxParams.setMargins(side, 0, side, dp(context, BANNER_PADDING_DP));
             overlay.addView(box, boxParams);
 
             group.addView(overlay, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            roundCorners(root);
+
+            // The banner views are reused for other videos: refresh the details when the title changes.
+            final Runnable refresh = new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        fillMeta(root, meta);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            title.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    meta.post(refresh);
+                }
+            });
+            meta.post(refresh);
         } catch (Throwable ignored) {
         }
     }
 
-    /** Our own watch button: a pill in the app's accent color. Pressing it presses the app's own button. */
+    private static void styleText(TextView view, float sp, int color, int lines) {
+        view.setSingleLine(false);
+        view.setMaxLines(lines);
+        view.setEllipsize(TextUtils.TruncateAt.END);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        view.setTextColor(color);
+        view.setGravity(Gravity.START);
+        view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+    }
+
+    private static LinearLayout.LayoutParams rowParams(Context context, int width, int height, float topDp) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(width, height);
+        params.topMargin = dp(context, topDp);
+        return params;
+    }
+
+    /** Clips the banner page to a rounded card. The image keeps the app's own scaling. */
+    private static void roundCorners(View root) {
+        root.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                Context context = view.getContext();
+                int side = dp(context, BANNER_SIDE_INSET_DP);
+                outline.setRoundRect(side, dp(context, BANNER_TOP_INSET_DP),
+                        view.getWidth() - side, view.getHeight(), dp(context, BANNER_RADIUS_DP));
+            }
+        });
+        root.setClipToOutline(true);
+    }
+
+    /** Rating, year and first category, read from the video this banner page is bound to. */
+    private static void fillMeta(View root, LinearLayout meta) throws Exception {
+        meta.removeAllViews();
+        Context context = root.getContext();
+        Object video = boundVideo(root);
+        if (video == null) return;
+
+        String stars = text(video, "stars");
+        if (stars.length() > 0 && !stars.equals("0") && !stars.equals("0.0")) {
+            TextView rating = addMeta(meta, "IMDb " + stars);
+            rating.setTextDirection(View.TEXT_DIRECTION_LTR);
+            GradientDrawable border = new GradientDrawable();
+            border.setStroke(dp(context, 1f), 0xFF6B7084);
+            border.setCornerRadius(dp(context, 4f));
+            rating.setBackground(border);
+            rating.setPadding(dp(context, 6f), 0, dp(context, 6f), 0);
+        }
+
+        String year = text(video, "year");
+        if (year.length() > 0) addMeta(meta, year);
+
+        Object categories = value(video, "categories");
+        if (categories instanceof List && !((List<?>) categories).isEmpty()) {
+            Object first = ((List<?>) categories).get(0);
+            if (first != null) {
+                boolean english = "en".equals(Locale.getDefault().getLanguage());
+                String name = text(first, english ? "enTitle" : "arTitle");
+                if (name.length() > 0) addMeta(meta, name);
+            }
+        }
+    }
+
+    private static TextView addMeta(LinearLayout meta, String value) {
+        Context context = meta.getContext();
+        TextView view = new TextView(context);
+        view.setText(value);
+        view.setTextColor(BANNER_MUTED);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMarginEnd(dp(context, 10f));
+        meta.addView(view, params);
+        return view;
+    }
+
+    /** The app keeps the data binding of a page in a tag; the binding holds the video. */
+    private static Object boundVideo(View root) throws Exception {
+        Context context = root.getContext();
+        int id = context.getResources().getIdentifier("dataBinding", "id", context.getPackageName());
+        Object binding = id == 0 ? null : root.getTag(id);
+        if (binding == null) return null;
+        for (Class<?> type = binding.getClass(); type != null; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if (VIDEO_CLASS.equals(field.getType().getName())) {
+                    field.setAccessible(true);
+                    return field.get(binding);
+                }
+            }
+        }
+        return null;
+    }
+
+    private static Object value(Object target, String name) throws Exception {
+        Field field = target.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(target);
+    }
+
+    private static String text(Object target, String name) throws Exception {
+        Object result = value(target, name);
+        return result == null ? "" : result.toString().trim();
+    }
+
+    /** White pill with an outlined play triangle in the accent color. Pressing it presses the app's button. */
     private static View buildWatchButton(Context context, final View original) {
         CharSequence label = original instanceof TextView ? ((TextView) original).getText() : null;
         if (label == null || label.length() == 0) {
@@ -235,31 +366,39 @@ public final class HomeLayout {
                     ? "\u0634\u0627\u0647\u062F \u0627\u0644\u0622\u0646" : "Watch now";
         }
         GradientDrawable shape = new GradientDrawable();
-        shape.setColor(accentColor(context));
-        shape.setCornerRadius(dp(context, 24f));
+        shape.setColor(0xFFFFFFFF);
+        shape.setCornerRadius(dp(context, 22f));
 
         TextView button = new TextView(context);
         button.setText(label);
-        button.setTextColor(0xFFFFFFFF);
-        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        button.setTextColor(0xFF10131D);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         button.setTypeface(Typeface.DEFAULT_BOLD);
         button.setSingleLine(true);
         button.setGravity(Gravity.CENTER);
-        button.setPadding(dp(context, 24f), 0, dp(context, 24f), 0);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), shape, null));
+        button.setPadding(dp(context, 22f), 0, dp(context, 22f), 0);
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000), shape, null));
         button.setClickable(true);
+        button.setFocusable(true);
 
-        int iconId = context.getResources().getIdentifier("ic_play_new", "drawable", context.getPackageName());
-        if (iconId != 0) {
-            try {
-                Drawable icon = context.getDrawable(iconId).mutate();
-                icon.setTint(0xFFFFFFFF);
-                icon.setBounds(0, 0, dp(context, 20f), dp(context, 20f));
-                button.setCompoundDrawablesRelative(icon, null, null, null);
-                button.setCompoundDrawablePadding(dp(context, 8f));
-            } catch (Throwable ignored) {
-            }
-        }
+        int size = dp(context, 16f);
+        Path triangle = new Path();
+        triangle.moveTo(3f, 2f);
+        triangle.lineTo(14f, 8f);
+        triangle.lineTo(3f, 14f);
+        triangle.close();
+        ShapeDrawable icon = new ShapeDrawable(new PathShape(triangle, 16f, 16f));
+        Paint paint = icon.getPaint();
+        paint.setAntiAlias(true);
+        paint.setColor(accentColor(context));
+        paint.setStyle(Paint.Style.STROKE);
+        // The path is scaled from a 16 unit box, so the stroke width is given in those units.
+        paint.setStrokeWidth(2f);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        icon.setBounds(0, 0, size, size);
+        button.setCompoundDrawablesRelative(icon, null, null, null);
+        button.setCompoundDrawablePadding(dp(context, 8f));
+
         button.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -267,6 +406,34 @@ public final class HomeLayout {
             }
         });
         return button;
+    }
+
+    /** An oval shade centred on the bottom start corner of the card. */
+    private static final class CornerShade extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        CornerShade(Context context) {
+            super(context);
+            paint.setShader(new RadialGradient(0f, 0f, 1f,
+                    new int[]{0xF70C1220, 0xF70C1220, 0xBF0C1220, 0x000C1220},
+                    new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float inset = dp(getContext(), BANNER_SIDE_INSET_DP);
+            float cardWidth = getWidth() - 2f * inset;
+            boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            float radiusX = cardWidth * 1.1f;
+            float radiusY = getHeight() * 0.98f;
+            if (radiusX <= 0f || radiusY <= 0f) return;
+            canvas.save();
+            canvas.translate(rtl ? getWidth() - inset : inset, getHeight());
+            canvas.scale(radiusX, radiusY);
+            canvas.drawRect(-getWidth() / radiusX, -getHeight() / radiusY,
+                    getWidth() / radiusX, 0f, paint);
+            canvas.restore();
+        }
     }
 
     private static int accentColor(Context context) {
