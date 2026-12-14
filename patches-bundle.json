@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T17:16:29",
-  "description": "## [1.21.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.21.0...v1.21.1) (2026-12-14)\n\n### 🐛 Bug Fixes\n\n* **details:** create the horizontal layout manager with the constructor the app keeps ([f50cb9c](https://github.com/iSoFe/cinemana-morphe-patches/commit/f50cb9ca5794effee9018cbbab334bcaa0ba6c25))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.21.1/patches-1.21.1.mpp",
+  "created_at": "2026-12-14T17:34:08",
+  "description": "## [1.22.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.21.1...v1.22.0) (2026-12-14)\n\n### ✨ New Features\n\n* **details:** TMDb picture per episode card, hero image patch back on, debug messages ([5ebcac4](https://github.com/iSoFe/cinemana-morphe-patches/commit/5ebcac4b2dd996e7c71a4221e37a64d6b9c9a736))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.22.0/patches-1.22.0.mpp",
   "signature_download_url": "",
-  "version": "1.21.1"
+  "version": "1.22.0"
 }
