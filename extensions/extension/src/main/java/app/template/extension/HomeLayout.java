@@ -15,8 +15,10 @@ import java.util.WeakHashMap;
  */
 @SuppressWarnings("unused")
 public final class HomeLayout {
-    /** The banner takes this part of the screen height. */
-    private static final float BANNER_HEIGHT_FRACTION = 0.5f;
+    /** Landscape: the banner takes this part of the screen height. */
+    private static final float BANNER_LANDSCAPE_HEIGHT_FRACTION = 0.5f;
+    /** Portrait: the banner height is this part of the screen width (9 / 16). */
+    private static final float BANNER_PORTRAIT_HEIGHT_OVER_WIDTH = 9f / 16f;
     /** How many poster cards are visible in a row (the last one is cut, to show the row scrolls). */
     private static final float POSTERS_LANDSCAPE = 5.5f;
     private static final float POSTERS_PORTRAIT = 3.6f;
@@ -38,25 +40,25 @@ public final class HomeLayout {
     }
 
     /** Called when the banner (slider) gets its data. */
-    public static void onSlider(View slider) {
+    public static void onSlider(final View slider) {
         try {
             Context context = slider.getContext();
             if (!isTablet(context) || !(slider instanceof ViewGroup)) return;
-            hideToolbar(slider);
             hook((ViewGroup) slider, true);
+            scheduleHideToolbar(slider);
         } catch (Throwable ignored) {
         }
     }
 
-    /** Called when a row of posters gets its adapter. */
+    /** Called when a row of posters is updated. */
     public static void onRow(View row) {
         try {
             Context context = row.getContext();
             if (!isTablet(context)) return;
-            hideToolbar(row);
             int id = context.getResources().getIdentifier("videos_recycler", "id", context.getPackageName());
             View recycler = id == 0 ? null : row.findViewById(id);
             if (recycler instanceof ViewGroup) hook((ViewGroup) recycler, false);
+            scheduleHideToolbar(row);
         } catch (Throwable ignored) {
         }
     }
@@ -83,7 +85,9 @@ public final class HomeLayout {
             if (banner) {
                 ViewGroup.LayoutParams lp = child.getLayoutParams();
                 if (lp == null) return;
-                int height = Math.round(metrics.heightPixels * BANNER_HEIGHT_FRACTION);
+                int height = isLandscape(context)
+                        ? Math.round(metrics.heightPixels * BANNER_LANDSCAPE_HEIGHT_FRACTION)
+                        : Math.round(metrics.widthPixels * BANNER_PORTRAIT_HEIGHT_OVER_WIDTH);
                 if (lp.height != height) {
                     lp.height = height;
                     child.setLayoutParams(lp);
@@ -104,6 +108,19 @@ public final class HomeLayout {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    /** The view is bound before it is added to the screen, so the bar is looked up once it is attached. */
+    private static void scheduleHideToolbar(final View start) {
+        start.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    hideToolbar(start);
+                } catch (Throwable ignored) {
+                }
+            }
+        });
     }
 
     /** Hides the app bar (the Cinemana title bar) of this screen, and hides it again if the app shows it. */

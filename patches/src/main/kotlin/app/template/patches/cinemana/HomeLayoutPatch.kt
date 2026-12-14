@@ -3,36 +3,20 @@ package app.template.patches.cinemana
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceXml
 import app.template.patches.shared.Constants.COMPATIBILITY_CINEMANA
 
 private const val EXTENSION_CLASS = "Lapp/template/extension/HomeLayout;"
-
-private const val SLIDER_LAYOUT = "res/layout/item_slider.xml"
 
 private object HomeSliderFingerprint : Fingerprint(
     definingClass = "Lcom/shabakaty/cinemana/ui/home_fragment/SliderView;",
     name = "setSliderItem",
 )
 
+/** The home list calls this method of a row every time it fills the row, so this is where the row is resized. */
 private object HomeRowFingerprint : Fingerprint(
     definingClass = "Lcom/shabakaty/cinemana/ui/home_fragment/HorizontalScrollVideosView;",
-    name = "setAdapter",
+    name = "u",
 )
-
-/** The banner image is stretched to fit in the app's layout. Crop it to fill instead, so it never distorts. */
-private val homeSliderScaleResourcePatch = patch {
-    execute {
-        resourceXml(SLIDER_LAYOUT).use { layout ->
-            val thumb = layout.elements().firstOrNull {
-                it.attribute("android:id")?.endsWith("/videoThumb") == true
-            }
-            if (thumb != null && thumb.attribute("fresco:actualImageScaleType") != null) {
-                thumb.setAttribute("fresco:actualImageScaleType", "centerCrop")
-            }
-        }
-    }
-}
 
 @Suppress("unused")
 val homeLayoutPatch = patch(
@@ -42,8 +26,6 @@ val homeLayoutPatch = patch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CINEMANA)
-
-    dependsOn(homeSliderScaleResourcePatch)
 
     extendWith("extensions/extension.mpe")
 
