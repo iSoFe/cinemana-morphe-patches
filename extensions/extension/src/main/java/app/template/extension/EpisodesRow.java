@@ -1,0 +1,311 @@
+package app.template.extension;
+
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Outline;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+
+/**
+ * Video details page, tablet landscape only: the episodes of the season become a horizontal row of
+ * 270 x 152 cards (image on top, number and download button, title, duration below).
+ * The views of the app's own episode item are moved into the new card, so all app logic keeps working.
+ */
+public final class EpisodesRow {
+
+    /** Short on-screen messages to see how far the code gets. Set to false once the design is confirmed. */
+    private static final boolean DEBUG = true;
+
+    private static final int CARD_W_DP = 270;
+    private static final int CARD_H_DP = 152;
+    private static int restructured = 0;
+
+    private EpisodesRow() {
+    }
+
+    /** Called at the start of the season page binding (p0 = the binding object). */
+    public static void onBind(Object binding) {
+        try {
+            if (binding == null) return;
+            View rv = findRecycler(binding);
+            if (!(rv instanceof ViewGroup)) return;
+            Context ctx = rv.getContext();
+            if (!isTabletLandscape(ctx)) return;
+            int key = idOf(ctx, "video_info_episodes_recycler");
+            if (key == 0) return;
+            if (rv.getTag(key) != null) return;
+            rv.setTag(key, Boolean.TRUE);
+            toast(ctx, "EpisodesRow: hook reached");
+            setup(ctx, (ViewGroup) rv);
+        } catch (Throwable t) {
+            toast(null, "EpisodesRow error");
+        }
+    }
+
+    private static void setup(final Context ctx, final ViewGroup rv) {
+        rv.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override
+            public void onChildViewAdded(View parent, View child) {
+                try {
+                    restructure(ctx, child);
+                } catch (Throwable ignored) {
+                }
+            }
+
+            @Override
+            public void onChildViewRemoved(View parent, View child) {
+            }
+        });
+        if (!setHorizontal(ctx, rv)) {
+            rv.setOnHierarchyChangeListener(null);
+            toast(ctx, "EpisodesRow: could not set horizontal layout");
+            return;
+        }
+        toast(ctx, "EpisodesRow: horizontal OK");
+        final float slop = dp(ctx, 8);
+        rv.setOnTouchListener(new View.OnTouchListener() {
+            private float startX;
+            private float startY;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                try {
+                    ViewGroup p = (ViewGroup) v.getParent();
+                    if (p == null) return false;
+                    int a = e.getActionMasked();
+                    if (a == MotionEvent.ACTION_DOWN) {
+                        startX = e.getX();
+                        startY = e.getY();
+                        p.requestDisallowInterceptTouchEvent(true);
+                    } else if (a == MotionEvent.ACTION_MOVE) {
+                        float dx = Math.abs(e.getX() - startX);
+                        float dy = Math.abs(e.getY() - startY);
+                        if (dy > slop && dy > dx) {
+                            p.requestDisallowInterceptTouchEvent(false);
+                        } else if (dx > slop) {
+                            p.requestDisallowInterceptTouchEvent(true);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+                return false;
+            }
+        });
+        for (int i = 0; i < rv.getChildCount(); i++) {
+            try {
+                restructure(ctx, rv.getChildAt(i));
+            } catch (Throwable ignored) {
+            }
+        }
+        rv.requestLayout();
+    }
+
+    private static boolean setHorizontal(Context ctx, ViewGroup rv) {
+        try {
+            Class<?> lmClass = Class.forName("androidx.recyclerview.widget.LinearLayoutManager");
+            Object lm = lmClass.getConstructor(Context.class, int.class, boolean.class)
+                    .newInstance(ctx, 0, Boolean.FALSE);
+            Class<?> base = lmClass.getSuperclass();
+            for (Method m : rv.getClass().getMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (p.length == 1 && p[0] == base && m.getReturnType() == void.class) {
+                    m.invoke(rv, lm);
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    // ---------- one episode item ----------
+
+    private static void restructure(Context ctx, View child) {
+        if (!(child instanceof ViewGroup)) return;
+        ViewGroup item = (ViewGroup) child;
+        int key = idOf(ctx, "video_info_episode_poster");
+        if (key == 0 || item.getTag(key) != null) return;
+        View poster = item.findViewById(key);
+        if (poster == null) return;
+        item.setTag(key, Boolean.TRUE);
+
+        View border = item.findViewById(idOf(ctx, "video_info_episode_poster_selected_border"));
+        View number = item.findViewById(idOf(ctx, "video_info_episode_number"));
+        View title = item.findViewById(idOf(ctx, "video_info_episode_title"));
+        View duration = item.findViewById(idOf(ctx, "video_info_episode_duration"));
+        View download = item.findViewById(idOf(ctx, "episode_download"));
+        View progress = null;
+        ArrayList<View> overlays = new ArrayList<View>();
+        for (int i = 0; i < item.getChildCount(); i++) {
+            View c = item.getChildAt(i);
+            if (c instanceof ProgressBar) {
+                progress = c;
+            } else if (c.getId() == View.NO_ID && c != poster
+                    && c.getClass().getName().endsWith("SimpleDraweeView")) {
+                overlays.add(c);
+            }
+        }
+
+        int cardW = dp(ctx, CARD_W_DP);
+        int imgH = dp(ctx, CARD_H_DP);
+
+        FrameLayout card = new FrameLayout(ctx);
+        final float radius = dp(ctx, 12);
+        card.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+            }
+        });
+        card.setClipToOutline(true);
+
+        int inset = 0;
+        if (border != null) {
+            detach(border);
+            card.addView(border, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            inset = dp(ctx, 2);
+        }
+        detach(poster);
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        plp.setMargins(inset, inset, inset, inset);
+        card.addView(poster, plp);
+        centerCrop(poster);
+        for (View o : overlays) {
+            detach(o);
+            card.addView(o, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        if (progress != null) {
+            detach(progress);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+            lp.setMargins(dp(ctx, 8), 0, dp(ctx, 8), dp(ctx, 6));
+            card.addView(progress, lp);
+        }
+
+        LinearLayout col = new LinearLayout(ctx);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(card, new LinearLayout.LayoutParams(cardW, imgH));
+
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        if (number != null) {
+            detach(number);
+            row.addView(number, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        if (download != null) {
+            detach(download);
+            row.addView(download, new LinearLayout.LayoutParams(dp(ctx, 26), dp(ctx, 26)));
+        }
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowLp.topMargin = dp(ctx, 8);
+        col.addView(row, rowLp);
+
+        if (title != null) {
+            detach(title);
+            if (title instanceof TextView) {
+                ((TextView) title).setMaxLines(1);
+                ((TextView) title).setEllipsize(TextUtils.TruncateAt.END);
+            }
+            col.addView(title, new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        if (duration != null) {
+            detach(duration);
+            col.addView(duration, new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        item.addView(col, new ViewGroup.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        ViewGroup.LayoutParams ilp = item.getLayoutParams();
+        if (ilp != null) {
+            ilp.width = cardW;
+            ilp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            if (ilp instanceof ViewGroup.MarginLayoutParams) {
+                ((ViewGroup.MarginLayoutParams) ilp).setMargins(dp(ctx, 6), dp(ctx, 8), dp(ctx, 6), dp(ctx, 8));
+            }
+            item.setLayoutParams(ilp);
+        }
+
+        restructured++;
+        if (restructured == 1) toast(ctx, "EpisodesRow: first card built");
+    }
+
+    private static void centerCrop(View drawee) {
+        try {
+            Object hierarchy = drawee.getClass().getMethod("getHierarchy").invoke(drawee);
+            Class<?> st = Class.forName("com.facebook.drawee.drawable.ScalingUtils$ScaleType");
+            Object crop = st.getField("CENTER_CROP").get(null);
+            for (Method m : hierarchy.getClass().getMethods()) {
+                if (m.getName().equals("setActualImageScaleType") && m.getParameterTypes().length == 1) {
+                    m.invoke(hierarchy, crop);
+                    return;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---------- helpers ----------
+
+    private static void detach(View v) {
+        ViewParent_remove(v);
+    }
+
+    private static void ViewParent_remove(View v) {
+        if (v.getParent() instanceof ViewGroup) {
+            ((ViewGroup) v.getParent()).removeView(v);
+        }
+    }
+
+    private static View findRecycler(Object binding) {
+        for (Class<?> c = binding.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                try {
+                    if (!"androidx.recyclerview.widget.RecyclerView".equals(f.getType().getName())) continue;
+                    f.setAccessible(true);
+                    Object v = f.get(binding);
+                    if (v instanceof View) return (View) v;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isTabletLandscape(Context ctx) {
+        Configuration c = ctx.getResources().getConfiguration();
+        return c.smallestScreenWidthDp >= 600 && c.orientation == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    private static int idOf(Context ctx, String name) {
+        return ctx.getResources().getIdentifier(name, "id", ctx.getPackageName());
+    }
+
+    private static int dp(Context ctx, int v) {
+        return (int) (v * ctx.getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private static void toast(Context ctx, String msg) {
+        if (!DEBUG || ctx == null) return;
+        try {
+            Toast.makeText(ctx.getApplicationContext(), msg, Toast.LENGTH_SHORT).show();
+        } catch (Throwable ignored) {
+        }
+    }
+}

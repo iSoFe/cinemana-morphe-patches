@@ -20,3 +20,8 @@ Updated by Claude at the end of every stage. The user's tablet tests are the onl
 - Stage 1 built, NOT confirmed: DetailsHero.java + DetailsHeroPatch.kt (hook: kl1.i, hero height 52% of screen, TMDb backdrop w1280 fades over the poster, cache in prefs + cache dir, fallback = poster).
 - To check on the tablet: image appears, fade, hero height, page without internet, series vs movie, back and reopen.
 - Later: TMDb attribution (last step), episode images, page layout, cast, themes.
+
+## Stage 2 (episodes row) - built, NOT confirmed
+- Hero image patch (stage 1) gave no visible change on the tablet; parked with default=false until the episodes test says whether the hook approach works on the details page.
+- EpisodesRow.java + EpisodesRowPatch.kt: hook uj1.i (binding of fragment_internal_season), horizontal LinearLayoutManager, each episode item rebuilt as a 270x152 card (views moved into it). Tablet landscape only. DEBUG toasts inside (EpisodesRow.DEBUG).
+- Toasts to expect on opening a series: hook reached / horizontal OK / first card built.

@@ -18,7 +18,7 @@ val detailsHeroPatch = patch(
     name = "Details page hero image",
     description = "On tablets in landscape, makes the top of the video details page taller and shows a " +
         "cinematic TMDb image there (falls back to the normal poster).",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_CINEMANA)
 
