@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T12:44:40",
-  "description": "## [1.21.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.20.0...v1.21.0) (2026-12-14)\n\n### ✨ New Features\n\n* **details:** horizontal episode cards on tablet landscape ([43010a4](https://github.com/iSoFe/cinemana-morphe-patches/commit/43010a477a11698797f8ac9011ba572572a3ae2c))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.21.0/patches-1.21.0.mpp",
+  "created_at": "2026-12-14T17:16:29",
+  "description": "## [1.21.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.21.0...v1.21.1) (2026-12-14)\n\n### 🐛 Bug Fixes\n\n* **details:** create the horizontal layout manager with the constructor the app keeps ([f50cb9c](https://github.com/iSoFe/cinemana-morphe-patches/commit/f50cb9ca5794effee9018cbbab334bcaa0ba6c25))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.21.1/patches-1.21.1.mpp",
   "signature_download_url": "",
-  "version": "1.21.0"
+  "version": "1.21.1"
 }
