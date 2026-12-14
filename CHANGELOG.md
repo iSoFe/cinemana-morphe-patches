@@ -1,3 +1,9 @@
+## [1.22.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.21.1...v1.22.0) (2026-12-14)
+
+### ✨ New Features
+
+* **details:** TMDb picture per episode card, hero image patch back on, debug messages ([5ebcac4](https://github.com/iSoFe/cinemana-morphe-patches/commit/5ebcac4b2dd996e7c71a4221e37a64d6b9c9a736))
+
 ## [1.21.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.21.0...v1.21.1) (2026-12-14)
 
 ### 🐛 Bug Fixes
