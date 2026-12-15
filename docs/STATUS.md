@@ -47,3 +47,11 @@ Repo version at this update: 1.22.3.
 - Now the column is added first, each part is moved in its own try/catch, and any error is written on the debug
   panel as "DetailsContent <part>: <error>". If the user still sees parts missing, read those lines first.
 - Open a title again after installing (views taken by the old code are only restored by re-opening the page).
+
+## Stage 13: heart and trailer could not be moved - built, NOT confirmed
+- Debug panel after stage 12: heart and trailer failed with "already has a parent"; likes, download and watch later moved fine.
+  Probable cause: those two views had an animation or layout transition, so removeView left them attached.
+- detach() now stops animations and layout transitions first, then removes; if a view is still attached it throws
+  with the parent's class name (read it on the debug panel).
+- Open item: the "الأقسام" (categories) page showed a long message the user could not capture. Ask him to record
+  the screen or take a screenshot at once, or read it out; check first whether it is the app's own error.

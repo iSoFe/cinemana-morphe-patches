@@ -1,5 +1,6 @@
 package app.template.extension;
 
+import android.animation.LayoutTransition;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -585,8 +586,24 @@ final class DetailsContent {
         return value == null ? "" : value.toString().trim();
     }
 
+    /**
+     * Takes a view out of its place. A view that is playing an animation or a layout transition stays
+     * attached to its old parent after removeView, so those are stopped first.
+     */
     private static void detach(View v) {
-        if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+        if (!(v.getParent() instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) v.getParent();
+        v.clearAnimation();
+        v.animate().cancel();
+        group.endViewTransition(v);
+        LayoutTransition transition = group.getLayoutTransition();
+        if (transition != null) group.setLayoutTransition(null);
+        group.removeView(v);
+        group.endViewTransition(v);
+        if (transition != null) group.setLayoutTransition(transition);
+        if (v.getParent() != null) {
+            throw new IllegalStateException("still inside " + v.getParent().getClass().getName());
+        }
     }
 
     /** Looks in the whole page: moved views are still under the same root. */
