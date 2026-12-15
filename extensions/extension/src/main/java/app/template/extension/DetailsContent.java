@@ -40,6 +40,8 @@ final class DetailsContent {
     private static final String TMDB_KEY = "ca5b3d61e09a8f6ce14e5d1c10bffc83";
     private static final String PREFS = "cinemana_tmdb_logo";
     private static final String COLUMN_TAG = "details-column";
+    /** View.setTag key (needs an app-style id): keeps our column on the page root even if the page drops it. */
+    private static final int COLUMN_KEY = 0x7f7f0c01;
     private static final String[] HIDDEN = {
             "video_info_views", "video_info_dot_separator5", "video_info_imdb_rating", "video_info_year",
             "video_info_dot_separator6", "video_info_categories", "video_info_dot_separator7",
@@ -54,8 +56,26 @@ final class DetailsContent {
         try {
             View host = byName(root, "video_info_top_actions");
             if (!(host instanceof ViewGroup)) return;
+            Context context = root.getContext();
             View existing = host.findViewWithTag(COLUMN_TAG);
-            final Column column = existing instanceof Column ? (Column) existing : build(root, (ViewGroup) host);
+            Column column = existing instanceof Column ? (Column) existing : null;
+            DebugLog.log(context, "apply: root=" + System.identityHashCode(root)
+                    + " host=" + System.identityHashCode(host) + " column=" + (column != null ? "found" : "none"));
+            if (column == null) {
+                Object kept = root.getTag(COLUMN_KEY);
+                if (kept instanceof Column) {
+                    // The page dropped our column. It still holds the app's own buttons, so put the same one back.
+                    column = (Column) kept;
+                    detach(column);
+                    ((ViewGroup) host).addView(column, new ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    DebugLog.log(context, "column: put back");
+                    report(column, root);
+                } else {
+                    column = build(root, (ViewGroup) host);
+                    DebugLog.log(context, "column: built " + (column != null));
+                }
+            }
             if (column == null) return;
             if (title != null) column.titleText.setText(title);
             if (story != null && story.trim().length() > 0) column.story = story.trim();
@@ -133,6 +153,34 @@ final class DetailsContent {
         final Column column = new Column(context);
         column.root = root;
         column.setTag(COLUMN_TAG);
+        root.setTag(COLUMN_KEY, column);
+        // Debug: if the page removes the column, show which code did it (first three times).
+        column.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            private int shown;
+
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                if (shown++ >= 3) return;
+                try {
+                    StackTraceElement[] trace = new Throwable().getStackTrace();
+                    StringBuilder sb = new StringBuilder("column detached by:");
+                    int count = 0;
+                    for (int i = 0; i < trace.length && count < 6; i++) {
+                        String cls = trace[i].getClassName();
+                        String method = trace[i].getMethodName();
+                        if (cls.startsWith("app.template.extension") || method.contains("DetachedFromWindow")) continue;
+                        sb.append(' ').append(cls.substring(cls.lastIndexOf('.') + 1)).append('.').append(method);
+                        count++;
+                    }
+                    DebugLog.log(v.getContext(), sb.toString());
+                } catch (Throwable ignored) {
+                }
+            }
+        });
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPaddingRelative(dp(context, 16), 0, dp(context, 16), dp(context, 8));
 
@@ -166,6 +214,7 @@ final class DetailsContent {
         actions.setGravity(Gravity.CENTER_VERTICAL);
         actions.addView(playButton(context, play), params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 48), 0));
         View heart = findHeart(root);
+        if (heart == null) DebugLog.log(context, "heart kids: " + kids(root));
         if (heart != null) {
             detach(heart);
             styleHeart(context, heart);
@@ -271,6 +320,22 @@ final class DetailsContent {
         String parent = v.getParent() == null ? "none" : v.getParent().getClass().getSimpleName();
         return v.getClass().getSimpleName() + "[" + state + " " + v.getWidth() + "x" + v.getHeight()
                 + " in " + parent + "]";
+    }
+
+    /** Debug: what the collapsing bar holds (class, #id if it has one, ~tag), to see why the heart is not found. */
+    private static String kids(View root) {
+        View bar = byName(root, "video_info_collapsing_toolbar");
+        if (!(bar instanceof ViewGroup)) return "no bar";
+        ViewGroup group = (ViewGroup) bar;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View c = group.getChildAt(i);
+            if (i > 0) sb.append(' ');
+            sb.append(c.getClass().getSimpleName());
+            if (c.getId() != View.NO_ID) sb.append("#id");
+            if (c.getTag() != null) sb.append('~').append(c.getTag());
+        }
+        return sb.toString();
     }
 
     /** The heart sits in the collapsing bar without an id; our own pictures there are tagged "tmdbhero". */

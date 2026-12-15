@@ -1,7 +1,7 @@
 # STATUS - read together with docs/HANDOFF.md (section UPDATE v4)
 
 Updated by Claude at the end of every stage. The user's tablet tests are the only proof that something works.
-Repo version at this update: 1.22.3.
+Repo version at this update: 1.24.1 plus stage 13.
 
 ## Details page (tablet landscape)
 - WORKS (user screenshots): TMDb hero image; horizontal episode row (5 episodes + "عرض الكل") with real
@@ -46,3 +46,13 @@ Repo version at this update: 1.22.3.
   No single cause found by reading the code. DetailsContent.report() now prints in the debug panel, 2.5 s after the
   page is built: for each moved view its visibility (V/I/G), size and parent, plus the children of both button rows.
 - Next: read the panel from a screenshot, then fix the real cause. Remove the report code with the other debug code.
+
+## Stage 13: details buttons - built, NOT confirmed
+- Debug panel v6 (user screenshot) showed: the details build ran twice; the second run found no add/download/likes/
+  dislikes/trailer under the page root, so the first DetailsContent column (which holds the app's moved views) had been
+  detached from the page. The heart was not found even in the first build (heart=false).
+- Fix: the column is also kept on the page root (setTag COLUMN_KEY); when apply() finds no column in the host it puts the
+  same one back instead of building a new empty one.
+- Debug v7 prints: "apply: root/host/column found|none", "column: put back|built", "column detached by: <frames>" and, if the
+  heart is missing, "heart kids: <children of the collapsing bar>".
+- To check on the tablet: are heart, watch later, download, likes, trailer back? If not, send the v7 panel screenshot.

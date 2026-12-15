@@ -48,7 +48,7 @@ public final class DebugLog {
             act = lastActivity.get();
         }
         LINES.add(msg);
-        while (LINES.size() > 16) LINES.remove(0);
+        while (LINES.size() > 28) LINES.remove(0);
         View content = act == null ? null : act.findViewById(android.R.id.content);
         if (!(content instanceof FrameLayout)) {
             Toast.makeText(ctx.getApplicationContext(), msg, Toast.LENGTH_SHORT).show();
@@ -75,7 +75,7 @@ public final class DebugLog {
                     Gravity.TOP | Gravity.START));
             panel = new WeakReference<TextView>(tv);
         }
-        StringBuilder sb = new StringBuilder("[debug v6 - tap to hide]");
+        StringBuilder sb = new StringBuilder("[debug v7 - tap to hide]");
         for (String s : LINES) sb.append('\n').append(s);
         tv.setText(sb.toString());
     }
