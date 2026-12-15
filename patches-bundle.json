@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T05:57:25",
-  "description": "## [1.24.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.0...v1.24.1) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **details:** report where the details buttons are in the debug panel ([10f0ee3](https://github.com/iSoFe/cinemana-morphe-patches/commit/10f0ee36996f46e1c084888cacaf914a2f3afad8))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.24.1/patches-1.24.1.mpp",
+  "created_at": "2026-12-15T06:15:24",
+  "description": "## [1.24.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.1...v1.24.2) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **details:** put the button column back when the page drops it, log who detaches it ([3c38ca2](https://github.com/iSoFe/cinemana-morphe-patches/commit/3c38ca29b812bb1858eebc9d14679c6be54caf4c))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.24.2/patches-1.24.2.mpp",
   "signature_download_url": "",
-  "version": "1.24.1"
+  "version": "1.24.2"
 }
