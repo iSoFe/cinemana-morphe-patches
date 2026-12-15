@@ -55,3 +55,16 @@ Repo version at this update: 1.22.3.
   with the parent's class name (read it on the debug panel).
 - Open item: the "الأقسام" (categories) page showed a long message the user could not capture. Ask him to record
   the screen or take a screenshot at once, or read it out; check first whether it is the app's own error.
+
+## Stage 14: login diagnostics (temporary) - built, NOT confirmed
+- Login with Google spins for ever, also in the original 5.3.3 (user-tested; the patched app signed in fine earlier
+  the same day, so it is not the patches or the signature). Happens on and off for years, also with new accounts;
+  the Cinemana website login works. The app does not run with a VPN on (probably an IP check).
+- How the app signs in (found in the APK): the Google account picker, then GoogleLogin.handleGoogleSigninResult
+  POSTs to https://www.googleapis.com/oauth2/v4/token with the server auth code and a client id and secret taken
+  from the Shabakaty server (ClientInformation). onResponse never checks the reply: an error reply gives an empty
+  access token; onFailure calls onGoogleLoginFail. Nothing shows a message.
+- LoginDebug.java + LoginDebugPatch.kt (default on, REMOVE later): toasts and panel lines "login 1: account chosen",
+  "login 2: Google replied Response{protocol=..., code=...}" or "login 2: request failed <exception>".
+- Reading: no "login 1" = the picker never returns; code=200 = Google accepted, look at the Shabakaty step next;
+  code=400/401 = Google rejected the client id/secret or the code; "failed" = network.

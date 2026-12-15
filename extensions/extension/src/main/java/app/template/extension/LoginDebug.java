@@ -1,0 +1,59 @@
+package app.template.extension;
+
+import android.app.Application;
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Toast;
+
+/**
+ * Temporary: tells what happens in the Google sign-in step of the app, which can spin for ever without
+ * a message. Reads nothing private: only the step reached, the HTTP code of Google's reply and the error type.
+ */
+public final class LoginDebug {
+
+    private LoginDebug() {
+    }
+
+    /** Hook at the start of handleGoogleSigninResult: Google returned from the account picker. */
+    public static void step(Object ignored) {
+        show("login 1: account chosen, asking Google for a token");
+    }
+
+    /** Hook in the token request callback: Google answered (the text holds protocol, code and url host). */
+    public static void response(Object response) {
+        String text = String.valueOf(response);
+        int url = text.indexOf(", url=");
+        if (url > 0) text = text.substring(0, url) + "}";
+        show("login 2: Google replied " + text);
+    }
+
+    /** Hook in the token request callback: the request itself failed. */
+    public static void failure(Object error) {
+        show("login 2: request failed " + error);
+    }
+
+    private static void show(final String message) {
+        try {
+            final Application app = currentApplication();
+            if (app == null) return;
+            new Handler(Looper.getMainLooper()).post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Context context = app.getApplicationContext();
+                        Toast.makeText(context, message, Toast.LENGTH_LONG).show();
+                        DebugLog.log(context, message);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static Application currentApplication() throws Exception {
+        Class<?> thread = Class.forName("android.app.ActivityThread");
+        return (Application) thread.getMethod("currentApplication").invoke(null);
+    }
+}
