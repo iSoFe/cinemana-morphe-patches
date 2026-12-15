@@ -68,3 +68,13 @@ Repo version at this update: 1.22.3.
   "login 2: Google replied Response{protocol=..., code=...}" or "login 2: request failed <exception>".
 - Reading: no "login 1" = the picker never returns; code=200 = Google accepted, look at the Shabakaty step next;
   code=400/401 = Google rejected the client id/secret or the code; "failed" = network.
+
+## Stage 15: login diagnostics, second half - built, NOT confirmed
+- Stage 14 result (user): "login 1: account chosen" and "login 2: Google replied code=200", then the circle
+  spins for ever. So Google's token step is fine; the hang is in the Shabakaty part.
+- Chain in the APK: UserNetworkManager.loginUsingGoogle -> getIdentityTokensUsingGoogle (account.shabakaty.com)
+  -> onResponseLogin -> fetchUserInfoByToken (cinemana.shabakaty.com/api/info/userInfo) -> onResponseUserInfo.
+  Errors: onErrorLogin calls loginResult(false), onErrorUserInfo similar.
+- New messages: "login 3: Shabakaty token reply ..." / "login 3: ... error ...", "login 4: user info reply ..." / "error ...".
+- Reading: nothing after login 2 = the token request hangs (no reply, no error); login 3 ok and no login 4 =
+  the user info request hangs; an error line names the exception (timeout, HTTP code).

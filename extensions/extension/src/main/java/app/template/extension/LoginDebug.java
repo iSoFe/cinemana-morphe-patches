@@ -33,6 +33,31 @@ public final class LoginDebug {
         show("login 2: request failed " + error);
     }
 
+    /** Shabakaty account server answered the token request. */
+    public static void tokenOk(Object response) {
+        show("login 3: Shabakaty token reply " + shorten(response));
+    }
+
+    /** The token request to the Shabakaty account server failed (the app then reports a failed login). */
+    public static void tokenError(Object error) {
+        show("login 3: Shabakaty token error " + error);
+    }
+
+    /** The user info request (after the token) answered. */
+    public static void infoOk(Object response) {
+        show("login 4: user info reply " + shorten(response));
+    }
+
+    /** The user info request failed. */
+    public static void infoError(Object error) {
+        show("login 4: user info error " + error);
+    }
+
+    private static String shorten(Object response) {
+        String text = String.valueOf(response);
+        return text.length() > 90 ? text.substring(0, 90) : text;
+    }
+
     private static void show(final String message) {
         try {
             final Application app = currentApplication();

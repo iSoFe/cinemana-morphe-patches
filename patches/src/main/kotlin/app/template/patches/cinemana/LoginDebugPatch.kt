@@ -29,6 +29,20 @@ private object LoginFailureFingerprint : Fingerprint(
     name = "onFailure",
 )
 
+private const val USER_NETWORK = "Lcom/shabakaty/usermanagement/data/api/UserNetworkManager;"
+
+/** Answer of the Shabakaty account server to the token request (p1 = the response). */
+private object TokenResponseFingerprint : Fingerprint(definingClass = USER_NETWORK, name = "onResponseLogin")
+
+/** The token request failed (p1 = the exception). */
+private object TokenErrorFingerprint : Fingerprint(definingClass = USER_NETWORK, name = "onErrorLogin")
+
+/** Answer to the user info request (p1 = the response). */
+private object InfoResponseFingerprint : Fingerprint(definingClass = USER_NETWORK, name = "onResponseUserInfo")
+
+/** The user info request failed (p1 = the exception). */
+private object InfoErrorFingerprint : Fingerprint(definingClass = USER_NETWORK, name = "onErrorUserInfo")
+
 @Suppress("unused")
 val loginDebugPatch = patch(
     name = "Login diagnostics (temporary)",
@@ -52,6 +66,22 @@ val loginDebugPatch = patch(
         LoginFailureFingerprint.method.addInstruction(
             0,
             "invoke-static/range { p2 .. p2 }, $EXTENSION_CLASS->failure(Ljava/lang/Object;)V"
+        )
+        TokenResponseFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->tokenOk(Ljava/lang/Object;)V"
+        )
+        TokenErrorFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->tokenError(Ljava/lang/Object;)V"
+        )
+        InfoResponseFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->infoOk(Ljava/lang/Object;)V"
+        )
+        InfoErrorFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->infoError(Ljava/lang/Object;)V"
         )
     }
 }
