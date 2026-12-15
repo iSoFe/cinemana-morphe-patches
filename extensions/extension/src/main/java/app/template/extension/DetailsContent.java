@@ -18,6 +18,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -41,6 +42,9 @@ final class DetailsContent {
     private static final String TMDB_KEY = "ca5b3d61e09a8f6ce14e5d1c10bffc83";
     private static final String PREFS = "cinemana_tmdb_logo";
     private static final String COLUMN_TAG = "details-column";
+    /** Both button rows share this width (dp), so their edges line up. */
+    private static final int BLOCK_WIDTH = 440;
+    private static final int CAPSULE_HEIGHT = 44;
     private static final String[] HIDDEN = {
             "video_info_views", "video_info_dot_separator5", "video_info_imdb_rating", "video_info_year",
             "video_info_dot_separator6", "video_info_categories", "video_info_dot_separator7",
@@ -84,16 +88,65 @@ final class DetailsContent {
         String imdb;
         String story;
         String shownCategories;
+        private final View[] hidden = new View[HIDDEN.length];
+        private boolean guardOn;
+
+        /** The app shows some old views again after a like, a dislike or a rebind: hide them before the frame is drawn. */
+        private final ViewTreeObserver.OnPreDrawListener guard = new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                try {
+                    return !hideOldViews();
+                } catch (Throwable t) {
+                    return true;
+                }
+            }
+        };
 
         Column(Context context) {
             super(context);
         }
 
-        void refresh() {
-            for (String name : HIDDEN) {
-                View v = byName(root, name);
-                if (v != null && v.getVisibility() != View.GONE) v.setVisibility(View.GONE);
+        /** Hides the app's old views again. True when one of them had come back. */
+        boolean hideOldViews() {
+            boolean changed = false;
+            for (int i = 0; i < HIDDEN.length; i++) {
+                if (hidden[i] == null) hidden[i] = byName(root, HIDDEN[i]);
+                View v = hidden[i];
+                if (v != null && v.getVisibility() != View.GONE) {
+                    v.setVisibility(View.GONE);
+                    changed = true;
+                }
             }
+            return changed;
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            try {
+                if (!guardOn && root != null) {
+                    root.getViewTreeObserver().addOnPreDrawListener(guard);
+                    guardOn = true;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            try {
+                if (guardOn && root != null) {
+                    root.getViewTreeObserver().removeOnPreDrawListener(guard);
+                }
+            } catch (Throwable ignored) {
+            }
+            guardOn = false;
+        }
+
+        void refresh() {
+            hideOldViews();
             StringBuilder line = new StringBuilder();
             String rating = textOf(root, "video_info_imdb_rating");
             if (rating.length() > 0) line.append("\u2066\u2605 ").append(rating).append("\u2069");
@@ -167,13 +220,18 @@ final class DetailsContent {
         host.addView(column, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // Both button rows live in one block of a fixed width, so their edges line up.
+        LinearLayout block = new LinearLayout(context);
+        block.setOrientation(LinearLayout.VERTICAL);
+        column.addView(block, params(dp(context, BLOCK_WIDTH), ViewGroup.LayoutParams.WRAP_CONTENT,
+                dp(context, 16)));
+
         LinearLayout actions = new LinearLayout(context);
         actions.setGravity(Gravity.CENTER_VERTICAL);
-        column.addView(actions, params(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 16)));
+        block.addView(actions, params(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 0));
         try {
-            actions.addView(playButton(context, play),
-                    params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 48), 0));
+            actions.addView(playButton(context, play), weighted(0, dp(context, 48), 1f));
         } catch (Throwable t) {
             problem(context, "play button", t);
         }
@@ -196,13 +254,8 @@ final class DetailsContent {
         try {
             View later = byName(root, "video_info_add");
             if (later != null) {
-                try {
-                    styleLater(context, later);
-                } catch (Throwable t) {
-                    problem(context, "watch later style", t);
-                }
                 detach(later);
-                actions.addView(later, circleParams(context));
+                actions.addView(laterCircle(context, later), circleParams(context));
             }
         } catch (Throwable t) {
             problem(context, "watch later", t);
@@ -226,8 +279,8 @@ final class DetailsContent {
             problem(context, "download", t);
         }
         try {
-            column.addView(secondRow(context, root), params(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 12)));
+            block.addView(secondRow(context, root), params(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 10)));
         } catch (Throwable t) {
             problem(context, "likes row", t);
         }
@@ -287,18 +340,19 @@ final class DetailsContent {
         if (heart instanceof ImageView) ((ImageView) heart).setScaleType(ImageView.ScaleType.FIT_CENTER);
     }
 
-    /** The app's own like, dislike and trailer views, moved here so their clicks and states stay. */
+    /**
+     * Second row: likes and dislikes, the trailer and the subscribe view as three capsules of one height.
+     * The app's own views are moved here, so their clicks and states stay. A view the app hides (a movie has
+     * nothing to subscribe to) takes no room and the others share the width.
+     */
     private static View secondRow(Context context, View root) {
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
 
         LinearLayout capsule = new LinearLayout(context);
         capsule.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(0x1FFFFFFF);
-        shape.setCornerRadius(dp(context, 18));
-        capsule.setBackground(shape);
-        row.addView(capsule, params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 36), 0));
+        capsule.setBackground(capsuleShape(context));
+        row.addView(capsule, weighted(0, dp(context, CAPSULE_HEIGHT), 1.3f));
 
         View like = byName(root, "video_info_likes");
         View dislike = byName(root, "video_info_dislikes");
@@ -310,30 +364,49 @@ final class DetailsContent {
         }
         if (dislike != null) addVote(context, capsule, dislike, "dislike");
 
+        View trailer = byName(root, "video_info_trailer");
         try {
-            View trailer = byName(root, "video_info_trailer");
-            if (trailer != null) {
-                try {
-                    if (trailer instanceof TextView) {
-                        TextView t = (TextView) trailer;
-                        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-                        t.setTextColor(0xFFD3D6E2);
-                        t.setGravity(Gravity.CENTER_VERTICAL);
-                        t.setPadding(dp(context, 8), 0, dp(context, 8), 0);
-                        t.setCompoundDrawablePadding(dp(context, 6));
-                    }
-                } catch (Throwable t) {
-                    problem(context, "trailer style", t);
-                }
-                detach(trailer);
-                LinearLayout.LayoutParams lp = params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 36), 0);
-                lp.setMarginStart(dp(context, 12));
-                row.addView(trailer, lp);
-            }
-        } catch (Throwable t) {
-            problem(context, "trailer", t);
+            if (trailer instanceof TextView) ((TextView) trailer).setTextColor(0xFFD3D6E2);
+        } catch (Throwable error) {
+            problem(context, "trailer colour", error);
         }
+        addCapsule(context, row, trailer, "trailer", 1.2f);
+        addCapsule(context, row, byName(root, "video_info_subscribe"), "subscribe", 1f);
         return row;
+    }
+
+    /** One of the app's own text views as a capsule of the second row. Its text, icon and state stay the app's. */
+    private static void addCapsule(Context context, LinearLayout row, View view, String name, float weight) {
+        if (view == null) return;
+        try {
+            if (view instanceof TextView) {
+                TextView t = (TextView) view;
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                t.setGravity(Gravity.CENTER);
+                t.setMaxLines(1);
+                t.setEllipsize(TextUtils.TruncateAt.END);
+                t.setPadding(dp(context, 10), 0, dp(context, 10), 0);
+                t.setCompoundDrawablePadding(dp(context, 6));
+            }
+            view.setBackground(capsuleShape(context));
+        } catch (Throwable error) {
+            problem(context, name + " style", error);
+        }
+        try {
+            detach(view);
+            LinearLayout.LayoutParams lp = weighted(0, dp(context, CAPSULE_HEIGHT), weight);
+            lp.setMarginStart(dp(context, 8));
+            row.addView(view, lp);
+        } catch (Throwable error) {
+            problem(context, name, error);
+        }
+    }
+
+    private static GradientDrawable capsuleShape(Context context) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(0x2EFFFFFF);
+        shape.setCornerRadius(dp(context, CAPSULE_HEIGHT / 2));
+        return shape;
     }
 
     private static void addVote(Context context, LinearLayout capsule, View vote, String name) {
@@ -342,7 +415,7 @@ final class DetailsContent {
                 final TextView t = (TextView) vote;
                 t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
                 t.setGravity(Gravity.CENTER);
-                t.setPadding(dp(context, 14), 0, dp(context, 14), 0);
+                t.setPadding(dp(context, 8), 0, dp(context, 8), 0);
                 t.setCompoundDrawablePadding(dp(context, 6));
             }
         } catch (Throwable e) {
@@ -350,7 +423,7 @@ final class DetailsContent {
         }
         try {
             detach(vote);
-            capsule.addView(vote, params(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, 0));
+            capsule.addView(vote, weighted(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         } catch (Throwable e) {
             problem(context, name, e);
             return;
@@ -429,16 +502,35 @@ final class DetailsContent {
         return button;
     }
 
-    /** The app's own "watch later" view as a circle: its icon (and state) stays, its label is not drawn. */
-    private static void styleLater(Context context, View view) {
-        view.setBackground(circle(0x2EFFFFFF));
-        if (view instanceof TextView) {
-            TextView t = (TextView) view;
-            t.setTextSize(TypedValue.COMPLEX_UNIT_PX, 0f);
-            t.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-            t.setPadding(0, dp(context, 12), 0, 0);
-            t.setCompoundDrawablePadding(0);
+    /**
+     * The app's own "watch later" view inside a circle. Its picture is a drawable above the (hidden) label,
+     * and a TextView always draws such a picture at its top edge. So the view is sized to the picture and the
+     * circle centres it, whatever the picture is (plus, or the tick once it is added).
+     */
+    private static View laterCircle(Context context, final View later) {
+        FrameLayout circle = new FrameLayout(context);
+        circle.setBackground(circle(0x2EFFFFFF));
+        try {
+            later.setBackground(null);
+            if (later instanceof TextView) {
+                TextView t = (TextView) later;
+                t.setTextSize(TypedValue.COMPLEX_UNIT_PX, 0f);
+                t.setGravity(Gravity.CENTER);
+                t.setPadding(0, 0, 0, 0);
+                t.setCompoundDrawablePadding(0);
+            }
+        } catch (Throwable error) {
+            problem(context, "watch later style", error);
         }
+        circle.addView(later, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        circle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                later.performClick();
+            }
+        });
+        return circle;
     }
 
     private static TextView chip(Context context, String name) {
@@ -560,6 +652,10 @@ final class DetailsContent {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(width, height);
         lp.topMargin = top;
         return lp;
+    }
+
+    private static LinearLayout.LayoutParams weighted(int width, int height, float weight) {
+        return new LinearLayout.LayoutParams(width, height, weight);
     }
 
     private static LinearLayout.LayoutParams circleParams(Context context) {

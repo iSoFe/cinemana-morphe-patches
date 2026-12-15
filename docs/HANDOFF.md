@@ -1,4 +1,32 @@
-# UPDATE v5 (15 December 2026) - READ FIRST, wins over v4 and older
+# UPDATE v6 (15 December 2026) - READ FIRST, wins over v5 and older
+Same start as v5: read this, then docs/STATUS.md, check the code in the repo zip, reply in Iraqi Arabic, short:
+where we are, the next step, ONE question. Work method of v5 stays (one stageN script, "built, not confirmed").
+
+## Google login: SOLVED, it was not the patches
+- The user had a CLONE of the original Cinemana installed next to the patched app. The clone owned the Android account type
+  com.shabakaty, so Android refused the patched app: SecurityException "cannot explicitly add accounts of type com.shabakaty".
+  The app's Rx chain swallowed it, so the circle spun for ever. After he deleted the clone, sign-in worked at once.
+- If he installs a clone again for comparing, sign-in fails again while it is there.
+- GmsCore support stays. The LoginDebug patch is removed in stage 19. The old "spins on and off for years" bug of the original
+  app is not proven to have the same cause, only this case is.
+
+## Details page (tablet landscape): state
+- Seen working on the tablet (screenshots): logo title, info line, chips, story, row 1 and the likes|dislikes and trailer row.
+- Portrait keeps the app's ORIGINAL design on purpose (maybe later).
+- Stage 19 (built, not confirmed): one 440dp block for both rows; row 2 = three equal-height capsules (votes, trailer, subscribe),
+  subscribe moved there from the episodes heading; watch-later icon centred; old views hidden again before each frame.
+- The "rx error NoSuchElementException r15.accept" lines are from the app's own details view model (shown only because
+  LoginDebug printed lost Rx errors). Not investigated. Look there only if the page misbehaves.
+- Still to design (user sent screenshots): episodes heading and season chips, cast (low quality avatars, placeholders),
+  director/writer lines, similar titles (huge posters).
+
+## Next
+1. Read the user's test of stage 19.
+2. Home banner "شاهد الآن" button; categories page message (ask for a screen recording).
+3. Cleanup at the end: DebugLog + DEBUG flags, TMDb attribution and key.
+4. Player items still unconfirmed (list in STATUS.md).
+
+# UPDATE v5 (15 December 2026) - older than v6, still valid where v6 is silent
 Read this, then docs/STATUS.md, then check the code in the attached repo zip. Reply in Iraqi Arabic, short:
 where we are, the next step, ONE question. The user attaches: the latest repo zip, Cinemana-5_3_3.apk, and the
 results of his tests (pasted text or screenshots).
