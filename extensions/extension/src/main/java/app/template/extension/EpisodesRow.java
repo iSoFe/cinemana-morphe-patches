@@ -329,7 +329,7 @@ public final class EpisodesRow {
     private static void toast(Context ctx, String msg) {
         if (!DEBUG || ctx == null) return;
         try {
-            Toast.makeText(ctx.getApplicationContext(), msg, Toast.LENGTH_SHORT).show();
+            DebugLog.log(ctx, msg);
         } catch (Throwable ignored) {
         }
     }

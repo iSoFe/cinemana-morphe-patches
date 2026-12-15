@@ -57,7 +57,7 @@ public final class DetailsHero {
             @Override
             public void run() {
                 try {
-                    android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_SHORT).show();
+                    DebugLog.log(ctx, msg);
                 } catch (Throwable ignored) {
                 }
             }

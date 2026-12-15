@@ -369,7 +369,7 @@ public final class EpisodeStills {
             @Override
             public void run() {
                 try {
-                    Toast.makeText(app, msg, Toast.LENGTH_SHORT).show();
+                    DebugLog.log(ctx, msg);
                 } catch (Throwable ignored) {
                 }
             }
