@@ -35,12 +35,34 @@ public final class LoginDebug {
 
     /** Shabakaty account server answered the token request. */
     public static void tokenOk(Object response) {
-        show("login 3: Shabakaty token reply " + shorten(response));
+        String text = String.valueOf(response);
+        int url = text.indexOf(", url=");
+        if (url > 0) text = text.substring(0, url) + "}";
+        String body = "body ?";
+        try {
+            java.lang.reflect.Field field = response.getClass().getDeclaredField("b");
+            field.setAccessible(true);
+            body = field.get(response) == null ? "BODY EMPTY" : "body present";
+        } catch (Throwable ignored) {
+        }
+        show("login 3: Shabakaty token reply " + text + " " + body);
     }
 
     /** The token request to the Shabakaty account server failed (the app then reports a failed login). */
     public static void tokenError(Object error) {
         show("login 3: Shabakaty token error " + error);
+    }
+
+    /** The app is about to ask for the user info with the token it got (p1 = the TokenResponse). */
+    public static void fetching(Object token) {
+        String info;
+        try {
+            Object access = token == null ? null : token.getClass().getMethod("getAccessToken").invoke(token);
+            info = access == null ? "NO ACCESS TOKEN" : "access token length " + access.toString().length();
+        } catch (Throwable error) {
+            info = "token? " + error;
+        }
+        show("login 3b: asking for user info, " + info);
     }
 
     /** The user info request (after the token) answered. */

@@ -43,6 +43,9 @@ private object InfoResponseFingerprint : Fingerprint(definingClass = USER_NETWOR
 /** The user info request failed (p1 = the exception). */
 private object InfoErrorFingerprint : Fingerprint(definingClass = USER_NETWORK, name = "onErrorUserInfo")
 
+/** The app asks for the user info with the token (p1 = the TokenResponse). */
+private object FetchInfoFingerprint : Fingerprint(definingClass = USER_NETWORK, name = "fetchUserInfoByToken")
+
 @Suppress("unused")
 val loginDebugPatch = patch(
     name = "Login diagnostics (temporary)",
@@ -82,6 +85,10 @@ val loginDebugPatch = patch(
         InfoErrorFingerprint.method.addInstruction(
             0,
             "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->infoError(Ljava/lang/Object;)V"
+        )
+        FetchInfoFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->fetching(Ljava/lang/Object;)V"
         )
     }
 }

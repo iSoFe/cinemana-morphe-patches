@@ -78,3 +78,12 @@ Repo version at this update: 1.22.3.
 - New messages: "login 3: Shabakaty token reply ..." / "login 3: ... error ...", "login 4: user info reply ..." / "error ...".
 - Reading: nothing after login 2 = the token request hangs (no reply, no error); login 3 ok and no login 4 =
   the user info request hangs; an error line names the exception (timeout, HTTP code).
+
+## Stage 16: login diagnostics, third part - built, NOT confirmed
+- Stage 15 result (user): login 1 ok, login 2 Google code=200, login 3 Shabakaty token reply code=200
+  (https://account.shabakaty.com/core/connect/g...). The line was cut in his copy, so login 4 is unknown.
+- Theory: the token reply is 200 but its body cannot become a TokenResponse (null or missing fields), so
+  onResponseLogin throws inside the Rx chain and the error is swallowed (RxJava "UndeliverableException"
+  handler), which leaves the spinner on for ever.
+- New messages: "login 3: ... body present / BODY EMPTY" and "login 3b: asking for user info, access token length N
+  / NO ACCESS TOKEN". If 3b never shows, onResponseLogin threw before fetchUserInfoByToken.
