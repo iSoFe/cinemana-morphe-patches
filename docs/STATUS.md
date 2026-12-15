@@ -23,3 +23,9 @@ Repo version at this update: 1.22.3.
 - hold-to-speed, lock redesign, speed panel, bottom row arrangement, quality popup
 - player settings panel (last version), top bar collapse on the home page
 - label rename to "تخطي المشاهد الجريئة" (check SHORT_AR[4] in PlayerSettingsMenu.java)
+
+## Stage 10: hero content column - built, NOT confirmed
+- DetailsContent.java, called from DetailsHero.onBind (tablet landscape): inside video_info_top_actions, one column:
+  TMDb logo (Arabic, else English, else title text), rating/year/season, category chips, description (3 lines),
+  white play pill + round watch-later + round download. Original views hidden or moved; views counter hidden.
+- To check: logo, the three buttons and their states, text updates after changing episode, scrolling, portrait unchanged.

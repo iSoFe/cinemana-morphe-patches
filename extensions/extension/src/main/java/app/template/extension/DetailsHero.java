@@ -75,11 +75,16 @@ public final class DetailsHero {
             Object model = findModel(binding);
             final String imdb = imdbId(model);
             final String kind = stringField(model, "kind");
+            String english = stringField(model, "enTitle");
+            final String title = english != null && english.length() > 0 ? english : stringField(model, "arTitle");
             root.post(new Runnable() {
                 @Override
                 public void run() {
                     try {
                         apply(root, imdb, kind);
+                        if (isTabletLandscape(root.getContext())) {
+                            DetailsContent.apply(root, imdb, kind, title);
+                        }
                     } catch (Throwable ignored) {
                     }
                 }
