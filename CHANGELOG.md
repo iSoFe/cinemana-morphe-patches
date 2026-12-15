@@ -1,3 +1,9 @@
+## [1.24.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.4...v1.24.5) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **debug:** login diagnostics for the token body and the user info request ([27d67a2](https://github.com/iSoFe/cinemana-morphe-patches/commit/27d67a2485a146508e75ccbc88b3fdda863d8020))
+
 ## [1.24.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.3...v1.24.4) (2026-12-15)
 
 ### 🐛 Bug Fixes
