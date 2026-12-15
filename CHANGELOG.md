@@ -1,3 +1,9 @@
+## [1.24.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.2...v1.24.3) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **details:** attach the column first and add every button in its own try/catch, log failures ([138a77b](https://github.com/iSoFe/cinemana-morphe-patches/commit/138a77b708a156f6188d8af82fd8bdfe919dc1b3))
+
 ## [1.24.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.1...v1.24.2) (2026-12-15)
 
 ### 🐛 Bug Fixes
