@@ -76,6 +76,10 @@ public final class DetailsHero {
             final String imdb = imdbId(model);
             final String kind = stringField(model, "kind");
             String english = stringField(model, "enTitle");
+            boolean arabic = "ar".equals(java.util.Locale.getDefault().getLanguage());
+            String content = stringField(model, arabic ? "arContent" : "enContent");
+            final String story = content != null && content.length() > 0
+                    ? content : stringField(model, arabic ? "enContent" : "arContent");
             final String title = english != null && english.length() > 0 ? english : stringField(model, "arTitle");
             root.post(new Runnable() {
                 @Override
@@ -83,7 +87,7 @@ public final class DetailsHero {
                     try {
                         apply(root, imdb, kind);
                         if (isTabletLandscape(root.getContext())) {
-                            DetailsContent.apply(root, imdb, kind, title);
+                            DetailsContent.apply(root, imdb, kind, title, story);
                         }
                     } catch (Throwable ignored) {
                     }

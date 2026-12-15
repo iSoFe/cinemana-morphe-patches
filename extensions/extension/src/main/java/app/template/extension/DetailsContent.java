@@ -44,12 +44,13 @@ final class DetailsContent {
             "video_info_views", "video_info_dot_separator5", "video_info_imdb_rating", "video_info_year",
             "video_info_dot_separator6", "video_info_categories", "video_info_dot_separator7",
             "video_info_duration", "season_and_episode_txt", "video_info_play_button",
-            "video_info_download_text", "video_info_description"};
+            "video_info_download_text", "video_info_description",
+            "video_info_parental_rating", "imageView6", "likes_dislikes"};
 
     private DetailsContent() {
     }
 
-    static void apply(final View root, String imdb, String kind, String title) {
+    static void apply(final View root, String imdb, String kind, String title, String story) {
         try {
             View host = byName(root, "video_info_top_actions");
             if (!(host instanceof ViewGroup)) return;
@@ -57,6 +58,7 @@ final class DetailsContent {
             final Column column = existing instanceof Column ? (Column) existing : build(root, (ViewGroup) host);
             if (column == null) return;
             if (title != null) column.titleText.setText(title);
+            if (story != null && story.trim().length() > 0) column.story = story.trim();
             column.refresh();
             if (imdb != null && !imdb.equals(column.imdb)) {
                 column.imdb = imdb;
@@ -78,6 +80,7 @@ final class DetailsContent {
         LinearLayout chips;
         TextView description;
         String imdb;
+        String story;
         String shownCategories;
 
         Column(Context context) {
@@ -107,9 +110,10 @@ final class DetailsContent {
                     chips.addView(chip(getContext(), name));
                 }
             }
-            String story = textOf(root, "video_info_description");
-            description.setText(story);
-            description.setVisibility(story.length() == 0 ? View.GONE : View.VISIBLE);
+            // The full story from the video itself: the app's view only holds a shortened one.
+            String full = story != null ? story : textOf(root, "video_info_description");
+            description.setText(full);
+            description.setVisibility(full.length() == 0 ? View.GONE : View.VISIBLE);
         }
 
         private static void add(StringBuilder line, String part) {
@@ -152,7 +156,8 @@ final class DetailsContent {
         column.addView(column.chips, params(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 10)));
 
-        column.description = text(context, 15f, 0xFFD3D6E2, 3);
+        column.description = text(context, 15f, 0xFFD3D6E2, Integer.MAX_VALUE);
+        column.description.setEllipsize(null);
         column.description.setLineSpacing(0f, 1.2f);
         column.addView(column.description, params(dp(context, 520), ViewGroup.LayoutParams.WRAP_CONTENT,
                 dp(context, 10)));
@@ -160,6 +165,12 @@ final class DetailsContent {
         LinearLayout actions = new LinearLayout(context);
         actions.setGravity(Gravity.CENTER_VERTICAL);
         actions.addView(playButton(context, play), params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 48), 0));
+        View heart = findHeart(root);
+        if (heart != null) {
+            detach(heart);
+            styleHeart(context, heart);
+            actions.addView(heart, circleParams(context));
+        }
         if (later != null) {
             detach(later);
             styleLater(context, later);
@@ -181,6 +192,8 @@ final class DetailsContent {
         }
         column.addView(actions, params(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 16)));
+        column.addView(secondRow(context, root), params(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 12)));
 
         TextWatcher watcher = new TextWatcher() {
             @Override
@@ -205,7 +218,7 @@ final class DetailsContent {
             }
         };
         String[] watched = {"video_info_imdb_rating", "video_info_year", "video_info_categories",
-                "season_and_episode_txt", "video_info_description"};
+                "season_and_episode_txt", "video_info_description", "video_info_parental_rating"};
         for (String name : watched) {
             View v = byName(root, name);
             if (v instanceof TextView) ((TextView) v).addTextChangedListener(watcher);
@@ -214,6 +227,105 @@ final class DetailsContent {
         host.addView(column, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return column;
+    }
+
+    /** The heart sits in the collapsing bar without an id; our own pictures there are tagged "tmdbhero". */
+    private static View findHeart(View root) {
+        View bar = byName(root, "video_info_collapsing_toolbar");
+        if (!(bar instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) bar;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            Object tag = child.getTag();
+            boolean ours = tag instanceof String && ((String) tag).startsWith("tmdbhero");
+            if (child instanceof ImageView && child.getId() == View.NO_ID && !ours) return child;
+        }
+        return null;
+    }
+
+    private static void styleHeart(Context context, View heart) {
+        heart.setBackground(circle(0x2EFFFFFF));
+        heart.setPadding(dp(context, 12), dp(context, 12), dp(context, 12), dp(context, 12));
+        if (heart instanceof ImageView) ((ImageView) heart).setScaleType(ImageView.ScaleType.FIT_CENTER);
+    }
+
+    /** The app's own like, dislike and trailer views, moved here so their clicks and states stay. */
+    private static View secondRow(Context context, View root) {
+        LinearLayout row = new LinearLayout(context);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout capsule = new LinearLayout(context);
+        capsule.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(0x1FFFFFFF);
+        shape.setCornerRadius(dp(context, 18));
+        capsule.setBackground(shape);
+        View like = byName(root, "video_info_likes");
+        View dislike = byName(root, "video_info_dislikes");
+        if (like != null) addVote(context, capsule, like);
+        if (like != null && dislike != null) {
+            View line = new View(context);
+            line.setBackgroundColor(0x40FFFFFF);
+            capsule.addView(line, params(dp(context, 1), dp(context, 18), 0));
+        }
+        if (dislike != null) addVote(context, capsule, dislike);
+        row.addView(capsule, params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 36), 0));
+
+        View trailer = byName(root, "video_info_trailer");
+        if (trailer != null) {
+            detach(trailer);
+            if (trailer instanceof TextView) {
+                TextView t = (TextView) trailer;
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                t.setTextColor(0xFFD3D6E2);
+                t.setGravity(Gravity.CENTER_VERTICAL);
+                t.setPadding(dp(context, 8), 0, dp(context, 8), 0);
+                t.setCompoundDrawablePadding(dp(context, 6));
+            }
+            LinearLayout.LayoutParams lp = params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 36), 0);
+            lp.setMarginStart(dp(context, 12));
+            row.addView(trailer, lp);
+        }
+        return row;
+    }
+
+    private static void addVote(Context context, LinearLayout capsule, View vote) {
+        detach(vote);
+        if (vote instanceof TextView) {
+            final TextView t = (TextView) vote;
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(dp(context, 14), 0, dp(context, 14), 0);
+            t.setCompoundDrawablePadding(dp(context, 6));
+            t.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    shorten(t);
+                }
+            });
+            shorten(t);
+        }
+        capsule.addView(vote, params(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, 0));
+    }
+
+    /** 56874 becomes 56.8K. A shortened text is no longer a plain number, so this runs once per value. */
+    private static void shorten(TextView view) {
+        String value = view.getText().toString().trim();
+        if (!value.matches("[0-9]{4,9}")) return;
+        long number = Long.parseLong(value);
+        long unit = number >= 1000000 ? 1000000 : 1000;
+        long tenths = number * 10 / unit;
+        String shortened = (tenths / 10) + (tenths % 10 == 0 ? "" : "." + (tenths % 10))
+                + (unit == 1000 ? "K" : "M");
+        view.setText(shortened);
     }
 
     /** Same style as the home banner: white pill with an outlined play triangle in the accent color. */

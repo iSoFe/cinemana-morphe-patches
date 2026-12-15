@@ -29,3 +29,14 @@ Repo version at this update: 1.22.3.
   TMDb logo (Arabic, else English, else title text), rating/year/season, category chips, description (3 lines),
   white play pill + round watch-later + round download. Original views hidden or moved; views counter hidden.
 - To check: logo, the three buttons and their states, text updates after changing episode, scrolling, portrait unchanged.
+
+## Stage 11: details buttons order - built, NOT confirmed
+- Stage 10 seen by the user: logo title works, the three buttons work.
+- Order chosen by him (right to left). Row 1: play, favourite heart, watch later, download.
+  Row 2: likes|dislikes capsule (like first), then trailer. Age rating and scissors hidden. Full story, no tap.
+
+## Open items noted by the user (later)
+- Home banner "شاهد الآن" button does nothing (broke with the redesign: it forwards to a detached view). Fix.
+- Main download button should download the whole series in order (heavy, near the end).
+- He keeps his own list of other button and design problems.
+- Rule: every redesigned button must keep the app's original function and state.
