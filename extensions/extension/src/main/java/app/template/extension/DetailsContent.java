@@ -190,6 +190,8 @@ final class DetailsContent {
             });
             actions.addView(circle, circleParams(context));
         }
+        DebugLog.log(context, "build: heart=" + (heart != null) + " later=" + (later != null)
+                + " download=" + (download != null));
         column.addView(actions, params(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 16)));
         column.addView(secondRow(context, root), params(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -226,7 +228,49 @@ final class DetailsContent {
 
         host.addView(column, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        report(column, root);
         return column;
+    }
+
+    /** Debug: after the page is laid out, shows where each moved button is and how big it is. */
+    private static void report(final Column column, final View root) {
+        column.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Context context = root.getContext();
+                    String[] names = {"video_info_add", "video_info_download", "video_info_likes",
+                            "video_info_dislikes", "video_info_trailer"};
+                    for (String name : names) {
+                        DebugLog.log(context, name.replace("video_info_", "") + ": " + describe(byName(root, name)));
+                    }
+                    for (int i = 0; i < column.getChildCount(); i++) {
+                        View child = column.getChildAt(i);
+                        if (!(child instanceof LinearLayout) || child == column.chips) continue;
+                        LinearLayout row = (LinearLayout) child;
+                        StringBuilder line = new StringBuilder("row" + i + ":");
+                        for (int j = 0; j < row.getChildCount(); j++) {
+                            line.append(' ').append(describe(row.getChildAt(j)));
+                        }
+                        DebugLog.log(context, line.toString());
+                    }
+                } catch (Throwable t) {
+                    try {
+                        DebugLog.log(root.getContext(), "report failed: " + t);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }, 2500L);
+    }
+
+    private static String describe(View v) {
+        if (v == null) return "missing";
+        int vis = v.getVisibility();
+        String state = vis == View.VISIBLE ? "V" : vis == View.INVISIBLE ? "I" : "G";
+        String parent = v.getParent() == null ? "none" : v.getParent().getClass().getSimpleName();
+        return v.getClass().getSimpleName() + "[" + state + " " + v.getWidth() + "x" + v.getHeight()
+                + " in " + parent + "]";
     }
 
     /** The heart sits in the collapsing bar without an id; our own pictures there are tagged "tmdbhero". */

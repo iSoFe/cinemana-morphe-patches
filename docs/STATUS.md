@@ -40,3 +40,9 @@ Repo version at this update: 1.22.3.
 - Main download button should download the whole series in order (heavy, near the end).
 - He keeps his own list of other button and design problems.
 - Rule: every redesigned button must keep the app's original function and state.
+
+## Stage 12 (debug): details buttons report - built, NOT confirmed
+- Buttons (heart, watch later, download, likes, trailer) disappeared in 1.24.0 (screenshot of the user).
+  No single cause found by reading the code. DetailsContent.report() now prints in the debug panel, 2.5 s after the
+  page is built: for each moved view its visibility (V/I/G), size and parent, plus the children of both button rows.
+- Next: read the panel from a screenshot, then fix the real cause. Remove the report code with the other debug code.
