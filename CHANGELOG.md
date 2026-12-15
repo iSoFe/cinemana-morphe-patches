@@ -1,3 +1,9 @@
+## [1.24.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.2...v1.24.3) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **debug:** release the login diagnostics ([33f94c1](https://github.com/iSoFe/cinemana-morphe-patches/commit/33f94c121e81201e6865f0f8e225395f05e0e7bf))
+
 ## [1.24.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.1...v1.24.2) (2026-12-15)
 
 ### 🐛 Bug Fixes
