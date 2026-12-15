@@ -1,3 +1,9 @@
+## [1.24.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.1...v1.24.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **details:** stop animations before moving the heart and trailer ([020be7a](https://github.com/iSoFe/cinemana-morphe-patches/commit/020be7aacf97588c13fb4b4de1cf3dc26e77708c))
+
 ## [1.24.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.0...v1.24.1) (2026-12-15)
 
 ### 🐛 Bug Fixes
