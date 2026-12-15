@@ -1,3 +1,9 @@
+## [1.24.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.3...v1.24.4) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **debug:** login diagnostics for the Shabakaty token and user info steps ([2bfdd09](https://github.com/iSoFe/cinemana-morphe-patches/commit/2bfdd09485ab3c1792b3432d7813514caac60e43))
+
 ## [1.24.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.2...v1.24.3) (2026-12-15)
 
 ### 🐛 Bug Fixes
