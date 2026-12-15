@@ -1,3 +1,9 @@
+## [1.24.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.0...v1.24.1) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **details:** move each button on its own and log errors on the debug panel ([03ffcca](https://github.com/iSoFe/cinemana-morphe-patches/commit/03ffccab95fb1ba129bb4f37c552cb39905f0155))
+
 ## [1.24.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.23.0...v1.24.0) (2026-12-15)
 
 ### ✨ New Features
