@@ -1,3 +1,9 @@
+## [1.23.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.22.3...v1.23.0) (2026-12-15)
+
+### ✨ New Features
+
+* **details:** title logo and one content column on the hero ([94c8c62](https://github.com/iSoFe/cinemana-morphe-patches/commit/94c8c62564eeef9931583ff67ba24bde9b0fbce2))
+
 ## [1.22.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.22.2...v1.22.3) (2026-12-15)
 
 ### 🐛 Bug Fixes
