@@ -97,3 +97,7 @@ Repo version at this update: 1.22.3.
   <3 stack frames>". If onResponseLogin throws, this should name the exception and the line.
 - Note: RxJava treats NullPointerException, IllegalState etc. as "bugs" and sends them to the thread's uncaught
   handler instead; if nothing shows here, look there next.
+
+## Handoff to a new chat (15 December 2026)
+- HANDOFF.md has a new section "UPDATE v5" at the top. Latest build steps: stage 11 (button order), 12 (fail-safe),
+  13 (detach fix), 14-17 (login diagnostics). The user is testing stage 13 and 17 and will send the results.

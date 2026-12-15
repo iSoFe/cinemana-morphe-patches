@@ -1,3 +1,63 @@
+# UPDATE v5 (15 December 2026) - READ FIRST, wins over v4 and older
+Read this, then docs/STATUS.md, then check the code in the attached repo zip. Reply in Iraqi Arabic, short:
+where we are, the next step, ONE question. The user attaches: the latest repo zip, Cinemana-5_3_3.apk, and the
+results of his tests (pasted text or screenshots).
+
+## Rules for scripts (learned the hard way)
+- One stageN_name.sh file and ONE command: bash ~/storage/downloads/stageN_name.sh
+- Termux has NO /tmp: write temp files to "$HOME/.name". Test every script on a copy of the repo with an
+  isolated HOME before giving it. If a script fails halfway, say what it already changed.
+- Commit type: anything that changes the app = fix: or feat: (that makes a release). chore:/docs: makes NO release.
+  Diagnostics also use fix:.
+- Never say it works. Say "built, not confirmed" until he confirms on the tablet.
+- A downloaded file can arrive as "name (1).sh": tell him to delete the old ones first.
+
+## How he tests
+- He is NOT signed in and will not sign in for now. Buttons that need an account (like, dislike, watch later,
+  favourite) only open a login request: that is the expected result. Full test of them waits until login works.
+- The app does not run with a VPN on.
+- Debug messages vanish fast and he cannot copy them. LoginDebug copies the whole log to the clipboard.
+
+## Details page (tablet landscape) - decided layout
+Column at the start side of the hero: TMDb logo title (Arabic, else English, else text), rating/year/season, chips,
+FULL story (no tap), then row 1 (right to left): play pill, favourite heart, watch later (+), download;
+row 2: likes|dislikes capsule (like first, numbers like 56.8K), then the trailer. Age rating (TV-MA) and the
+scissors are hidden with GONE (not removed, the app looks them up). Heart, +, download are circles 48dp.
+- Moving the app's own views keeps their click logic. detach() must stop animations and layout transitions first,
+  or removeView leaves the view attached ("already has a parent"): heart and trailer failed with that (stage 12/13).
+- Open: confirm stage 13 (heart and trailer now moved?). The stage 12 build logs errors on the black debug panel.
+- Later: the main download button should download the whole series in order (heavy, last).
+- Still deferred: hero crop/fade and slow loading, season chips (he wants a very different design), cast,
+  similar titles (both look bad), TMDb attribution.
+
+## Open bugs noted by the user
+- Home banner "شاهد الآن" button does nothing (broke with the redesign: it forwards a click to a detached view).
+- The "الأقسام" (categories) page showed a long message he could not capture. Ask him to record the screen.
+- Google login spins for ever, also in the ORIGINAL app (old, on and off, new accounts too; the website login works;
+  the patched app signed in fine earlier the same day). Investigation, see below.
+
+## Google login investigation (diagnostic patch LoginDebug, temporary, default on)
+Chain in the APK: account picker -> GoogleLogin.handleGoogleSigninResult -> POST googleapis.com/oauth2/v4/token
+(client id and secret come from the Shabakaty server) -> UserNetworkManager.loginUsingGoogle ->
+getIdentityTokensUsingGoogle (account.shabakaty.com/core/connect/...) -> onResponseLogin -> fetchUserInfoByToken ->
+onResponseUserInfo. Errors go to onErrorLogin / onErrorUserInfo (they call loginResult(false)).
+Result so far: login 1 ok, Google code=200, Shabakaty token reply code=200 with body present. After that nothing
+visible: "login 3b" (asking user info) was not seen, maybe missed. Theory: onResponseLogin throws inside the Rx chain
+and the error is swallowed. Stage 17 adds "rx lost error" (hook on kv4 = UndeliverableException) and the clipboard
+log. Next: read the pasted log. If nothing shows, hook the thread's uncaught handler, and the user info endpoint.
+Remove the LoginDebug patch when done.
+
+## Cleanup list for the end
+DebugLog.java and the DEBUG flags (EpisodesRow, EpisodeStills, DetailsHero), LoginDebug, TMDb attribution,
+the TMDb API key that sits in the Java files of a public repo.
+
+## About him
+Iraqi, 10-15 years of using Cinemana, very precise about design, decides the look himself ("professional,
+cinematic, elegant"), wants to discuss before building, and notices every regression. He appreciates honest
+"I don't know" over guessing. He works from a phone with Termux.
+
+---
+
 # UPDATE v4 (15 December 2026) - READ FIRST
 This section wins over anything older below. docs/STATUS.md has the current state.
 
