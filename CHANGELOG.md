@@ -1,3 +1,9 @@
+## [1.22.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.22.1...v1.22.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **details:** find the video through the details view model so the hero image gets its IMDb id ([b6fd1f3](https://github.com/iSoFe/cinemana-morphe-patches/commit/b6fd1f37f20b427b47e81e40c67c7180cc433d04))
+
 ## [1.22.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.22.0...v1.22.1) (2026-12-15)
 
 ### 🐛 Bug Fixes
