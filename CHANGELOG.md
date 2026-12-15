@@ -1,3 +1,9 @@
+## [1.22.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.22.0...v1.22.1) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **debug:** show the debug messages in an on-screen panel ([063ef32](https://github.com/iSoFe/cinemana-morphe-patches/commit/063ef32f6614a02b4027bf1dfa1311b43c04f13c))
+
 ## [1.22.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.21.1...v1.22.0) (2026-12-14)
 
 ### ✨ New Features
