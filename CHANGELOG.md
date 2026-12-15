@@ -1,3 +1,9 @@
+## [1.24.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.1...v1.24.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **details:** put the button column back when the page drops it, log who detaches it ([3c38ca2](https://github.com/iSoFe/cinemana-morphe-patches/commit/3c38ca29b812bb1858eebc9d14679c6be54caf4c))
+
 ## [1.24.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.0...v1.24.1) (2026-12-15)
 
 ### 🐛 Bug Fixes
