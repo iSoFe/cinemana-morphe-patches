@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T02:55:45",
-  "description": "## [1.22.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.22.1...v1.22.2) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **details:** find the video through the details view model so the hero image gets its IMDb id ([b6fd1f3](https://github.com/iSoFe/cinemana-morphe-patches/commit/b6fd1f37f20b427b47e81e40c67c7180cc433d04))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.22.2/patches-1.22.2.mpp",
+  "created_at": "2026-12-15T03:09:50",
+  "description": "## [1.22.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.22.2...v1.22.3) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **details:** hero fade and top crop, episode pictures above the poster ([cbcf529](https://github.com/iSoFe/cinemana-morphe-patches/commit/cbcf529bb768b40976ce238eee8f4ac8af150fcd))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.22.3/patches-1.22.3.mpp",
   "signature_download_url": "",
-  "version": "1.22.2"
+  "version": "1.22.3"
 }
