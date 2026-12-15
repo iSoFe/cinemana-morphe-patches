@@ -1,3 +1,9 @@
+## [1.24.7](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.6...v1.24.7) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **login:** trace the save-account and login-state steps after the user info reply ([6d029c5](https://github.com/iSoFe/cinemana-morphe-patches/commit/6d029c5074597982bc2d1a89c5e8ef3142ce06dc))
+
 ## [1.24.6](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.5...v1.24.6) (2026-12-15)
 
 ### 🐛 Bug Fixes
