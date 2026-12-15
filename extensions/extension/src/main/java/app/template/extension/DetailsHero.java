@@ -36,7 +36,8 @@ public final class DetailsHero {
     private static final String PREFS = "cinemana_tmdb_hero";
     private static final String TAG_PREFIX = "tmdbhero:";
     private static final long RETRY_MISS_MS = 7L * 24L * 60L * 60L * 1000L;
-    private static final double HERO_FRACTION = 0.52;
+    private static final double HERO_FRACTION = 0.60;
+    private static final String FADE_TAG = "tmdbhero-fade";
     private static final Pattern IMDB_ID = Pattern.compile("tt\\d+");
 
     private DetailsHero() {
@@ -111,15 +112,77 @@ public final class DetailsHero {
         if (overlay != null && wanted.equals(overlay.getTag())) return;
         if (overlay == null) {
             overlay = new ImageView(ctx);
-            overlay.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            overlay.setScaleType(ImageView.ScaleType.MATRIX);
+            overlay.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int l, int t, int r, int b,
+                                           int ol, int ot, int or, int ob) {
+                    if (v instanceof ImageView) fitTop((ImageView) v);
+                }
+            });
             parent.addView(overlay, parent.indexOfChild(poster) + 1,
                     new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT));
         }
+        addFade(ctx, parent, overlay);
         overlay.setImageDrawable(null);
         overlay.setAlpha(0f);
         overlay.setTag(wanted);
         fetch(ctx.getApplicationContext(), imdb, kind, overlay);
+    }
+
+    /** Scale to fill the width and keep the top of the picture (faces, sky) instead of the middle. */
+    private static void fitTop(ImageView iv) {
+        try {
+            android.graphics.drawable.Drawable d = iv.getDrawable();
+            int vw = iv.getWidth();
+            int vh = iv.getHeight();
+            if (d == null || vw <= 0 || vh <= 0) return;
+            int bw = d.getIntrinsicWidth();
+            int bh = d.getIntrinsicHeight();
+            if (bw <= 0 || bh <= 0) return;
+            float s = Math.max(vw / (float) bw, vh / (float) bh);
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setScale(s, s);
+            m.postTranslate((vw - bw * s) / 2f, (vh - bh * s) * 0.3f);
+            iv.setImageMatrix(m);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static int pageColor(Context ctx) {
+        try {
+            int id = ctx.getResources().getIdentifier("colorPrimaryDark", "color", ctx.getPackageName());
+            if (id != 0) return ctx.getResources().getColor(id);
+        } catch (Throwable ignored) {
+        }
+        return 0xFF0B0F1A;
+    }
+
+    /** A fade into the page colour over the lower part of the hero, so the picture does not end in a hard edge. */
+    private static void addFade(Context ctx, ViewGroup parent, ImageView overlay) {
+        try {
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                if (FADE_TAG.equals(parent.getChildAt(i).getTag())) return;
+            }
+            int bg = pageColor(ctx) | 0xFF000000;
+            int rgb = bg & 0x00FFFFFF;
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{rgb, rgb | 0x66000000, rgb | 0xCC000000, bg});
+            View fade = new View(ctx);
+            fade.setTag(FADE_TAG);
+            fade.setBackground(g);
+            int h = (int) (ctx.getResources().getDisplayMetrics().heightPixels * HERO_FRACTION * 0.6);
+            parent.addView(fade, parent.indexOfChild(overlay) + 1,
+                    new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h));
+            ViewGroup.LayoutParams lp = fade.getLayoutParams();
+            if (lp instanceof android.widget.FrameLayout.LayoutParams) {
+                ((android.widget.FrameLayout.LayoutParams) lp).gravity = android.view.Gravity.BOTTOM;
+                fade.setLayoutParams(lp);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static boolean isTabletLandscape(Context ctx) {
@@ -271,6 +334,7 @@ public final class DetailsHero {
                             try {
                                 if (!wanted.equals(overlay.getTag())) return;
                                 overlay.setImageBitmap(bmp);
+                                fitTop(overlay);
                                 overlay.animate().alpha(1f).setDuration(700L).start();
                                 dbg(overlay.getContext(), 3, "DetailsHero: image shown");
                             } catch (Throwable ignored) {

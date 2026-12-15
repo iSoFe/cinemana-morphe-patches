@@ -208,6 +208,7 @@ public final class EpisodesRow {
         FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         slp.setMargins(inset, inset, inset, inset);
+        still.setElevation(dp(ctx, 9));
         card.addView(still, slp);
         item.setTag(idOf(ctx, "video_info_episode_number"), still);
         for (View o : overlays) {

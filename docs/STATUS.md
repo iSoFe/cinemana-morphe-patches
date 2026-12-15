@@ -42,3 +42,7 @@ Updated by Claude at the end of every stage. The user's tablet tests are the onl
 ## Hero image: finding the video (NOT confirmed)
 - Panel showed: hero hook ok, tablet landscape ok, but imdb=null. The details binding keeps the video in its view model (jl1.h0 -> u15, getter v() returns VideoModel); DetailsHero now reads it through that getter.
 - Episode pictures confirmed working: "EpisodeStills: tt0944947 S1E1" then "image shown".
+
+## Hero and episode pictures: look fixes (NOT confirmed)
+- Hero: 60% of screen height, picture scaled to the width and cropped from the top, fade into colorPrimaryDark over its lower 60%. (The app's own fade lives inside the poster view and was hidden by the new picture; the page content also overlaps the hero by 140dp.)
+- Episode pictures were logged as shown but invisible: the poster has elevation 8dp, so the new picture layer now has elevation 9dp.
