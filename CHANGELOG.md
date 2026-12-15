@@ -1,3 +1,9 @@
+## [1.22.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.22.2...v1.22.3) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **details:** hero fade and top crop, episode pictures above the poster ([cbcf529](https://github.com/iSoFe/cinemana-morphe-patches/commit/cbcf529bb768b40976ce238eee8f4ac8af150fcd))
+
 ## [1.22.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.22.1...v1.22.2) (2026-12-15)
 
 ### 🐛 Bug Fixes
