@@ -1,3 +1,9 @@
+## [1.24.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.23.0...v1.24.0) (2026-12-15)
+
+### ✨ New Features
+
+* **details:** favourite in the action row, likes capsule with trailer, full story ([9cd6e3f](https://github.com/iSoFe/cinemana-morphe-patches/commit/9cd6e3f748d1cb525eeba39643f65bfe23b3864a))
+
 ## [1.23.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.22.3...v1.23.0) (2026-12-15)
 
 ### ✨ New Features
