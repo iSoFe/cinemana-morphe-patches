@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T09:34:12",
-  "description": "## [1.24.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.3...v1.24.4) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **debug:** login diagnostics for the Shabakaty token and user info steps ([2bfdd09](https://github.com/iSoFe/cinemana-morphe-patches/commit/2bfdd09485ab3c1792b3432d7813514caac60e43))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.24.4/patches-1.24.4.mpp",
+  "created_at": "2026-12-15T09:44:04",
+  "description": "## [1.24.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.4...v1.24.5) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **debug:** login diagnostics for the token body and the user info request ([27d67a2](https://github.com/iSoFe/cinemana-morphe-patches/commit/27d67a2485a146508e75ccbc88b3fdda863d8020))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.24.5/patches-1.24.5.mpp",
   "signature_download_url": "",
-  "version": "1.24.4"
+  "version": "1.24.5"
 }
