@@ -75,6 +75,35 @@ public final class LoginDebug {
         show("login 4: user info error " + error);
     }
 
+    /** An error that the app's own code lost: RxJava could not deliver it to anyone. */
+    public static void rxError(Object error) {
+        StringBuilder text = new StringBuilder("rx lost error: ");
+        if (error instanceof Throwable) {
+            Throwable throwable = (Throwable) error;
+            text.append(throwable);
+            StackTraceElement[] frames = throwable.getStackTrace();
+            for (int i = 0; i < 3 && i < frames.length; i++) text.append(" | ").append(frames[i]);
+            if (throwable.getCause() != null) text.append(" | cause ").append(throwable.getCause());
+        } else {
+            text.append(error);
+        }
+        show(text.toString());
+    }
+
+    private static final StringBuilder LOG = new StringBuilder();
+
+    /** Messages vanish fast, so the whole log is put on the clipboard after each message. */
+    private static void copyLog(Context context, String message) {
+        LOG.append(new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(new java.util.Date()))
+                .append(' ').append(message).append('\n');
+        if (LOG.length() > 6000) LOG.delete(0, LOG.length() - 6000);
+        android.content.ClipboardManager clipboard =
+                (android.content.ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("login log", LOG.toString()));
+        }
+    }
+
     private static String shorten(Object response) {
         String text = String.valueOf(response);
         return text.length() > 90 ? text.substring(0, 90) : text;
@@ -89,8 +118,10 @@ public final class LoginDebug {
                 public void run() {
                     try {
                         Context context = app.getApplicationContext();
-                        Toast.makeText(context, message, Toast.LENGTH_LONG).show();
+                        Toast.makeText(context, message + "\n(whole log copied, just paste it)",
+                                Toast.LENGTH_LONG).show();
                         DebugLog.log(context, message);
+                        copyLog(context, message);
                     } catch (Throwable ignored) {
                     }
                 }

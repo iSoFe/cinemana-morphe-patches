@@ -46,6 +46,9 @@ private object InfoErrorFingerprint : Fingerprint(definingClass = USER_NETWORK, 
 /** The app asks for the user info with the token (p1 = the TokenResponse). */
 private object FetchInfoFingerprint : Fingerprint(definingClass = USER_NETWORK, name = "fetchUserInfoByToken")
 
+/** RxJava's "UndeliverableException" (kv4): built when an error has nowhere to go; p1 = the lost error. */
+private object LostErrorFingerprint : Fingerprint(definingClass = "Lcom/shabakaty/downloader/kv4;", name = "<init>")
+
 @Suppress("unused")
 val loginDebugPatch = patch(
     name = "Login diagnostics (temporary)",
@@ -89,6 +92,10 @@ val loginDebugPatch = patch(
         FetchInfoFingerprint.method.addInstruction(
             0,
             "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->fetching(Ljava/lang/Object;)V"
+        )
+        LostErrorFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->rxError(Ljava/lang/Object;)V"
         )
     }
 }

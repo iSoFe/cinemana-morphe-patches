@@ -87,3 +87,13 @@ Repo version at this update: 1.22.3.
   handler), which leaves the spinner on for ever.
 - New messages: "login 3: ... body present / BODY EMPTY" and "login 3b: asking for user info, access token length N
   / NO ACCESS TOKEN". If 3b never shows, onResponseLogin threw before fetchUserInfoByToken.
+
+## Stage 17: login diagnostics, copyable log + lost errors - built, NOT confirmed
+- Stage 16 result (user): login 1, login 2 (code=200), login 3 (code=200, "body present"); no "login 3b" seen
+  (he cannot copy the messages fast enough, so it may have been missed) and the spinner never stops.
+- LoginDebug now keeps a log and copies the WHOLE log to the clipboard after every message: the user only
+  has to paste it into the chat.
+- New: hook on kv4 (RxJava UndeliverableException constructor, p1 = the lost error): "rx lost error: <exception> |
+  <3 stack frames>". If onResponseLogin throws, this should name the exception and the line.
+- Note: RxJava treats NullPointerException, IllegalState etc. as "bugs" and sends them to the thread's uncaught
+  handler instead; if nothing shows here, look there next.
