@@ -1,27 +1,47 @@
-# UPDATE v3 (December 2026) - READ FIRST
-This section replaces anything older below about the home banner (sections 5, 6.2, 10 stage 1, 12).
+# UPDATE v4 (15 December 2026) - READ FIRST
+This section wins over anything older below. docs/STATUS.md has the current state.
 
-## How the user works
-Iraqi Arabic, short answers. ONE paste-ready Termux block per stage. Never say it works unless he confirmed it.
-For design he lets you decide: he wants a professional, cinematic, elegant look.
-To continue in a new chat he attaches a fresh repo zip and Cinemana-5_3_3.apk.
+## Start of a new chat
+Read this section and STATUS.md, check the code in the attached repo zip, then reply in Iraqi Arabic in a few
+lines: where we are, the next stage, and ONE question. The user attaches: fresh repo zip, Cinemana-5_3_3.apk,
+and screenshots. tools/cinetools.py is in the repo.
 
-## Home banner now (HomeLayout.java + HomeLayoutPatch.kt)
-- Edge to edge (he saw a rounded card first and left the choice to Claude). No border.
-- Landscape: banner 0.74 of screen height, image the top 0.64. Portrait: image 16:9 plus 90dp.
-- The app's fitXY image scaling is unchanged.
-- BannerShade: bottom fade into the page color, side fades 20dp, corner shade behind the text.
-- Text: title 36sp/30sp, meta 14sp, description 16sp (4 lines landscape, 3 portrait), max width 560dp.
-- White 48dp watch button, outlined play icon in the accent color.
-- NOT added: "+" (add to list) button, no ready hook found from the banner; 4K tag, quality data not verified.
-- Dots: app's com.rd.PageIndicatorView restyled (radius 3, padding 7), centered over the banner.
-- Swipe: patch replaces LinearSnapHelper (androidx/recyclerview/widget/r) with PagerSnapHelper (.../y)
-  in the SliderView constructor. This also affects phones.
+## Delivery method (the user insists on this)
+- For every stage give him ONE .sh file (stageN_name.sh) and ONE command: bash ~/storage/downloads/stageN_name.sh
+- The script does everything: `( set -e; cd ~/cinemana-morphe-patches; git pull --rebase origin main; guards;
+  write/patch files (python3 with exact anchors); update docs/STATUS.md; git add; commit; push )`.
+- Every stage script updates the docs. feat:/fix: makes a release, docs:/chore: does not.
+- Test the script on a copy of the repo before giving it. Never say it works unless he confirmed it.
 
-## Internals found in 5.3.3
-- Page root tag id "dataBinding" holds the binding (m52 extends h42); its VideoModel field is the video.
-- VideoModel field names are kept: arTitle, enTitle, arContent, year, stars (the app calls it rating;
-  shown as "IMDb", not verified), rate, categories (Category.arTitle/enTitle).
+## Details page (tablet landscape): the current work
+Target picture: docs/design/details_target.png (if present). The user's decisions override the picture:
+- Hero content in one column on the right over the backdrop (today it is centred and scattered).
+- Title = TMDb logo image: Arabic logo first, else English, else the title as text. Download one logo only.
+- Below: rating, year, age rating (TV-MA), season/episode; category chips; description.
+- Buttons must NOT follow the picture (he finds that design bad). Use the home banner style: white pill
+  "شاهد الآن", 48dp, outlined play icon in the accent color. Proposed for the other two, not yet confirmed
+  by him: 48dp translucent circles (+ watch later, download arrow), 8dp apart. Reuse the app's own views so
+  their actions and states keep working.
+- Likes and the scissors button stay as they are for now.
+- The line "الصورة السينمائية من TMDb" in the picture was read as a design note, not page text.
+  TMDb attribution still has to be added somewhere small at the end.
+
+## Deferred (keep in mind, do not do now)
+Hero crop (image sometimes not fully shown) and fade; slow hero image loading; more episode row changes;
+season chips (he wants a very different design); cast; similar titles (both look very bad today).
+
+## Home banner (HomeLayout.java + HomeLayoutPatch.kt)
+Edge to edge, landscape 0.74 of screen height (image 0.64), portrait 16:9 plus 90dp, side fades 20dp, bottom fade,
+corner shade, centred small dots, one banner per swipe (LinearSnapHelper -> PagerSnapHelper, phones too).
+No "+" button and no 4K tag on the banner.
+
+## Internals used (5.3.3)
+- Banner page: root tag id "dataBinding" holds binding m52/h42, which holds the VideoModel.
+- Details page: hook kl1.i; video comes from the view model (jl1.h0 -> u15, getter v()).
+- Episodes: hook uj1.i (fragment_internal_season). R8 kept LinearLayoutManager(int, boolean) only.
+- Poster has 8dp elevation; layers above it need 9dp.
+- TMDb: /find by IMDb id, /tv/{id}/season/{n} for episode pictures. The API key is inside the Java files and
+  this repo is public.
 
 ---
 
@@ -384,15 +404,6 @@ Remaining stages (suggested order; ask him):
 9. Keep `catch (Throwable)` around everything injected: a crash in a hook crashes Cinemana.
 10. His dictated messages can have recognition errors ("emulator" = player). Confirm intent when a request seems odd.
 11. First check whether a CI failure is the 429 / `origin/dev` noise before suspecting code.
-
----------------------------------------------------------------------------------------------------
-## 12. Your first reply (template, in Iraqi Arabic)
-
-"وصلتني الحزمة وقرأتها. وصلنا لهذا الحد: الصف السفلي بالمشغّل وزرا الجودة والترجمة، قائمة الجودة الصغيرة، قائمة الإعدادات
-الجديدة، وصفحة التابلت الرئيسية (بنر وبطاقات وإخفاء الشريط العلوي) اللي أكدت إنها تمام. بقت أمور ما تأكدنا منها وتغيير
-عبارة "تخطي المشاهد الجريئة". والمراحل الجاية: تصميم البنر، تفاصيل البطاقات، صفحات التابلت الثانية، كبسولة التنقل، وصفحة
-إعدادات الباتش والثيمات. شنو التعديلات اللي تريدها؟"
-(adapt after inspecting the repo; keep it that short.)
 
 ---------------------------------------------------------------------------------------------------
 ## 13. How the user makes a fresh repo zip (for the next chat)
