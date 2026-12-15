@@ -101,3 +101,16 @@ Repo version at this update: 1.22.3.
 ## Handoff to a new chat (15 December 2026)
 - HANDOFF.md has a new section "UPDATE v5" at the top. Latest build steps: stage 11 (button order), 12 (fail-safe),
   13 (detach fix), 14-17 (login diagnostics). The user is testing stage 13 and 17 and will send the results.
+
+## Stage 18: login, what happens after "login 4" - built, NOT confirmed
+- Stage 17 result (user): login 1, 2 (Google 200), 3 (token reply 200, body present), 3b (access token length 1489),
+  4 (user info reply 200); then nothing, no "rx lost error", circle spins for ever.
+- APK reading: onResponseUserInfo -> UserManagement.saveAccountToDevice (returns NULL when getToken() is null, and
+  then onResponseUserInfo silently returns) -> Completable that saves name, id, email, token ... on the device ->
+  on completion loginResult(true) -> updateState(LOGGED_IN) -> UserManagement$loginResult$1.run tells the screen.
+  The error consumer UserManagement$loginResult$2.accept(Throwable) is an EMPTY method (errors vanish).
+- New messages: login 5 (saving, with "TOKEN IS NULL" or "token present" and only lengths of name/sub/email),
+  5b (save failed), 6 (saved), 7 (loginResult(bool)), 7b (login state save failed), 8 (screen told), and
+  "rx error: ..." for everything that passes through RxJavaPlugins.onError (xv3.b).
+- Reading: 4 then nothing = saveAccountToDevice not reached; 5 with TOKEN IS NULL = the silent return;
+  5 then 5b/rx error = the exception names the cause; 5 then 6 then 7, no 8 = login state save hangs or failed.

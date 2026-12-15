@@ -90,6 +90,73 @@ public final class LoginDebug {
         show(text.toString());
     }
 
+    /** Start of "save the account on the device" (this = UserManagement, info = UserInfoResponse). Reads only lengths. */
+    public static void saving(Object manager, Object info) {
+        String token;
+        try {
+            java.lang.reflect.Field field = manager.getClass().getDeclaredField("userNetworkManager");
+            field.setAccessible(true);
+            Object network = field.get(manager);
+            java.lang.reflect.Method getter = network.getClass().getMethod("getToken");
+            getter.setAccessible(true);
+            token = getter.invoke(network) == null
+                    ? "TOKEN IS NULL (the app then silently does nothing)" : "token present";
+        } catch (Throwable error) {
+            token = "token? " + error;
+        }
+        show("login 5: saving the account on the device, " + token + ", name " + length(info, "getName")
+                + ", sub " + length(info, "getSub") + ", email " + length(info, "getEmail"));
+    }
+
+    /** The save step failed (the app only writes this to the system log). */
+    public static void saveFailed(Object error) {
+        show("login 5b: saving the account FAILED " + describe(error));
+    }
+
+    /** The save step finished, the app now calls loginResult(true). */
+    public static void saved() {
+        show("login 6: account saved on the device");
+    }
+
+    /** UserManagement.loginResult was called. */
+    public static void loginResultCalled(boolean success) {
+        show("login 7: loginResult(" + success + "), now saving the login state");
+    }
+
+    /** Saving the login state failed: the app's handler is an empty method, so nothing else would show it. */
+    public static void stateFailed(Object error) {
+        show("login 7b: saving the login state FAILED " + describe(error));
+    }
+
+    /** The login state was saved and the app tells the login screen. */
+    public static void screenNotified() {
+        show("login 8: login finished, telling the screen");
+    }
+
+    /** Any error that RxJava could not deliver (RxJavaPlugins.onError). */
+    public static void rxAny(Object error) {
+        show("rx error: " + describe(error));
+    }
+
+    private static String length(Object object, String getter) {
+        try {
+            Object value = object.getClass().getMethod(getter).invoke(object);
+            return value == null ? "null" : "len " + value.toString().length();
+        } catch (Throwable error) {
+            return "?";
+        }
+    }
+
+    private static String describe(Object error) {
+        if (!(error instanceof Throwable)) return String.valueOf(error);
+        Throwable throwable = (Throwable) error;
+        StringBuilder text = new StringBuilder(String.valueOf(throwable));
+        StackTraceElement[] frames = throwable.getStackTrace();
+        for (int i = 0; i < 3 && i < frames.length; i++) text.append(" | ").append(frames[i]);
+        if (throwable.getCause() != null) text.append(" | cause ").append(throwable.getCause());
+        return text.toString();
+    }
+
     private static final StringBuilder LOG = new StringBuilder();
 
     /** Messages vanish fast, so the whole log is put on the clipboard after each message. */

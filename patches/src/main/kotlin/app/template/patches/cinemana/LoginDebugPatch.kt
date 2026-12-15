@@ -49,6 +49,48 @@ private object FetchInfoFingerprint : Fingerprint(definingClass = USER_NETWORK, 
 /** RxJava's "UndeliverableException" (kv4): built when an error has nowhere to go; p1 = the lost error. */
 private object LostErrorFingerprint : Fingerprint(definingClass = "Lcom/shabakaty/downloader/kv4;", name = "<init>")
 
+private const val USER_MANAGEMENT = "Lcom/shabakaty/usermanagement/UserManagement;"
+private const val THROWABLE = "Ljava/lang/Throwable;"
+
+/** After the user info reply the app saves the account on the device: start of that step (p1 = UserInfoResponse). */
+private object SaveStartFingerprint : Fingerprint(definingClass = USER_MANAGEMENT, name = "saveAccountToDevice")
+
+/** Error consumer of the save step (it only writes to the system log). p1 = the error. */
+private object SaveErrorFingerprint : Fingerprint(
+    definingClass = "Lcom/shabakaty/usermanagement/UserManagement\$saveAccountToDevice\$1\$1;",
+    name = "accept",
+    parameters = listOf(THROWABLE),
+)
+
+/** The save step finished: the app now calls loginResult(true). */
+private object SaveDoneFingerprint : Fingerprint(
+    definingClass = "Lcom/shabakaty/usermanagement/data/api/UserNetworkManager\$onResponseUserInfo\$\$inlined\$let\$lambda\$1;",
+    name = "run",
+)
+
+/** UserManagement.loginResult(Z): updates the login state, then tells the screen (p1 = success). */
+private object LoginResultFingerprint : Fingerprint(definingClass = USER_MANAGEMENT, name = "loginResult")
+
+/** Error consumer of the login state update: an EMPTY method, so errors there vanish. p1 = the error. */
+private object StateErrorFingerprint : Fingerprint(
+    definingClass = "Lcom/shabakaty/usermanagement/UserManagement\$loginResult\$2;",
+    name = "accept",
+    parameters = listOf(THROWABLE),
+)
+
+/** The login state was saved: the app tells the login screen. */
+private object ScreenNotifiedFingerprint : Fingerprint(
+    definingClass = "Lcom/shabakaty/usermanagement/UserManagement\$loginResult\$1;",
+    name = "run",
+)
+
+/** RxJavaPlugins.onError (xv3.b): every error that RxJava could not deliver passes here (p0 = the error). */
+private object AnyRxErrorFingerprint : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/xv3;",
+    name = "b",
+    parameters = listOf(THROWABLE),
+)
+
 @Suppress("unused")
 val loginDebugPatch = patch(
     name = "Login diagnostics (temporary)",
@@ -96,6 +138,34 @@ val loginDebugPatch = patch(
         LostErrorFingerprint.method.addInstruction(
             0,
             "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->rxError(Ljava/lang/Object;)V"
+        )
+        SaveStartFingerprint.method.addInstruction(
+            0,
+            "invoke-static { p0, p1 }, $EXTENSION_CLASS->saving(Ljava/lang/Object;Ljava/lang/Object;)V"
+        )
+        SaveErrorFingerprint.method.addInstruction(
+            0,
+            "invoke-static { p1 }, $EXTENSION_CLASS->saveFailed(Ljava/lang/Object;)V"
+        )
+        SaveDoneFingerprint.method.addInstruction(
+            0,
+            "invoke-static { }, $EXTENSION_CLASS->saved()V"
+        )
+        LoginResultFingerprint.method.addInstruction(
+            0,
+            "invoke-static { p1 }, $EXTENSION_CLASS->loginResultCalled(Z)V"
+        )
+        StateErrorFingerprint.method.addInstruction(
+            0,
+            "invoke-static { p1 }, $EXTENSION_CLASS->stateFailed(Ljava/lang/Object;)V"
+        )
+        ScreenNotifiedFingerprint.method.addInstruction(
+            0,
+            "invoke-static { }, $EXTENSION_CLASS->screenNotified()V"
+        )
+        AnyRxErrorFingerprint.method.addInstruction(
+            0,
+            "invoke-static { p0 }, $EXTENSION_CLASS->rxAny(Ljava/lang/Object;)V"
         )
     }
 }
