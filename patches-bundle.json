@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T10:13:01",
-  "description": "## [1.24.7](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.6...v1.24.7) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **login:** trace the save-account and login-state steps after the user info reply ([6d029c5](https://github.com/iSoFe/cinemana-morphe-patches/commit/6d029c5074597982bc2d1a89c5e8ef3142ce06dc))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.24.7/patches-1.24.7.mpp",
+  "created_at": "2026-12-15T11:22:21",
+  "description": "## [1.24.8](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.7...v1.24.8) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **details:** align the button rows, centre the watch later icon, keep old views hidden; remove login diagnostics ([fbefd3d](https://github.com/iSoFe/cinemana-morphe-patches/commit/fbefd3d8dc6f43387bea0444d25d37a349655f89))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.24.8/patches-1.24.8.mpp",
   "signature_download_url": "",
-  "version": "1.24.7"
+  "version": "1.24.8"
 }
