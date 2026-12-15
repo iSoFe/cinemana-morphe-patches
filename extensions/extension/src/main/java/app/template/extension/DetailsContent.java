@@ -210,41 +210,46 @@ final class DetailsContent {
         column.addView(column.description, params(dp(context, 520), ViewGroup.LayoutParams.WRAP_CONTENT,
                 dp(context, 10)));
 
+        // Attach the column first: whatever fails below, the text part stays on the page.
+        host.addView(column, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         LinearLayout actions = new LinearLayout(context);
         actions.setGravity(Gravity.CENTER_VERTICAL);
-        actions.addView(playButton(context, play), params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 48), 0));
-        View heart = findHeart(root);
-        if (heart == null) DebugLog.log(context, "heart kids: " + kids(root));
-        if (heart != null) {
-            detach(heart);
-            styleHeart(context, heart);
-            actions.addView(heart, circleParams(context));
-        }
-        if (later != null) {
-            detach(later);
-            styleLater(context, later);
-            actions.addView(later, circleParams(context));
-        }
-        if (download != null) {
-            detach(download);
-            final View button = download;
-            FrameLayout circle = new FrameLayout(context);
-            circle.setBackground(circle(0x2EFFFFFF));
-            circle.addView(button, new FrameLayout.LayoutParams(dp(context, 26), dp(context, 26), Gravity.CENTER));
-            circle.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    button.performClick();
-                }
-            });
-            actions.addView(circle, circleParams(context));
-        }
-        DebugLog.log(context, "build: heart=" + (heart != null) + " later=" + (later != null)
-                + " download=" + (download != null));
         column.addView(actions, params(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 16)));
-        column.addView(secondRow(context, root), params(ViewGroup.LayoutParams.WRAP_CONTENT,
+        LinearLayout second = new LinearLayout(context);
+        second.setGravity(Gravity.CENTER_VERTICAL);
+        column.addView(second, params(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 12)));
+
+        // Every piece on its own: one failing piece must not take the others with it, and the panel says why.
+        try {
+            actions.addView(playButton(context, play), params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 48), 0));
+        } catch (Throwable t) {
+            fail(context, "play", t);
+        }
+        try {
+            moveHeart(context, root, actions);
+        } catch (Throwable t) {
+            fail(context, "heart", t);
+        }
+        try {
+            moveLater(context, later, actions);
+        } catch (Throwable t) {
+            fail(context, "later", t);
+        }
+        try {
+            moveDownload(context, download, actions);
+        } catch (Throwable t) {
+            fail(context, "download", t);
+        }
+        try {
+            fillSecondRow(context, root, second);
+        } catch (Throwable t) {
+            fail(context, "second row", t);
+        }
+        DebugLog.log(context, "build: later=" + (later != null) + " download=" + (download != null));
 
         TextWatcher watcher = new TextWatcher() {
             @Override
@@ -275,8 +280,6 @@ final class DetailsContent {
             if (v instanceof TextView) ((TextView) v).addTextChangedListener(watcher);
         }
 
-        host.addView(column, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         report(column, root);
         return column;
     }
@@ -358,10 +361,44 @@ final class DetailsContent {
         if (heart instanceof ImageView) ((ImageView) heart).setScaleType(ImageView.ScaleType.FIT_CENTER);
     }
 
+    private static void moveHeart(Context context, View root, LinearLayout actions) {
+        View heart = findHeart(root);
+        if (heart == null) {
+            DebugLog.log(context, "heart not found; bar holds: " + kids(root));
+            return;
+        }
+        styleHeart(context, heart);
+        detach(heart);
+        actions.addView(heart, circleParams(context));
+    }
+
+    private static void moveLater(Context context, View later, LinearLayout actions) {
+        if (later == null) return;
+        styleLater(context, later);
+        detach(later);
+        actions.addView(later, circleParams(context));
+    }
+
+    private static void moveDownload(Context context, View download, LinearLayout actions) {
+        if (download == null) return;
+        final View button = download;
+        detach(button);
+        FrameLayout circle = new FrameLayout(context);
+        circle.setBackground(circle(0x2EFFFFFF));
+        circle.addView(button, new FrameLayout.LayoutParams(dp(context, 26), dp(context, 26), Gravity.CENTER));
+        circle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                button.performClick();
+            }
+        });
+        actions.addView(circle, circleParams(context));
+    }
+
     /** The app's own like, dislike and trailer views, moved here so their clicks and states stay. */
-    private static View secondRow(Context context, View root) {
-        LinearLayout row = new LinearLayout(context);
-        row.setGravity(Gravity.CENTER_VERTICAL);
+    private static void fillSecondRow(Context context, View root, LinearLayout row) {
+        View like = byName(root, "video_info_likes");
+        View dislike = byName(root, "video_info_dislikes");
 
         LinearLayout capsule = new LinearLayout(context);
         capsule.setGravity(Gravity.CENTER_VERTICAL);
@@ -369,33 +406,62 @@ final class DetailsContent {
         shape.setColor(0x1FFFFFFF);
         shape.setCornerRadius(dp(context, 18));
         capsule.setBackground(shape);
-        View like = byName(root, "video_info_likes");
-        View dislike = byName(root, "video_info_dislikes");
-        if (like != null) addVote(context, capsule, like);
+        row.addView(capsule, params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 36), 0));
+
+        if (like != null) {
+            try {
+                addVote(context, capsule, like);
+            } catch (Throwable t) {
+                fail(context, "like", t);
+            }
+        }
         if (like != null && dislike != null) {
             View line = new View(context);
             line.setBackgroundColor(0x40FFFFFF);
             capsule.addView(line, params(dp(context, 1), dp(context, 18), 0));
         }
-        if (dislike != null) addVote(context, capsule, dislike);
-        row.addView(capsule, params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 36), 0));
+        if (dislike != null) {
+            try {
+                addVote(context, capsule, dislike);
+            } catch (Throwable t) {
+                fail(context, "dislike", t);
+            }
+        }
 
         View trailer = byName(root, "video_info_trailer");
         if (trailer != null) {
-            detach(trailer);
-            if (trailer instanceof TextView) {
-                TextView t = (TextView) trailer;
-                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-                t.setTextColor(0xFFD3D6E2);
-                t.setGravity(Gravity.CENTER_VERTICAL);
-                t.setPadding(dp(context, 8), 0, dp(context, 8), 0);
-                t.setCompoundDrawablePadding(dp(context, 6));
+            try {
+                if (trailer instanceof TextView) {
+                    TextView t = (TextView) trailer;
+                    t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                    t.setTextColor(0xFFD3D6E2);
+                    t.setGravity(Gravity.CENTER_VERTICAL);
+                    t.setPadding(dp(context, 8), 0, dp(context, 8), 0);
+                    t.setCompoundDrawablePadding(dp(context, 6));
+                }
+                detach(trailer);
+                LinearLayout.LayoutParams lp = params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 36), 0);
+                lp.setMarginStart(dp(context, 12));
+                row.addView(trailer, lp);
+            } catch (Throwable t) {
+                fail(context, "trailer", t);
             }
-            LinearLayout.LayoutParams lp = params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 36), 0);
-            lp.setMarginStart(dp(context, 12));
-            row.addView(trailer, lp);
         }
-        return row;
+    }
+
+    /** Debug: one line in the panel for a piece that threw (what, the exception, where). */
+    private static void fail(Context context, String what, Throwable t) {
+        try {
+            StackTraceElement[] trace = t.getStackTrace();
+            String at = "";
+            if (trace.length > 0) {
+                String cls = trace[0].getClassName();
+                at = " @" + cls.substring(cls.lastIndexOf('.') + 1) + "." + trace[0].getMethodName()
+                        + ":" + trace[0].getLineNumber();
+            }
+            DebugLog.log(context, "FAIL " + what + ": " + t + at);
+        } catch (Throwable ignored) {
+        }
     }
 
     private static void addVote(Context context, LinearLayout capsule, View vote) {
@@ -633,7 +699,17 @@ final class DetailsContent {
     }
 
     private static void detach(View v) {
-        if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+        if (v.getParent() instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) v.getParent();
+            group.removeView(v);
+            // A view that is still fading out keeps its parent and cannot be added elsewhere.
+            if (v.getParent() != null) {
+                try {
+                    group.endViewTransition(v);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
     }
 
     /** Looks in the whole page: moved views are still under the same root. */

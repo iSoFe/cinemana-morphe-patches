@@ -75,7 +75,7 @@ public final class DebugLog {
                     Gravity.TOP | Gravity.START));
             panel = new WeakReference<TextView>(tv);
         }
-        StringBuilder sb = new StringBuilder("[debug v7 - tap to hide]");
+        StringBuilder sb = new StringBuilder("[debug v8 - tap to hide]");
         for (String s : LINES) sb.append('\n').append(s);
         tv.setText(sb.toString());
     }

@@ -1,7 +1,7 @@
 # STATUS - read together with docs/HANDOFF.md (section UPDATE v4)
 
 Updated by Claude at the end of every stage. The user's tablet tests are the only proof that something works.
-Repo version at this update: 1.24.1 plus stage 13.
+Repo version at this update: 1.24.1 plus stages 13 and 14.
 
 ## Details page (tablet landscape)
 - WORKS (user screenshots): TMDb hero image; horizontal episode row (5 episodes + "عرض الكل") with real
@@ -56,3 +56,15 @@ Repo version at this update: 1.24.1 plus stage 13.
 - Debug v7 prints: "apply: root/host/column found|none", "column: put back|built", "column detached by: <frames>" and, if the
   heart is missing, "heart kids: <children of the collapsing bar>".
 - To check on the tablet: are heart, watch later, download, likes, trailer back? If not, send the v7 panel screenshot.
+
+## Stage 14: details buttons rebuilt in isolated pieces - built, NOT confirmed
+- Debug v7 (user screenshot, stage 13): build() of DetailsContent threw before reaching the "build:" log, so the column
+  was attached with only logo/info/chips/description; the app's own buttons never moved (add/likes/trailer were still in
+  their original parents, the download arrow floated in the hero). Version 1.23.0 had no such problem.
+- Cause of the exception: not proven (heart / second row code added in 1.24.0 is the suspect).
+- Now: the column is attached to the host FIRST; play, heart, watch later, download, likes, dislikes and trailer are each
+  added in their own try/catch. A failing piece prints "FAIL <piece>: <exception> @<where>" in the debug panel (v8) and
+  the others still show. detach() also ends a running view transition. Heart not found -> prints what the collapsing bar holds.
+- Layout the user asked for: row 1 = play, heart, watch later, download; row 2 = likes|dislikes capsule, then trailer;
+  age rating, scissors icon and likes_dislikes box hidden.
+- To check: all buttons visible and working; if any is missing, send the panel screenshot (look for FAIL lines).
