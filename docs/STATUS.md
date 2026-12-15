@@ -40,3 +40,10 @@ Repo version at this update: 1.22.3.
 - Main download button should download the whole series in order (heavy, near the end).
 - He keeps his own list of other button and design problems.
 - Rule: every redesigned button must keep the app's original function and state.
+
+## Stage 12: details column made fail-safe - built, NOT confirmed
+- After stage 11 the heart, watch later, download and likes were gone from the page (only the play pill showed).
+  Likely cause (not proven): the first build failed half way after taking the app's views out of their place.
+- Now the column is added first, each part is moved in its own try/catch, and any error is written on the debug
+  panel as "DetailsContent <part>: <error>". If the user still sees parts missing, read those lines first.
+- Open a title again after installing (views taken by the old code are only restored by re-opening the page).

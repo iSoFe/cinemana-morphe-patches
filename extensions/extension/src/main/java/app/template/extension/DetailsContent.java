@@ -67,7 +67,8 @@ final class DetailsContent {
                 column.titleText.setVisibility(View.VISIBLE);
                 loadLogo(column, imdb, kind);
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            problem(root.getContext(), "apply", t);
         }
     }
 
@@ -125,8 +126,6 @@ final class DetailsContent {
 
     private static Column build(final View root, ViewGroup host) {
         final View play = byName(root, "video_info_play_button");
-        View later = byName(root, "video_info_add");
-        View download = byName(root, "video_info_download");
         if (play == null) return null;
         Context context = root.getContext();
 
@@ -162,38 +161,75 @@ final class DetailsContent {
         column.addView(column.description, params(dp(context, 520), ViewGroup.LayoutParams.WRAP_CONTENT,
                 dp(context, 10)));
 
+        // The column goes in first. After that every part is moved on its own, so one failure
+        // cannot take the other buttons with it, and the error is written on the debug panel.
+        host.addView(column, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         LinearLayout actions = new LinearLayout(context);
         actions.setGravity(Gravity.CENTER_VERTICAL);
-        actions.addView(playButton(context, play), params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 48), 0));
-        View heart = findHeart(root);
-        if (heart != null) {
-            detach(heart);
-            styleHeart(context, heart);
-            actions.addView(heart, circleParams(context));
-        }
-        if (later != null) {
-            detach(later);
-            styleLater(context, later);
-            actions.addView(later, circleParams(context));
-        }
-        if (download != null) {
-            detach(download);
-            final View button = download;
-            FrameLayout circle = new FrameLayout(context);
-            circle.setBackground(circle(0x2EFFFFFF));
-            circle.addView(button, new FrameLayout.LayoutParams(dp(context, 26), dp(context, 26), Gravity.CENTER));
-            circle.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    button.performClick();
-                }
-            });
-            actions.addView(circle, circleParams(context));
-        }
         column.addView(actions, params(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 16)));
-        column.addView(secondRow(context, root), params(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 12)));
+        try {
+            actions.addView(playButton(context, play),
+                    params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 48), 0));
+        } catch (Throwable t) {
+            problem(context, "play button", t);
+        }
+        try {
+            View heart = findHeart(root);
+            if (heart == null) {
+                problem(context, "favourite heart not found", null);
+            } else {
+                try {
+                    styleHeart(context, heart);
+                } catch (Throwable t) {
+                    problem(context, "heart style", t);
+                }
+                detach(heart);
+                actions.addView(heart, circleParams(context));
+            }
+        } catch (Throwable t) {
+            problem(context, "heart", t);
+        }
+        try {
+            View later = byName(root, "video_info_add");
+            if (later != null) {
+                try {
+                    styleLater(context, later);
+                } catch (Throwable t) {
+                    problem(context, "watch later style", t);
+                }
+                detach(later);
+                actions.addView(later, circleParams(context));
+            }
+        } catch (Throwable t) {
+            problem(context, "watch later", t);
+        }
+        try {
+            final View button = byName(root, "video_info_download");
+            if (button != null) {
+                detach(button);
+                FrameLayout circle = new FrameLayout(context);
+                circle.setBackground(circle(0x2EFFFFFF));
+                circle.addView(button, new FrameLayout.LayoutParams(dp(context, 26), dp(context, 26), Gravity.CENTER));
+                circle.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        button.performClick();
+                    }
+                });
+                actions.addView(circle, circleParams(context));
+            }
+        } catch (Throwable t) {
+            problem(context, "download", t);
+        }
+        try {
+            column.addView(secondRow(context, root), params(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 12)));
+        } catch (Throwable t) {
+            problem(context, "likes row", t);
+        }
 
         TextWatcher watcher = new TextWatcher() {
             @Override
@@ -223,10 +259,11 @@ final class DetailsContent {
             View v = byName(root, name);
             if (v instanceof TextView) ((TextView) v).addTextChangedListener(watcher);
         }
-
-        host.addView(column, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return column;
+    }
+
+    private static void problem(Context context, String what, Throwable error) {
+        DebugLog.log(context, "DetailsContent " + what + (error == null ? "" : ": " + error));
     }
 
     /** The heart sits in the collapsing bar without an id; our own pictures there are tagged "tmdbhero". */
@@ -260,60 +297,85 @@ final class DetailsContent {
         shape.setColor(0x1FFFFFFF);
         shape.setCornerRadius(dp(context, 18));
         capsule.setBackground(shape);
+        row.addView(capsule, params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 36), 0));
+
         View like = byName(root, "video_info_likes");
         View dislike = byName(root, "video_info_dislikes");
-        if (like != null) addVote(context, capsule, like);
+        if (like != null) addVote(context, capsule, like, "like");
         if (like != null && dislike != null) {
             View line = new View(context);
             line.setBackgroundColor(0x40FFFFFF);
             capsule.addView(line, params(dp(context, 1), dp(context, 18), 0));
         }
-        if (dislike != null) addVote(context, capsule, dislike);
-        row.addView(capsule, params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 36), 0));
+        if (dislike != null) addVote(context, capsule, dislike, "dislike");
 
-        View trailer = byName(root, "video_info_trailer");
-        if (trailer != null) {
-            detach(trailer);
-            if (trailer instanceof TextView) {
-                TextView t = (TextView) trailer;
-                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-                t.setTextColor(0xFFD3D6E2);
-                t.setGravity(Gravity.CENTER_VERTICAL);
-                t.setPadding(dp(context, 8), 0, dp(context, 8), 0);
-                t.setCompoundDrawablePadding(dp(context, 6));
+        try {
+            View trailer = byName(root, "video_info_trailer");
+            if (trailer != null) {
+                try {
+                    if (trailer instanceof TextView) {
+                        TextView t = (TextView) trailer;
+                        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                        t.setTextColor(0xFFD3D6E2);
+                        t.setGravity(Gravity.CENTER_VERTICAL);
+                        t.setPadding(dp(context, 8), 0, dp(context, 8), 0);
+                        t.setCompoundDrawablePadding(dp(context, 6));
+                    }
+                } catch (Throwable t) {
+                    problem(context, "trailer style", t);
+                }
+                detach(trailer);
+                LinearLayout.LayoutParams lp = params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 36), 0);
+                lp.setMarginStart(dp(context, 12));
+                row.addView(trailer, lp);
             }
-            LinearLayout.LayoutParams lp = params(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 36), 0);
-            lp.setMarginStart(dp(context, 12));
-            row.addView(trailer, lp);
+        } catch (Throwable t) {
+            problem(context, "trailer", t);
         }
         return row;
     }
 
-    private static void addVote(Context context, LinearLayout capsule, View vote) {
-        detach(vote);
-        if (vote instanceof TextView) {
-            final TextView t = (TextView) vote;
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(dp(context, 14), 0, dp(context, 14), 0);
-            t.setCompoundDrawablePadding(dp(context, 6));
-            t.addTextChangedListener(new TextWatcher() {
-                @Override
-                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                }
-
-                @Override
-                public void onTextChanged(CharSequence s, int start, int before, int count) {
-                }
-
-                @Override
-                public void afterTextChanged(Editable s) {
-                    shorten(t);
-                }
-            });
-            shorten(t);
+    private static void addVote(Context context, LinearLayout capsule, View vote, String name) {
+        try {
+            if (vote instanceof TextView) {
+                final TextView t = (TextView) vote;
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                t.setGravity(Gravity.CENTER);
+                t.setPadding(dp(context, 14), 0, dp(context, 14), 0);
+                t.setCompoundDrawablePadding(dp(context, 6));
+            }
+        } catch (Throwable e) {
+            problem(context, name + " style", e);
         }
-        capsule.addView(vote, params(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, 0));
+        try {
+            detach(vote);
+            capsule.addView(vote, params(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, 0));
+        } catch (Throwable e) {
+            problem(context, name, e);
+            return;
+        }
+        try {
+            if (vote instanceof TextView) {
+                final TextView t = (TextView) vote;
+                t.addTextChangedListener(new TextWatcher() {
+                    @Override
+                    public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                    }
+
+                    @Override
+                    public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    }
+
+                    @Override
+                    public void afterTextChanged(Editable s) {
+                        shorten(t);
+                    }
+                });
+                shorten(t);
+            }
+        } catch (Throwable e) {
+            problem(context, name + " number", e);
+        }
     }
 
     /** 56874 becomes 56.8K. A shortened text is no longer a plain number, so this runs once per value. */
