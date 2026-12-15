@@ -1,3 +1,9 @@
+## [1.24.6](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.5...v1.24.6) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **debug:** copy the whole login log to the clipboard and show lost Rx errors ([1b77b74](https://github.com/iSoFe/cinemana-morphe-patches/commit/1b77b74ab563657b5db9166d7515da11dac31894))
+
 ## [1.24.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.4...v1.24.5) (2026-12-15)
 
 ### 🐛 Bug Fixes
