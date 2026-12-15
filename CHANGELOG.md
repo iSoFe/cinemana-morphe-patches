@@ -1,3 +1,9 @@
+## [1.24.8](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.7...v1.24.8) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **details:** align the button rows, centre the watch later icon, keep old views hidden; remove login diagnostics ([fbefd3d](https://github.com/iSoFe/cinemana-morphe-patches/commit/fbefd3d8dc6f43387bea0444d25d37a349655f89))
+
 ## [1.24.7](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.6...v1.24.7) (2026-12-15)
 
 ### 🐛 Bug Fixes

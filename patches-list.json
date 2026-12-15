@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.24.7",
+  "version": "1.24.8",
   "patches": [
     {
       "name": "Details page hero image",
@@ -113,33 +113,6 @@
     {
       "name": "Home page layout for tablets",
       "description": "On tablets, makes the home banner taller, hides the top bar and makes the poster cards bigger, in both portrait and landscape.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.shabakaty.cinemana",
-          "name": "Cinemana",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1E88E5",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "5.3.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Login diagnostics (temporary)",
-      "description": "Shows short messages while signing in with Google, to find why the circle spins for ever. Remove when the problem is understood.",
       "default": true,
       "category": null,
       "compatiblePackages": [
