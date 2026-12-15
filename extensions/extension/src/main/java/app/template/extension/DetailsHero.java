@@ -107,6 +107,7 @@ public final class DetailsHero {
             return;
         }
         String wanted = TAG_PREFIX + imdb;
+        dbg(ctx, 6, "DetailsHero: video found, imdb=" + imdb + " kind=" + kind);
         if (overlay != null && wanted.equals(overlay.getTag())) return;
         if (overlay == null) {
             overlay = new ImageView(ctx);
@@ -190,12 +191,29 @@ public final class DetailsHero {
                     String n = v.getClass().getName();
                     if (n.equals(VIDEO_MODEL)) return v;
                     if (n.startsWith("com.shabakaty.downloader.")) {
+                        Object viaGetter = modelFromGetter(v);
+                        if (viaGetter != null) return viaGetter;
                         Object inner = innerModel(v);
                         if (inner != null) return inner;
                     }
                 } catch (Throwable ignored) {
                 }
             }
+        }
+        return null;
+    }
+
+    /** The details page keeps the video inside its view model: a no-argument getter returns it. */
+    private static Object modelFromGetter(Object holder) {
+        try {
+            for (Method m : holder.getClass().getDeclaredMethods()) {
+                if (m.getParameterTypes().length != 0) continue;
+                if (!VIDEO_MODEL.equals(m.getReturnType().getName())) continue;
+                m.setAccessible(true);
+                Object r = m.invoke(holder);
+                if (r != null) return r;
+            }
+        } catch (Throwable ignored) {
         }
         return null;
     }

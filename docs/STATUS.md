@@ -38,3 +38,7 @@ Updated by Claude at the end of every stage. The user's tablet tests are the onl
 ## Debug panel (temporary)
 - Toasts queued up and only the first was seen, so all debug messages now go to DebugLog.java: a small black panel at the top-left of the screen listing the last steps (tap to hide). Remove with the DEBUG flags once the details page work is confirmed.
 - Stage 3 result so far: only "DetailsHero: hook reached" was seen; hero and episode pictures unchanged.
+
+## Hero image: finding the video (NOT confirmed)
+- Panel showed: hero hook ok, tablet landscape ok, but imdb=null. The details binding keeps the video in its view model (jl1.h0 -> u15, getter v() returns VideoModel); DetailsHero now reads it through that getter.
+- Episode pictures confirmed working: "EpisodeStills: tt0944947 S1E1" then "image shown".
