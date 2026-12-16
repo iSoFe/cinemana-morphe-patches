@@ -1,3 +1,11 @@
+# UPDATE v7 (16 December 2026) - READ FIRST
+Stage 33 implements the approved cast and related-title rows (tablet landscape); see the final section of STATUS.md.
+Not built here (Gradle download blocked), NOT confirmed on tablet. New default Details cast and related rows for tablets
+patch, without replacing the app's adapters/listeners. Keep Home, episodes, player and portrait untouched. Test cast photos
+and horizontal scrolling, staff columns, related cards and original View All navigation. Read the DetailsSections debug lines
+if something fails. Stage 32 has not yet been explicitly confirmed in this conversation. The one-stage script and
+short Iraqi Arabic handoff rules of v6/v5 remain.
+
 # UPDATE v6 (15 December 2026) - READ FIRST, wins over v5 and older
 Same start as v5: read this, then docs/STATUS.md, check the code in the repo zip, reply in Iraqi Arabic, short:
 where we are, the next step, ONE question. Work method of v5 stays (one stageN script, "built, not confirmed").

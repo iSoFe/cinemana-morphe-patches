@@ -305,3 +305,25 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - To check: select an episode (open its data, come back): the white ring surrounds the picture with round corners, other cards show none;
   the picture is 6dp narrower and 6dp lower than the card; "الحلقة 3 • 1س 9د" on one line; long numbers do not push the download button out;
   tap on the picture still plays, tap on the line opens the data; episodes without duration show no dot.
+
+## Stage 33: cast and related titles — implemented, NOT built or confirmed
+- User chose the horizontal design after seeing the UI models. Tablet landscape only.
+- New default patch DetailsSectionsPatch and extension DetailsSections. The actors recycler uses its existing adapter
+  with a horizontal LinearLayoutManager: 7.5 actor cards across the available width, circular square portraits and a
+  two-line name. "الكادر والطاقم" becomes "طاقم التمثيل", the redundant "الممثلين" label is hidden.
+- APK evidence: res/Z0.xml uses a vertical GridLayoutManager with spanCount=4, and res/HT.xml / AH.xml use a fixed 64dp
+  image height and a stretched width. t52.i reads ob4.v (staffImgThumb); StaffsInfoMapperImpl maps ob4.u to staffImg
+  and ob4.w to staffImgMediumThumb. Choose the original URL, then medium, then existing thumbnail if absent.
+  No added network API; original Fresco pipeline. FocusCrop at (0.5,0.32) reduces top-of-head cropping.
+  Replace the chair placeholder with the app's profile drawable; don't replace actual images.
+- Director and writer: original labels and flexboxes moved into two equally weighted columns on a single row.
+  The comments button's constraint follows the new row; original staff profile links untouched; an empty column collapses.
+- Related: original b35 binding and adapter, horizontal scroll; poster width matches HomeLayout's 5.5 cards
+  (same screen-width formula, 16dp combined margin, original rounded poster/rating/title/year/category).
+  fo3.a applies take(limit) to supplied lists: bypass that limit only for the details' related recycler and only when
+  the supplied list exceeds it and horizontal setup succeeds. All supplied titles scroll in one row, no new data requests.
+  The app's original "عرض الكل" button moves into the heading, original action unchanged; its own visibility remains.
+- To check: scroll both rows; photos (face clear, no neck-only crop, placeholder); open an actor profile; credits with
+  one/multiple/missing staff; tap related title and View All, navigate back; film/no cast; portrait unchanged.
+  Debug messages start with DetailsSections. Full Gradle build unavailable here (distribution download blocked);
+  only local source/script checks. CI + tablet test are required.
