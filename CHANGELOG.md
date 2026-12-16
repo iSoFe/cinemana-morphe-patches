@@ -1,3 +1,9 @@
+## [1.25.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.2...v1.25.3) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* details page without the top area: no colour band, no cut, picture follows the scroll, bars outside the page hidden ([3639cad](https://github.com/iSoFe/cinemana-morphe-patches/commit/3639cad55312b2fd20b12c3f1051791c3029f8ea))
+
 ## [1.25.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.1...v1.25.2) (2026-12-16)
 
 ### 🐛 Bug Fixes
