@@ -1,3 +1,9 @@
+## [1.27.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.27.2...v1.27.3) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **details:** restore native touch routing and film duration ([d539df7](https://github.com/iSoFe/cinemana-morphe-patches/commit/d539df773fb9b51cd55b36d506eb3f6eac617be8))
+
 ## [1.27.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.27.1...v1.27.2) (2026-12-16)
 
 ### 🐛 Bug Fixes
