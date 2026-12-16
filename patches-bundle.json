@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T07:25:47",
-  "description": "## [1.25.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.2...v1.25.3) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* details page without the top area: no colour band, no cut, picture follows the scroll, bars outside the page hidden ([3639cad](https://github.com/iSoFe/cinemana-morphe-patches/commit/3639cad55312b2fd20b12c3f1051791c3029f8ea))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.25.3/patches-1.25.3.mpp",
+  "created_at": "2026-12-16T07:39:32",
+  "description": "## [1.25.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.3...v1.25.4) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* hide the floating title and back arrow on the details page, found by their position ([fd63cc9](https://github.com/iSoFe/cinemana-morphe-patches/commit/fd63cc96984b2b5fdbfb810cacddeabb98ea6963))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.25.4/patches-1.25.4.mpp",
   "signature_download_url": "",
-  "version": "1.25.3"
+  "version": "1.25.4"
 }
