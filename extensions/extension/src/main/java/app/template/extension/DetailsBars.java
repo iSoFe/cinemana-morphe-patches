@@ -150,6 +150,7 @@ final class DetailsBars {
                     if (names.length() > 0) names.append(", ");
                     names.append(nameOf(bar));
                 }
+                sweepNamed(names);
                 sweepTop(names);
                 if (names.length() > 0 && !reported) {
                     reported = true;
@@ -183,6 +184,24 @@ final class DetailsBars {
                 HIDDEN.add(new WeakReference<View>(leaf));
                 if (names.length() > 0) names.append(", ");
                 names.append(leafName(leaf));
+            }
+        }
+
+        /**
+         * The section bar by its name: AppBarLayout main_app_bar (it holds main_nav_toolbar, which draws the title and the back
+         * arrow). The debug dump of stage 27 showed exactly these two views over the details page.
+         */
+        private void sweepNamed(StringBuilder names) {
+            int id = idOf(root.getContext(), "main_app_bar");
+            if (id == 0) return;
+            ArrayList<View> bars = new ArrayList<View>();
+            collectById(root.getRootView(), id, bars);
+            for (View bar : bars) {
+                if (bar.getVisibility() != View.VISIBLE || contains(bar, root)) continue;
+                bar.setVisibility(View.INVISIBLE);
+                HIDDEN.add(new WeakReference<View>(bar));
+                if (names.length() > 0) names.append(", ");
+                names.append(nameOf(bar));
             }
         }
 
@@ -270,6 +289,16 @@ final class DetailsBars {
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) collectLeaves(group.getChildAt(i), page, out);
+        }
+    }
+
+    /** Every view with this id, in the whole window (each section screen has its own main_app_bar). */
+    private static void collectById(View view, int id, ArrayList<View> out) {
+        if (view == null) return;
+        if (view.getId() == id) out.add(view);
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) collectById(group.getChildAt(i), id, out);
         }
     }
 

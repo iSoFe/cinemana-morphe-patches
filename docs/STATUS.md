@@ -253,3 +253,16 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   that draws in the top 180dp of the screen, inside the page too. "bars hidden" is now reported once per page.
 - DebugLog: keeps 80 lines, shows the last 14, long press on the panel copies all lines to the clipboard, tap hides.
 - Next: read the TOP lines, find which view is the title / back arrow (class, id, parents) and hide or pin that exact view.
+
+## Stage 28: hide the section bar by its id - built, NOT confirmed
+- Stage 27 dump (user, opened from a title without IMDb link): two views draw over the details page:
+  AppCompatTextView (the title) and an obfuscated image button class "ja" (the back arrow), both y=24..88dp, both in
+  Toolbar#main_nav_toolbar < AppBarLayout#main_app_bar < CoordinatorLayout < FragmentContainerView#fragment_container
+  < ConstraintLayout < ContentFrameLayout#content < FitWindowsLinearLayout#action_bar_root.
+- The class based sweep (stages 25/26) had not hidden them although they are a Toolbar inside an AppBarLayout; the reason is
+  not known (it logged nothing). Now DetailsBars.Watcher.sweepNamed finds every view with id main_app_bar in the window
+  (not an ancestor of the page) and makes it INVISIBLE (the layout keeps its place), held by the pre-draw guard, restored
+  when the last details page is left. Debug panel line: "DetailsBars: bars hidden while this page shows: AppBarLayout#main_app_bar".
+- To check: no title and no arrow on the details page (top, scrolled, after scrolling back), the section bar is back after
+  leaving the page (Search, Categories, Home, Profile), another title from a similar row, rotating to portrait.
+- If an empty band is left at the top of the page, the bar's space has to be removed too (GONE would move the layout).
