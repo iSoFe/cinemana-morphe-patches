@@ -1,3 +1,9 @@
+## [1.27.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.27.0...v1.27.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **details:** unify TMDb artwork and episode loading ([402da7a](https://github.com/iSoFe/cinemana-morphe-patches/commit/402da7a9636c2dbc6f735bfa9cb061abbf6aac95))
+
 ## [1.27.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.26.2...v1.27.0) (2026-12-16)
 
 ### ✨ New Features
