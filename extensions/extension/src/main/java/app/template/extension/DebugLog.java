@@ -48,7 +48,7 @@ public final class DebugLog {
             act = lastActivity.get();
         }
         LINES.add(msg);
-        while (LINES.size() > 16) LINES.remove(0);
+        while (LINES.size() > 80) LINES.remove(0);
         View content = act == null ? null : act.findViewById(android.R.id.content);
         if (!(content instanceof FrameLayout)) {
             Toast.makeText(ctx.getApplicationContext(), msg, Toast.LENGTH_SHORT).show();
@@ -70,13 +70,28 @@ public final class DebugLog {
                     LINES.clear();
                 }
             });
+            tv.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    try {
+                        StringBuilder all = new StringBuilder();
+                        for (String s : LINES) all.append(s).append('\n');
+                        android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                                v.getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("debug log", all.toString()));
+                        Toast.makeText(v.getContext(), "log copied", Toast.LENGTH_SHORT).show();
+                    } catch (Throwable ignored) {
+                    }
+                    return true;
+                }
+            });
             ((FrameLayout) content).addView(tv, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.TOP | Gravity.START));
             panel = new WeakReference<TextView>(tv);
         }
-        StringBuilder sb = new StringBuilder("[debug v6 - tap to hide]");
-        for (String s : LINES) sb.append('\n').append(s);
+        StringBuilder sb = new StringBuilder("[debug v7 - tap: hide, hold: copy all " + LINES.size() + " lines]");
+        for (int i = Math.max(0, LINES.size() - 14); i < LINES.size(); i++) sb.append('\n').append(LINES.get(i));
         tv.setText(sb.toString());
     }
 

@@ -90,6 +90,7 @@ final class DetailsBars {
         private final View area;
         private final View scroll;
         private boolean active;
+        private boolean reported;
         private int frames;
         private ViewTreeObserver observer;
 
@@ -150,8 +151,8 @@ final class DetailsBars {
                     names.append(nameOf(bar));
                 }
                 sweepTop(names);
-                if (names.length() > 0 && !loggedBars) {
-                    loggedBars = true;
+                if (names.length() > 0 && !reported) {
+                    reported = true;
                     DebugLog.log(root.getContext(), "DetailsBars: bars hidden while this page shows: " + names);
                 }
             } catch (Throwable t) {
@@ -185,6 +186,39 @@ final class DetailsBars {
             }
         }
 
+        /** One report per page: every text or image that draws in the top 180dp of the screen, with its parents. */
+        private void dumpTop() {
+            try {
+                float density = root.getResources().getDisplayMetrics().density;
+                int band = Math.round(180f * density);
+                int maxHeight = Math.round(80f * density);
+                ArrayList<View> all = new ArrayList<View>();
+                collectAll(root.getRootView(), all);
+                int[] pos = new int[2];
+                int shown = 0;
+                for (View leaf : all) {
+                    if (!leaf.isShown() || leaf.getWidth() <= 0 || leaf.getHeight() <= 0) continue;
+                    if (leaf.getHeight() > maxHeight || inList(leaf)) continue;
+                    leaf.getLocationOnScreen(pos);
+                    if (pos[1] >= band || pos[1] + leaf.getHeight() <= 0) continue;
+                    StringBuilder path = new StringBuilder();
+                    ViewParent parent = leaf.getParent();
+                    for (int depth = 0; depth < 7 && parent instanceof View; depth++) {
+                        if (path.length() > 0) path.append(" < ");
+                        path.append(nameOf((View) parent));
+                        parent = parent.getParent();
+                    }
+                    DebugLog.log(root.getContext(), "TOP " + leafName(leaf) + " y=" + Math.round(pos[1] / density)
+                            + " h=" + Math.round(leaf.getHeight() / density) + " alpha=" + leaf.getAlpha()
+                            + " in " + path);
+                    if (++shown >= 14) break;
+                }
+                DebugLog.log(root.getContext(), "TOP: " + shown + " views draw in the top 180dp");
+            } catch (Throwable t) {
+                DebugLog.log(root.getContext(), "DetailsBars dump: " + t);
+            }
+        }
+
         /** The app may show a bar again (animations, destination changes): keep them hidden while the page shows. */
         @Override
         public boolean onPreDraw() {
@@ -198,6 +232,7 @@ final class DetailsBars {
                     if (bar != null && bar.getVisibility() == View.VISIBLE) bar.setVisibility(View.INVISIBLE);
                 }
                 if (++frames % 15 == 0) sweep();
+                if (frames == 25) dumpTop();
             } catch (Throwable ignored) {
             }
             return true;
@@ -235,6 +270,19 @@ final class DetailsBars {
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) collectLeaves(group.getChildAt(i), page, out);
+        }
+    }
+
+    /** Every showing text or image view of the window, inside the page too. */
+    private static void collectAll(View view, ArrayList<View> out) {
+        if (view == null || view.getVisibility() != View.VISIBLE) return;
+        if (view instanceof TextView || view instanceof ImageView) {
+            out.add(view);
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) collectAll(group.getChildAt(i), out);
         }
     }
 

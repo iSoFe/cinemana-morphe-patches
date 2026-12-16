@@ -242,3 +242,14 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Pinning (title visible only at the top of the page) was not built: if wanted, the same views could be moved by -scrollY like the picture.
 - To check: open a title from Search, Home, Categories: no title, no arrow, at the top and while scrolling; leave the page: the section bar and
   everything else comes back; open another title from the similar row; system back gesture works.
+
+## Stage 27: find the floating title and back arrow - built, NOT confirmed
+- Stage 26 result (user, debug panel pasted): the title and the back arrow still float over the details page (they neither
+  disappear nor stay pinned at the top). The panel showed DetailsHero, DetailsFrame, DetailsBars (one to one), EpisodesRow
+  lines but NO "DetailsBars: bars hidden ..." line, so the class sweep and the position sweep found nothing (or the line was
+  cleared when he tapped the panel to hide it; loggedBars was static, once per process).
+- Page opened from a title without an IMDb link: "DetailsHero: tablet landscape, imdb=null kind=2".
+- New: DetailsBars.dumpTop (once per page, after 25 frames): "TOP <view> y= h= alpha= in <parents>" for every TextView/ImageView
+  that draws in the top 180dp of the screen, inside the page too. "bars hidden" is now reported once per page.
+- DebugLog: keeps 80 lines, shows the last 14, long press on the panel copies all lines to the clipboard, tap hides.
+- Next: read the TOP lines, find which view is the title / back arrow (class, id, parents) and hide or pin that exact view.
