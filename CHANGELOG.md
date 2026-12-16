@@ -1,3 +1,9 @@
+## [1.25.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.1...v1.25.2) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **details:** hide the top bars on the details page, collapse one to one, stable picture baseline ([0d759d9](https://github.com/iSoFe/cinemana-morphe-patches/commit/0d759d9b4c3a3aeb6fc587324a5d67e0586b23b1))
+
 ## [1.25.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.0...v1.25.1) (2026-12-16)
 
 ### 🐛 Bug Fixes
