@@ -1,3 +1,9 @@
+## [1.25.6](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.5...v1.25.6) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **details:** hide the section bar (title and back arrow) by its id on the details page ([658b15d](https://github.com/iSoFe/cinemana-morphe-patches/commit/658b15dfb60631581e4885f659f693d857b1ffd1))
+
 ## [1.25.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.4...v1.25.5) (2026-12-16)
 
 ### 🐛 Bug Fixes
