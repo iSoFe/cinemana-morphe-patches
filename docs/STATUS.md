@@ -481,3 +481,27 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   particularly directly after a horizontal fling in episodes/cast/related, and compare
   title/time vs poster clicks and switching seasons. Debug traces start Details38 / Season38.
 - External cache and automatic entry resume still deferred.
+
+
+## Stage 39: edge stretch and hidden header touch isolation
+- User confirmed Stage 38 season switching is resolved. Remaining touch issue is more
+  reproducible after scrolling to the final related titles area: a gesture toward the top
+  can fail until reversing direction within the same gesture. Do not change season selection.
+- The supported APK's NestedScrollView uses EdgeEffect.onPull/onAbsorb (legacy API),
+  without modern stretch-distance handling. Its h() clears both edges in NEVER mode.
+  In the flattened details scroll only, turn overscroll off and clear already-created
+  native edge effects. Normal scroll range, fling and horizontal rows remain unchanged.
+- Decompiled CoordinatorLayout.getTopSortedChildren/performIntercept: the native code
+  enumerates all children including GONE ones; a hidden app bar still has its default
+  HeaderBehavior and can intercept using stale bounds. Detach it fully, plus use the
+  native CoordinatorLayout$f.b(Behavior) setter for the scroll behavior instead of a
+  raw field write. Verify behaviorResolved remains true even when the field is already
+  null, so the default does not get reattached. The existing hidden header and padding
+  remain unchanged visually. Repeat the isolation on any details rebind.
+- Both mechanisms exist in the APK; which caused the reported physical gesture fault
+  remains unconfirmed. Fixture tests cover native setter/detach, resolved flags,
+  edge mode/clear, rebind, and isolation from other screens, plus Stage 38 tests.
+  Real Android CI and tablet testing still required. Specifically scroll down to the
+  related section, stop, then try to scroll back up without first pushing further down;
+  repeat on blank space and on poster cards. If it still fails, capture whether it
+  occurs only over a row or also over non-row space. No artwork, cache or design edits.

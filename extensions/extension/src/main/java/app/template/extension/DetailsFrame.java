@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 
 import java.util.WeakHashMap;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 
 /**
  * Details page, tablet landscape only: the page's top area (the collapsing bar that used to carry the picture) is taken
@@ -23,6 +24,7 @@ final class DetailsFrame {
 
     private static final WeakHashMap<View, Boolean> FLAT = new WeakHashMap<>();
     private static boolean logged;
+    private static boolean loggedTouch;
 
     private DetailsFrame() {
     }
@@ -41,6 +43,7 @@ final class DetailsFrame {
             if (scroll == null || area == null) return false;
             if (isFlat(scroll)) {
                 if (area.getVisibility() != View.GONE) area.setVisibility(View.GONE);
+                isolateTouch(scroll, area);
                 return true;
             }
             ViewGroup.LayoutParams params = scroll.getLayoutParams();
@@ -54,19 +57,73 @@ final class DetailsFrame {
                     - Math.round(OVERLAP_DP * metrics.density);
             if (inset < 0) inset = 0;
 
-            behavior.set(params, null); // the first step that can fail: nothing was changed before it
+            // Call the resolved CoordinatorLayout setter, not a raw field write: it runs
+            // onDetachedFromLayoutParams and prevents the default behavior from being reattached.
+            detachBehavior(params);
             scroll.setNestedScrollingEnabled(false);
             scroll.setPadding(scroll.getPaddingLeft(), inset, scroll.getPaddingRight(), scroll.getPaddingBottom());
             if (scroll instanceof ViewGroup) ((ViewGroup) scroll).setClipToPadding(false);
             area.setVisibility(View.GONE);
             scroll.requestLayout();
             FLAT.put(scroll, Boolean.TRUE);
+            isolateTouch(scroll, area);
             once(context, "DetailsFrame: the top area is out of the way, the content scrolls over the whole page");
             return true;
         } catch (Throwable t) {
             DebugLog.log(root.getContext(), "DetailsFrame apply: " + t);
             return false;
         }
+    }
+
+    /** Remove invisible header touch interception and the old scroll's edge stretch, only here. */
+    private static void isolateTouch(View scroll, View area) {
+        try {
+            // Native NSV uses platform EdgeEffect.onPull/onAbsorb and doesn't handle
+            // Android's newer stretch APIs. NEVER leaves scroll range/fling/taps intact.
+            if (scroll.getOverScrollMode() != View.OVER_SCROLL_NEVER) {
+                scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                // h() in Cinemana 5.3.3 clears both EdgeEffect fields in NEVER mode.
+                // This also removes an effect already created before the details binding.
+                try {
+                    Method clear = scroll.getClass().getDeclaredMethod("h");
+                    clear.setAccessible(true);
+                    clear.invoke(scroll);
+                    scroll.invalidate();
+                } catch (Throwable ignored) {}
+            }
+            // CoordinatorLayout.performIntercept iterates even GONE children. A GONE
+            // AppBarLayout's HeaderBehavior otherwise still owns its old touch bounds.
+            detachBehavior(area.getLayoutParams());
+            if (!loggedTouch) {
+                loggedTouch = true;
+                DebugLog.log(scroll.getContext(), "Details39: hidden header behavior and edge stretch disabled");
+            }
+        } catch (Throwable error) {
+            DebugLog.log(scroll.getContext(), "Details39: isolation " + error.getClass().getSimpleName());
+        }
+    }
+
+    private static void detachBehavior(ViewGroup.LayoutParams params) throws Exception {
+        if (params == null) return;
+        // Exact fields and native setter verified against the supported APK:
+        // CoordinatorLayout$f.a = Behavior, b = behaviorResolved, b(Behavior) = setBehavior.
+        Class<?> type = params.getClass();
+        Class<?> lp = Class.forName("androidx.coordinatorlayout.widget.CoordinatorLayout$f",
+                false, type.getClassLoader());
+        if (!lp.isInstance(params)) throw new IllegalStateException("not coordinator params");
+        Class<?> behavior = Class.forName("androidx.coordinatorlayout.widget.CoordinatorLayout$c",
+                false, type.getClassLoader());
+        Field value = lp.getDeclaredField("a");
+        Field resolved = lp.getDeclaredField("b");
+        value.setAccessible(true);
+        resolved.setAccessible(true);
+        if (value.get(params) != null) {
+            Method setter = lp.getMethod("b", behavior);
+            setter.setAccessible(true);
+            setter.invoke(params, new Object[]{null});
+        }
+        // Setter is a no-op when already null, so explicitly mark it resolved too.
+        if (!resolved.getBoolean(params)) resolved.setBoolean(params, true);
     }
 
     /** The field of the layout params that holds the scroll view's behaviour (found by what it holds, names are scrambled). */

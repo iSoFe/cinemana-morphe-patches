@@ -1,3 +1,9 @@
+# UPDATE v13 (16 December 2026) - READ FIRST
+Stage 38 season selection is user-confirmed fixed. Stage 39 targets the remaining
+direction-specific touch interruption near the bottom of the details page:
+disable legacy vertical edge stretch and detach the hidden AppBar's touch behavior.
+No change to the season selector, layout or cache. See STATUS.md. Hardware verification pending.
+
 # UPDATE v12 (16 December 2026) - READ FIRST
 Stage 38 corrects Stage 37's mistaken play callback: native c32.a(VideoModel,View)
 is the card text/info route, d15.l2 is never used by the selector. Scoped gesture
