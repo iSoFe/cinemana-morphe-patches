@@ -62,7 +62,14 @@ final class DetailsContent {
             View existing = host.findViewWithTag(COLUMN_TAG);
             final Column column = existing instanceof Column ? (Column) existing : build(root, (ViewGroup) host);
             if (column == null) return;
-            if (title != null) column.titleText.setText(title);
+            // Keep the previous story/expansion on same-series episode rebinds, but never on a new title.
+            if (media != null && !media.same(column.media)) {
+                column.story = null;
+                column.titleText.setText("");
+                column.description.collapse();
+            }
+            if (media != null) column.media = media;
+            if (title != null && !title.isEmpty()) column.titleText.setText(title);
             if (story != null && story.trim().length() > 0) column.story = story.trim();
             column.refresh();
             if (media != null) {
@@ -87,7 +94,11 @@ final class DetailsContent {
         TextView titleText;
         TextView info;
         LinearLayout chips;
-        TextView description;
+        CollapsibleStory description;
+        View host;
+        View actionsBlock;
+        DetailsLayout geometry;
+        TmdbImages.Media media;
         String imdb;
         String story;
         String shownCategories;
@@ -104,7 +115,8 @@ final class DetailsContent {
                 try {
                     boolean hid = hideOldViews();
                     boolean kept = keepSubscribeSlot();
-                    return !(hid || kept);
+                    boolean stable = keepGeometry();
+                    return !(hid || kept || stable);
                 } catch (Throwable t) {
                     return true;
                 }
@@ -113,6 +125,24 @@ final class DetailsContent {
 
         Column(Context context) {
             super(context);
+        }
+
+        // kl1.i directly sets the original host GONE while data is loading. Once our column
+        // lives inside it, that also collapses the entire hero and lets the cast jump upwards.
+        boolean keepGeometry() {
+            boolean changed = false;
+            if (host.getVisibility() != View.VISIBLE) {
+                host.setVisibility(View.VISIBLE);
+                changed = true;
+            }
+            if (actionsBlock != null) {
+                int target = media == null ? View.INVISIBLE : View.VISIBLE;
+                if (actionsBlock.getVisibility() != target) {
+                    actionsBlock.setVisibility(target);
+                    changed = true;
+                }
+            }
+            return geometry.apply(media) || changed;
         }
 
         /** Hides the app's old views again. True when one of them had come back. */
@@ -186,6 +216,7 @@ final class DetailsContent {
         void refresh() {
             hideOldViews();
             keepSubscribeSlot();
+            keepGeometry();
             StringBuilder line = new StringBuilder();
             String rating = textOf(root, "video_info_imdb_rating");
             if (rating.length() > 0) line.append("\u2066\u2605 ").append(rating).append("\u2069");
@@ -206,8 +237,7 @@ final class DetailsContent {
             }
             // The full story from the video itself: the app's view only holds a shortened one.
             String full = story != null ? story : textOf(root, "video_info_description");
-            description.setText(full);
-            description.setVisibility(full.length() == 0 ? View.GONE : View.VISIBLE);
+            description.setStory(full);
         }
 
         private static void add(StringBuilder line, String part) {
@@ -224,6 +254,8 @@ final class DetailsContent {
 
         final Column column = new Column(context);
         column.root = root;
+        column.host = host;
+        column.geometry = new DetailsLayout(root);
         column.setTag(COLUMN_TAG);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPaddingRelative(dp(context, 16), 0, dp(context, 16), dp(context, 8));
@@ -243,15 +275,19 @@ final class DetailsContent {
                 Gravity.START | Gravity.CENTER_VERTICAL));
 
         column.info = text(context, 14f, 0xFFD3D6E2, 1);
+        column.info.setMinLines(1);
         column.addView(column.info, params(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 10)));
 
         column.chips = new LinearLayout(context);
+        TextView chipSample = chip(context, "");
         column.addView(column.chips, params(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 10)));
+                chipSample.getLineHeight() + dp(context, 12), dp(context, 10)));
 
-        column.description = text(context, 15f, 0xFFD3D6E2, Integer.MAX_VALUE);
-        column.description.setEllipsize(null);
+        column.description = new CollapsibleStory(context);
+        column.description.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        column.description.setTextColor(0xFFD3D6E2);
+        column.description.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         column.description.setLineSpacing(0f, 1.2f);
         column.addView(column.description, params(dp(context, 520), ViewGroup.LayoutParams.WRAP_CONTENT,
                 dp(context, 10)));
@@ -263,6 +299,8 @@ final class DetailsContent {
 
         // Both button rows live in one block of a fixed width, so their edges line up.
         LinearLayout block = new LinearLayout(context);
+        column.actionsBlock = block;
+        block.setMinimumHeight(dp(context, 48 + 10 + CAPSULE_HEIGHT));
         block.setOrientation(LinearLayout.VERTICAL);
         column.addView(block, params(dp(context, BLOCK_WIDTH), ViewGroup.LayoutParams.WRAP_CONTENT,
                 dp(context, 16)));

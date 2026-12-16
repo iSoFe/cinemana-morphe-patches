@@ -38,8 +38,9 @@ final class DetailsBackdrop {
             ViewGroup coordinator = (ViewGroup) found;
             Context context = root.getContext();
             Layer layer = findLayer(coordinator);
-            if (media == null) return true;
-            String identity = media.key + "|" + media.imdb;
+            // Reserve the same hero before media metadata exists, without fetching an invalid ID.
+            if (media == null && layer != null) return true;
+            String identity = media == null ? "" : media.key + "|" + media.imdb;
             if (layer != null && identity.equals(layer.imdb)) {
                 if (layer.retryAt > 0 && System.currentTimeMillis() >= layer.retryAt) {
                     layer.retryAt = 0;
@@ -66,7 +67,7 @@ final class DetailsBackdrop {
             size(layer);
             layer.setVisibility(View.VISIBLE);
             layer.setAlpha(1f);
-            fetch(context.getApplicationContext(), media, identity, layer);
+            if (media != null) fetch(context.getApplicationContext(), media, identity, layer);
             return true;
         } catch (Throwable t) {
             try {

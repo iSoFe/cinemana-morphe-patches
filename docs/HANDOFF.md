@@ -1,3 +1,8 @@
+# UPDATE v9 (16 December 2026) - READ FIRST
+Stage 35 stabilizes the details host and reserves the season area; a two-line expandable story fades the third line.
+External caching is documented as deferred; neither the patch cache nor the native cache changed.
+CI and tablet confirmation required; see STATUS.md for testing and limitations.
+
 # UPDATE v8 (16 December 2026) - READ FIRST
 Stage 34 replaces the three independent artwork lookups with TmdbImages and adds local progressive placeholders;
 see STATUS.md. Stage 33 layout is unchanged. Verify both of the user's problem series, switching episodes,
@@ -520,3 +525,8 @@ cd ~/cinemana-morphe-patches && git pull --rebase origin main \
 ```
 Attach: HANDOFF.md, START_MESSAGE.txt, cinemana-morphe-patches-latest.zip, analysis-tools.zip, Cinemana-5_3_3.apk, the
 localplayr zip (and, if he has them, the WekDrama and Cinemana-website screenshots).
+
+## Deferred after Stage 34
+Read the latest "After Stage 34" entry in STATUS.md for the user's reported initial layout jump, collapsed/expandable
+two-line story design and the agreed future Cloudflare Workers + KV shared TMDb cache. External caching is on hold until
+the user approves after the UI fixes. The original Cinemana app cache must remain untouched.

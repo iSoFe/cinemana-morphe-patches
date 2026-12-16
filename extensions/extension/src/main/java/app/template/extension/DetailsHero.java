@@ -67,42 +67,50 @@ public final class DetailsHero {
             final View root = rootOf(binding);
             if (root == null) return;
             dbg(root.getContext(), 0, "DetailsHero: hook reached");
-            if (isTabletLandscape(root.getContext()) && INITIAL.put(root, Boolean.TRUE) == null) {
-                final android.view.ViewTreeObserver observer = root.getViewTreeObserver();
-                observer.addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
-                    @Override public boolean onPreDraw() {
-                        android.view.ViewTreeObserver live = root.getViewTreeObserver();
-                        if (live.isAlive()) live.removeOnPreDrawListener(this);
-                        return false; // one frame only, never waits for the network
-                    }
-                });
-            }
-            root.post(new Runnable() {
+            if (!isTabletLandscape(root.getContext())) return;
+            // A posted bind normally runs first. If drawing wins the race, perform the SAME
+            // synchronous setup before the first frame, not just cancel an arbitrary frame.
+            final Runnable prepare = new Runnable() {
+                private boolean done;
                 @Override public void run() {
+                    if (done) return;
+                    done = true;
                     try {
                         if (!isTabletLandscape(root.getContext())) return;
                         View page = byName(root, "video_info_root");
                         if (page == null) return;
                         Object model = findModel(binding);
                         TmdbImages.Media media = TmdbImages.page(page, model);
-                        if (media == null) return;
                         String english = stringField(model, "enTitle");
                         boolean arabic = "ar".equals(java.util.Locale.getDefault().getLanguage());
                         String content = stringField(model, arabic ? "arContent" : "enContent");
                         String story = content != null && !content.isEmpty()
                                 ? content : stringField(model, arabic ? "enContent" : "arContent");
-                        String title = TmdbImages.first(english, media.title, media.alt);
+                        String title = media == null ? TmdbImages.first(english)
+                                : TmdbImages.first(english, media.title, media.alt);
                         sizeHero(page.getContext(), byName(page, "video_info_appbar"));
                         DetailsFrame.apply(page);
                         DetailsBars.apply(page);
                         DetailsContent.apply(page, media, title, story);
                         DetailsBackdrop.apply(page, media);
-                        EpisodeStills.refresh(page);
+                        if (media != null) EpisodeStills.refresh(page);
                     } catch (Throwable error) {
                         TmdbImages.log(root.getContext(), "page: " + error.getClass().getSimpleName());
                     }
                 }
-            });
+            };
+            if (INITIAL.put(root, Boolean.TRUE) == null) {
+                final android.view.ViewTreeObserver observer = root.getViewTreeObserver();
+                observer.addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+                    @Override public boolean onPreDraw() {
+                        android.view.ViewTreeObserver live = root.getViewTreeObserver();
+                        if (live.isAlive()) live.removeOnPreDrawListener(this);
+                        prepare.run();
+                        return false; // remeasure once; never waits for metadata or artwork
+                    }
+                });
+            }
+            root.post(prepare);
         } catch (Throwable ignored) {
         }
     }

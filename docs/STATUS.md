@@ -354,3 +354,45 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   CI and actual tablet/network tests still needed. Test Oops! I'm in Jail, Beauty and Mr. Romantic (episode 1 -> 2 -> 3),
   scroll/recycle cards, missing images, Arabic and English logos, a film and a second title, offline and cached revisit.
   New diagnostic lines start with TMDb34.
+
+## After Stage 34: user feedback and agreed roadmap (not implemented)
+- Tablet report: cast appears prematurely in the middle of the details page and shifts down after data arrives;
+  image placeholders alone did not prevent the layout jump. The full expanding description is a suspected contributor,
+  not yet a confirmed root cause. Next: stabilize the initial hero/actions/episodes/sections geometry.
+- Proposed UX: default story to two readable lines, with a subtle fade toward the next line only when more text exists.
+  Tap the story to expand/collapse; short stories have no fade or expansion affordance. Reserve the collapsed layout
+  while the story arrives; only deliberate expansion may push the lower sections down. Preserve normal scrolling and
+  existing actions. Verify delayed binding, episode changes, film/series navigation and both tablet orientations as applicable.
+- Future separate stage, explicitly deferred until UI issues are resolved and user approves: Cloudflare Workers + KV
+  for shared TMDb identity/metadata/artwork URL caching; fetch images directly from TMDb's image CDN. Keep the API
+  credential server-side, use TTLs/revalidation, avoid persistently caching errors, and verify free-plan quotas and API terms
+  before implementation. Do not mirror binary images into KV. Aim to remove the patch's persistent local artwork cache
+  at that stage (small bounded in-memory cache remains an option). Never change or clear Cinemana's original app cache.
+
+## Stage 35: stable information layout and expandable story
+- Same tablet-landscape scope as Stage 34. No cache or TMDb request changes.
+- APK evidence: kl1.i (offset 1856) sets jl1.N's ViewGroup visibility; jl1.N is the original
+  hero/actions host. Stage 34 also returned before building the layout when media was absent.
+  Stage 35 builds the UI on the first posted binding or pre-draw, without waiting for TMDb or
+  an IMDb ID. The host is kept visible by the existing pre-draw guard; action buttons reserve
+  their area while the model is unknown. The backdrop layer reserves its existing size even
+  before identity is known. Metadata and category rows retain their collapsed allocation.
+- CollapsibleStory measures the full wrapped text but reserves a constant 2.65-line slot.
+  Two lines readable; the available part of line three fades using an alpha mask (not a solid
+  dark rectangle over the hero). Tap to expand/collapse only for an overflowing story.
+  Short/empty stories reserve the same height without a fade or tap affordance.
+  Same-title rebinds retain expansion; a new title resets it.
+- Known TV title: reserve the native episodes heading, 48dp season tab row and 266dp season
+  page (existing 152dp card plus text/actions/margins and native View All or header room).
+  Font-scale adjustments; movie restores native heights. A GONE season slot becomes
+  INVISIBLE until the original binding shows it; no adapter or click replacement. While the
+  title type is unknown, the lower sections are temporarily concealed (up to 1.4 seconds,
+  fail open). Truly absent sections and later data availability may still affect lower rows.
+- Verify with cold page load, cached revisit, short/long/empty plots, rapid episode/title
+  change, tap-expand/tap-collapse, films vs series, native View All and cast/related scrolling.
+  Full Android CI and tablet visual tests still required.
+- Cloudflare Workers + KV deferred until explicitly approved; original Cinemana cache untouched.
+- Local stub-based Java behavior tests passed for empty/short/two-line/overflow stories,
+  fade only when collapsed, expansion/collapse, same-text rebind and reset, TV slot
+  reservation/native visibility, movie restoration and unknown-title timeout. This is not
+  Android rendering verification. Full Gradle build attempt was blocked downloading the distribution.
