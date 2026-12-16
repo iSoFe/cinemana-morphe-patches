@@ -51,9 +51,33 @@ public final class EpisodesRow {
             rv.setTag(key, Boolean.TRUE);
             toast(ctx, "EpisodesRow: hook reached");
             setup(ctx, (ViewGroup) rv);
+            disableSeasonSwipe(ctx, rv);
         } catch (Throwable t) {
             toast(null, "EpisodesRow error");
         }
+    }
+
+    /** The seasons sit in a ViewPager2 that steals horizontal swipes from the episodes row: its own swipe is turned off. */
+    private static void disableSeasonSwipe(final Context ctx, final View rv) {
+        rv.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    android.view.ViewParent parent = rv.getParent();
+                    while (parent != null) {
+                        if (parent.getClass().getName().endsWith("ViewPager2")) {
+                            parent.getClass().getMethod("setUserInputEnabled", boolean.class).invoke(parent, Boolean.FALSE);
+                            toast(ctx, "EpisodesRow: season swipe off");
+                            return;
+                        }
+                        parent = parent.getParent();
+                    }
+                    toast(ctx, "EpisodesRow: season pager not found");
+                } catch (Throwable error) {
+                    toast(ctx, "EpisodesRow: season swipe " + error);
+                }
+            }
+        });
     }
 
     private static void setup(final Context ctx, final ViewGroup rv) {
@@ -211,8 +235,12 @@ public final class EpisodesRow {
         still.setElevation(dp(ctx, 9));
         card.addView(still, slp);
         item.setTag(idOf(ctx, "video_info_episode_number"), still);
-        for (View o : overlays) {
+        for (int i = 0; i < overlays.size(); i++) {
+            View o = overlays.get(i);
             detach(o);
+            // The first overlay is the red play button (binding_4). Tapping the card plays the episode anyway: the card's
+            // own click listener runs the same action, so the button is left out. The second one is the "watched" mark.
+            if (i == 0 && overlays.size() >= 2) continue;
             card.addView(o, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
@@ -232,8 +260,19 @@ public final class EpisodesRow {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         if (number != null) {
-            detach(number);
-            row.addView(number, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            detach(number); // the series name, repeated on every card: dropped
+        }
+        if (title != null) {
+            detach(title);
+            if (title instanceof TextView) {
+                TextView main = (TextView) title;
+                main.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f);
+                main.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                main.setTextColor(0xFFFFFFFF);
+                main.setMaxLines(1);
+                main.setEllipsize(TextUtils.TruncateAt.END);
+            }
+            row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
         if (download != null) {
             detach(download);
@@ -243,17 +282,15 @@ public final class EpisodesRow {
         rowLp.topMargin = dp(ctx, 8);
         col.addView(row, rowLp);
 
-        if (title != null) {
-            detach(title);
-            if (title instanceof TextView) {
-                ((TextView) title).setMaxLines(1);
-                ((TextView) title).setEllipsize(TextUtils.TruncateAt.END);
-            }
-            col.addView(title, new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
         if (duration != null) {
             detach(duration);
-            col.addView(duration, new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT));
+            if (duration instanceof TextView) {
+                ((TextView) duration).setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
+                ((TextView) duration).setTextColor(0xFFB8BECF);
+            }
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dlp.topMargin = dp(ctx, 2);
+            col.addView(duration, dlp);
         }
 
         item.addView(col, new ViewGroup.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT));

@@ -266,3 +266,16 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - To check: no title and no arrow on the details page (top, scrolled, after scrolling back), the section bar is back after
   leaving the page (Search, Categories, Home, Profile), another title from a similar row, rotating to portrait.
 - If an empty band is left at the top of the page, the bar's space has to be removed too (GONE would move the layout).
+
+## Stage 30: episode cards - built, NOT confirmed
+- Decisions (user, 16 December): the series name is removed from every card; "الحلقة N" (the app's episode title view) is the main
+  text, big and bold, in the row with the download button (unchanged); the duration under it, clearer; the red play button is removed
+  (tapping the card plays the episode: the card's own click listener runs the same action as the button, found in the binding x52);
+  the row keeps the card size (card 5 is reached by scrolling); swipe between seasons is turned off on tablet landscape so the
+  swipe belongs to the episodes (ViewPager2 video_info_seasons_view_pager.setUserInputEnabled(false); the season chips still switch).
+- "عرض الكل" (the old vertical list) is left alone for now, by decision.
+- Names in the item layout (swapped by meaning): video_info_episode_number = series name (12sp), video_info_episode_title = "الحلقة N".
+- The red play button is the FIRST of the two unnamed picture overlays of the item (binding_4); the second is the "watched" mark.
+- To check: cards show big "الحلقة N" + duration + download, no series name, no red button; tap plays the episode; the watched mark still
+  shows on watched episodes; swipe on the row scrolls to card 5 and further; no season change by swiping; chips change season; debug
+  panel line "EpisodesRow: season swipe off".
