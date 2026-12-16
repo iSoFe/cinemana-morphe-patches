@@ -39,7 +39,6 @@ import java.net.URL;
  */
 final class DetailsContent {
 
-    private static final String TMDB_KEY = "ca5b3d61e09a8f6ce14e5d1c10bffc83";
     private static final String PREFS = "cinemana_tmdb_logo";
     private static final String COLUMN_TAG = "details-column";
     private static final String SLOT_TAG = "subscribe-slot";
@@ -56,7 +55,7 @@ final class DetailsContent {
     private DetailsContent() {
     }
 
-    static void apply(final View root, String imdb, String kind, String title, String story) {
+    static void apply(final View root, TmdbImages.Media media, String title, String story) {
         try {
             View host = byName(root, "video_info_top_actions");
             if (!(host instanceof ViewGroup)) return;
@@ -66,12 +65,15 @@ final class DetailsContent {
             if (title != null) column.titleText.setText(title);
             if (story != null && story.trim().length() > 0) column.story = story.trim();
             column.refresh();
-            if (imdb != null && !imdb.equals(column.imdb)) {
-                column.imdb = imdb;
-                column.logo.setImageDrawable(null);
-                column.logo.setVisibility(View.GONE);
-                column.titleText.setVisibility(View.VISIBLE);
-                loadLogo(column, imdb, kind);
+            if (media != null) {
+                String identity = media.key + "|" + media.imdb;
+                if (!identity.equals(column.imdb)) {
+                    column.imdb = identity;
+                    column.logo.setImageDrawable(null);
+                    column.logo.setVisibility(View.GONE);
+                    column.titleText.setVisibility(View.VISIBLE);
+                    loadLogo(column, media, identity);
+                }
             }
         } catch (Throwable t) {
             problem(root.getContext(), "apply", t);
@@ -226,17 +228,19 @@ final class DetailsContent {
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPaddingRelative(dp(context, 16), 0, dp(context, 16), dp(context, 8));
 
+        // One reserved title slot: text is usable immediately, while a logo replaces it in-place.
+        FrameLayout titleSlot = new FrameLayout(context);
+        column.addView(titleSlot, params(dp(context, 520), dp(context, 96), 0));
         column.logo = new ImageView(context);
-        column.logo.setAdjustViewBounds(true);
-        column.logo.setMaxWidth(dp(context, 340));
-        column.logo.setMaxHeight(dp(context, 96));
-        column.logo.setScaleType(ImageView.ScaleType.FIT_START);
+        column.logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         column.logo.setVisibility(View.GONE);
-        column.addView(column.logo, params(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0));
-
+        titleSlot.addView(column.logo, new FrameLayout.LayoutParams(dp(context, 340), dp(context, 96),
+                Gravity.START | Gravity.CENTER_VERTICAL));
         column.titleText = text(context, 36f, 0xFFFFFFFF, 2);
         column.titleText.setTypeface(Typeface.DEFAULT_BOLD);
-        column.addView(column.titleText, params(dp(context, 520), ViewGroup.LayoutParams.WRAP_CONTENT, 0));
+        titleSlot.addView(column.titleText, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.START | Gravity.CENTER_VERTICAL));
 
         column.info = text(context, 14f, 0xFFD3D6E2, 1);
         column.addView(column.info, params(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -665,93 +669,28 @@ final class DetailsContent {
 
     // ---------- title logo from TMDb: Arabic first, then English, one download ----------
 
-    private static void loadLogo(final Column column, final String imdb, final String kind) {
+    private static void loadLogo(final Column column, final TmdbImages.Media media, final String identity) {
         final Context app = column.getContext().getApplicationContext();
-        Thread thread = new Thread(new Runnable() {
-            @Override
-            public void run() {
+        TmdbImages.hero(new Runnable() {
+            @Override public void run() {
                 try {
-                    SharedPreferences saved = app.getSharedPreferences(PREFS, 0);
-                    String path = saved.getString(imdb, null);
-                    if (path == null) {
-                        path = findLogo(imdb, kind);
-                        if (path == null) return;
-                        saved.edit().putString(imdb, path).apply();
-                    }
-                    byte[] data = http("https://image.tmdb.org/t/p/w500" + path);
-                    final Bitmap bitmap = BitmapFactory.decodeByteArray(data, 0, data.length);
+                    final Bitmap bitmap = TmdbImages.logo(app, media);
                     if (bitmap == null) return;
                     column.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            if (!imdb.equals(column.imdb)) return;
-                            // A fixed height keeps a small logo from staying tiny.
-                            int height = dp(app, 96);
-                            int width = Math.min(dp(app, 340),
-                                    height * bitmap.getWidth() / Math.max(1, bitmap.getHeight()));
-                            column.logo.setLayoutParams(params(width,
-                                    width * bitmap.getHeight() / Math.max(1, bitmap.getWidth()), 0));
+                        @Override public void run() {
+                            if (!identity.equals(column.imdb)) return;
+                            int h=dp(app,96);
+                            int w=Math.min(dp(app,340), h*bitmap.getWidth()/Math.max(1,bitmap.getHeight()));
+                            column.logo.setLayoutParams(new FrameLayout.LayoutParams(Math.max(1,w), h, Gravity.START | Gravity.CENTER_VERTICAL));
                             column.logo.setImageBitmap(bitmap);
                             column.logo.setVisibility(View.VISIBLE);
                             column.titleText.setVisibility(View.GONE);
                         }
                     });
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable error) { TmdbImages.log(app, "logo: " + error.getClass().getSimpleName()); }
             }
         });
-        thread.setDaemon(true);
-        thread.start();
     }
-
-    private static String findLogo(String imdb, String kind) throws Exception {
-        JSONObject found = json("https://api.themoviedb.org/3/find/" + imdb
-                + "?external_source=imdb_id&api_key=" + TMDB_KEY);
-        String[] order = "1".equals(kind) ? new String[]{"movie", "tv"} : new String[]{"tv", "movie"};
-        for (String type : order) {
-            JSONArray results = found.optJSONArray(type + "_results");
-            if (results == null || results.length() == 0) continue;
-            int id = results.getJSONObject(0).getInt("id");
-            JSONArray logos = json("https://api.themoviedb.org/3/" + type + "/" + id
-                    + "/images?include_image_language=ar,en&api_key=" + TMDB_KEY).optJSONArray("logos");
-            if (logos == null) continue;
-            for (String language : new String[]{"ar", "en"}) {
-                for (int i = 0; i < logos.length(); i++) {
-                    JSONObject logo = logos.getJSONObject(i);
-                    String path = logo.optString("file_path", "");
-                    if (language.equals(logo.optString("iso_639_1")) && path.endsWith(".png")) return path;
-                }
-            }
-        }
-        return null;
-    }
-
-    private static JSONObject json(String url) throws Exception {
-        return new JSONObject(new String(http(url), "UTF-8"));
-    }
-
-    private static byte[] http(String url) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        connection.setConnectTimeout(8000);
-        connection.setReadTimeout(12000);
-        try {
-            if (connection.getResponseCode() != 200) throw new Exception("http " + connection.getResponseCode());
-            InputStream in = connection.getInputStream();
-            try {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
-                return out.toByteArray();
-            } finally {
-                in.close();
-            }
-        } finally {
-            connection.disconnect();
-        }
-    }
-
-    // ---------- helpers ----------
 
     private static TextView text(Context context, float sp, int color, int lines) {
         TextView view = new TextView(context);

@@ -30,15 +30,10 @@ import java.util.regex.Pattern;
  */
 public final class DetailsHero {
 
-    private static final String TMDB_KEY = "ca5b3d61e09a8f6ce14e5d1c10bffc83";
-    private static final String IMAGE_BASE = "https://image.tmdb.org/t/p/w1280";
     private static final String VIDEO_MODEL = "com.shabakaty.cinemana.domain.models.local.VideoModel";
-    private static final String PREFS = "cinemana_tmdb_hero";
-    private static final String TAG_PREFIX = "tmdbhero:";
-    private static final long RETRY_MISS_MS = 7L * 24L * 60L * 60L * 1000L;
     static final double HERO_FRACTION = 0.60;
-    private static final String FADE_TAG = "tmdbhero-fade";
-    private static final Pattern IMDB_ID = Pattern.compile("tt\\d+");
+
+    private static final java.util.WeakHashMap<View, Boolean> INITIAL = new java.util.WeakHashMap<>();
 
     private DetailsHero() {
     }
@@ -72,93 +67,42 @@ public final class DetailsHero {
             final View root = rootOf(binding);
             if (root == null) return;
             dbg(root.getContext(), 0, "DetailsHero: hook reached");
-            Object model = findModel(binding);
-            final String imdb = imdbId(model);
-            final String kind = stringField(model, "kind");
-            String english = stringField(model, "enTitle");
-            boolean arabic = "ar".equals(java.util.Locale.getDefault().getLanguage());
-            String content = stringField(model, arabic ? "arContent" : "enContent");
-            final String story = content != null && content.length() > 0
-                    ? content : stringField(model, arabic ? "enContent" : "arContent");
-            final String title = english != null && english.length() > 0 ? english : stringField(model, "arTitle");
+            if (isTabletLandscape(root.getContext()) && INITIAL.put(root, Boolean.TRUE) == null) {
+                final android.view.ViewTreeObserver observer = root.getViewTreeObserver();
+                observer.addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+                    @Override public boolean onPreDraw() {
+                        android.view.ViewTreeObserver live = root.getViewTreeObserver();
+                        if (live.isAlive()) live.removeOnPreDrawListener(this);
+                        return false; // one frame only, never waits for the network
+                    }
+                });
+            }
             root.post(new Runnable() {
-                @Override
-                public void run() {
+                @Override public void run() {
                     try {
-                        apply(root, imdb, kind);
-                        if (isTabletLandscape(root.getContext())) {
-                            DetailsContent.apply(root, imdb, kind, title, story);
-                        }
-                    } catch (Throwable ignored) {
+                        if (!isTabletLandscape(root.getContext())) return;
+                        View page = byName(root, "video_info_root");
+                        if (page == null) return;
+                        Object model = findModel(binding);
+                        TmdbImages.Media media = TmdbImages.page(page, model);
+                        if (media == null) return;
+                        String english = stringField(model, "enTitle");
+                        boolean arabic = "ar".equals(java.util.Locale.getDefault().getLanguage());
+                        String content = stringField(model, arabic ? "arContent" : "enContent");
+                        String story = content != null && !content.isEmpty()
+                                ? content : stringField(model, arabic ? "enContent" : "arContent");
+                        String title = TmdbImages.first(english, media.title, media.alt);
+                        sizeHero(page.getContext(), byName(page, "video_info_appbar"));
+                        DetailsFrame.apply(page);
+                        DetailsBars.apply(page);
+                        DetailsContent.apply(page, media, title, story);
+                        DetailsBackdrop.apply(page, media);
+                        EpisodeStills.refresh(page);
+                    } catch (Throwable error) {
+                        TmdbImages.log(root.getContext(), "page: " + error.getClass().getSimpleName());
                     }
                 }
             });
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static void apply(View root, String imdb, String kind) {
-        Context ctx = root.getContext();
-        if (!isTabletLandscape(ctx)) return;
-        dbg(ctx, 1, "DetailsHero: tablet landscape, imdb=" + imdb + " kind=" + kind);
-        sizeHero(ctx, byName(root, "video_info_appbar"));
-        DetailsFrame.apply(root);
-        DetailsBars.apply(root);
-        // Stage 22: the picture lives behind the whole page; false = the older code below runs
-        if (DetailsBackdrop.apply(root, imdb, kind)) return;
-        View poster = byName(root, "video_info_poster");
-        if (poster == null || !(poster.getParent() instanceof ViewGroup)) {
-            dbg(ctx, 2, "DetailsHero: poster view not found");
-            return;
-        }
-        ViewGroup parent = (ViewGroup) poster.getParent();
-        ImageView overlay = findOverlay(parent);
-        if (imdb == null) {
-            if (overlay != null) {
-                overlay.setTag(TAG_PREFIX);
-                overlay.setAlpha(0f);
-            }
-            return;
-        }
-        String wanted = TAG_PREFIX + imdb;
-        dbg(ctx, 6, "DetailsHero: video found, imdb=" + imdb + " kind=" + kind);
-        if (overlay != null && wanted.equals(overlay.getTag())) return;
-        if (overlay == null) {
-            overlay = new ImageView(ctx);
-            overlay.setScaleType(ImageView.ScaleType.MATRIX);
-            overlay.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-                @Override
-                public void onLayoutChange(View v, int l, int t, int r, int b,
-                                           int ol, int ot, int or, int ob) {
-                    if (v instanceof ImageView) fitTop((ImageView) v);
-                }
-            });
-            parent.addView(overlay, parent.indexOfChild(poster) + 1,
-                    new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT));
-        }
-        addFade(ctx, parent, overlay);
-        overlay.setImageDrawable(null);
-        overlay.setAlpha(0f);
-        overlay.setTag(wanted);
-        fetch(ctx.getApplicationContext(), imdb, kind, overlay);
-    }
-
-    /** Scale to fill the width and keep the top of the picture (faces, sky) instead of the middle. */
-    private static void fitTop(ImageView iv) {
-        try {
-            android.graphics.drawable.Drawable d = iv.getDrawable();
-            int vw = iv.getWidth();
-            int vh = iv.getHeight();
-            if (d == null || vw <= 0 || vh <= 0) return;
-            int bw = d.getIntrinsicWidth();
-            int bh = d.getIntrinsicHeight();
-            if (bw <= 0 || bh <= 0) return;
-            float s = Math.max(vw / (float) bw, vh / (float) bh);
-            android.graphics.Matrix m = new android.graphics.Matrix();
-            m.setScale(s, s);
-            m.postTranslate((vw - bw * s) / 2f, (vh - bh * s) * 0.3f);
-            iv.setImageMatrix(m);
         } catch (Throwable ignored) {
         }
     }
@@ -170,32 +114,6 @@ public final class DetailsHero {
         } catch (Throwable ignored) {
         }
         return 0xFF0B0F1A;
-    }
-
-    /** A fade into the page colour over the lower part of the hero, so the picture does not end in a hard edge. */
-    private static void addFade(Context ctx, ViewGroup parent, ImageView overlay) {
-        try {
-            for (int i = 0; i < parent.getChildCount(); i++) {
-                if (FADE_TAG.equals(parent.getChildAt(i).getTag())) return;
-            }
-            int bg = pageColor(ctx) | 0xFF000000;
-            int rgb = bg & 0x00FFFFFF;
-            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{rgb, rgb | 0x66000000, rgb | 0xCC000000, bg});
-            View fade = new View(ctx);
-            fade.setTag(FADE_TAG);
-            fade.setBackground(g);
-            int h = (int) (ctx.getResources().getDisplayMetrics().heightPixels * HERO_FRACTION * 0.6);
-            parent.addView(fade, parent.indexOfChild(overlay) + 1,
-                    new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h));
-            ViewGroup.LayoutParams lp = fade.getLayoutParams();
-            if (lp instanceof android.widget.FrameLayout.LayoutParams) {
-                ((android.widget.FrameLayout.LayoutParams) lp).gravity = android.view.Gravity.BOTTOM;
-                fade.setLayoutParams(lp);
-            }
-        } catch (Throwable ignored) {
-        }
     }
 
     private static boolean isTabletLandscape(Context ctx) {
@@ -221,20 +139,15 @@ public final class DetailsHero {
         return id == 0 ? null : root.findViewById(id);
     }
 
-    private static ImageView findOverlay(ViewGroup parent) {
-        for (int i = 0; i < parent.getChildCount(); i++) {
-            View c = parent.getChildAt(i);
-            Object t = c.getTag();
-            if (c instanceof ImageView && t instanceof String && ((String) t).startsWith(TAG_PREFIX)) {
-                return (ImageView) c;
-            }
-        }
-        return null;
-    }
-
     // ---------- finding the view root and the video in the binding ----------
 
     private static View rootOf(Object binding) {
+        for (Class<?> c = binding.getClass(); c != null; c = c.getSuperclass()) try {
+            Field f = c.getDeclaredField("v");
+            f.setAccessible(true);
+            Object v = f.get(binding);
+            if (v instanceof View) return (View)v;
+        } catch (Throwable ignored) {}
         try {
             Method m = binding.getClass().getMethod("getRoot");
             m.setAccessible(true);
@@ -321,124 +234,4 @@ public final class DetailsHero {
         }
     }
 
-    private static String imdbId(Object model) {
-        String ref = stringField(model, "imdbUrlRef");
-        if (ref == null) return null;
-        Matcher m = IMDB_ID.matcher(ref);
-        return m.find() ? m.group() : null;
-    }
-
-    // ---------- background work: TMDb lookup, local cache, image download ----------
-
-    private static void fetch(final Context app, final String imdb, final String kind, final ImageView overlay) {
-        final String wanted = TAG_PREFIX + imdb;
-        Thread t = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    final Bitmap bmp = load(app, imdb, kind);
-                    if (bmp == null) {
-                        dbg(app, 4, "DetailsHero: no TMDb image for " + imdb);
-                        return;
-                    }
-                    overlay.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            try {
-                                if (!wanted.equals(overlay.getTag())) return;
-                                overlay.setImageBitmap(bmp);
-                                fitTop(overlay);
-                                overlay.animate().alpha(1f).setDuration(700L).start();
-                                dbg(overlay.getContext(), 3, "DetailsHero: image shown");
-                            } catch (Throwable ignored) {
-                            }
-                        }
-                    });
-                } catch (Throwable e) {
-                    dbg(app, 5, "DetailsHero failed: " + e);
-                }
-            }
-        });
-        t.setDaemon(true);
-        t.start();
-    }
-
-    static Bitmap load(Context app, String imdb, String kind) throws Exception {
-        SharedPreferences sp = app.getSharedPreferences(PREFS, 0);
-        String saved = sp.getString(imdb, null);
-        String path = null;
-        if (saved != null) {
-            if (saved.startsWith("OK|")) {
-                path = saved.substring(3);
-            } else if (saved.startsWith("NO|")) {
-                try {
-                    long when = Long.parseLong(saved.substring(3));
-                    if (System.currentTimeMillis() - when < RETRY_MISS_MS) return null;
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
-        if (path == null) {
-            path = queryBackdrop(imdb, kind);
-            if (path == null) {
-                sp.edit().putString(imdb, "NO|" + System.currentTimeMillis()).apply();
-                return null;
-            }
-            sp.edit().putString(imdb, "OK|" + path).apply();
-        }
-        File file = new File(app.getCacheDir(), "tmdb_hero_" + path.replace('/', '_'));
-        if (!file.exists() || file.length() == 0) {
-            byte[] data = httpBytes(IMAGE_BASE + path);
-            File tmp = new File(file.getPath() + ".tmp");
-            FileOutputStream out = new FileOutputStream(tmp);
-            try {
-                out.write(data);
-            } finally {
-                out.close();
-            }
-            if (!tmp.renameTo(file)) return null;
-        }
-        return BitmapFactory.decodeFile(file.getPath());
-    }
-
-    private static String queryBackdrop(String imdb, String kind) throws Exception {
-        String url = "https://api.themoviedb.org/3/find/" + imdb
-                + "?external_source=imdb_id&api_key=" + TMDB_KEY;
-        JSONObject json = new JSONObject(new String(httpBytes(url), "UTF-8"));
-        String[] order = "1".equals(kind)
-                ? new String[]{"movie_results", "tv_results"}
-                : new String[]{"tv_results", "movie_results"};
-        for (String key : order) {
-            JSONArray arr = json.optJSONArray(key);
-            if (arr == null) continue;
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.optJSONObject(i);
-                if (o == null || o.isNull("backdrop_path")) continue;
-                String p = o.optString("backdrop_path", "");
-                if (p.length() > 1 && p.charAt(0) == '/') return p;
-            }
-        }
-        return null;
-    }
-
-    private static byte[] httpBytes(String url) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(8000);
-        c.setReadTimeout(12000);
-        try {
-            if (c.getResponseCode() != 200) throw new Exception("http " + c.getResponseCode());
-            InputStream in = c.getInputStream();
-            try {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-                return out.toByteArray();
-            } finally {
-                in.close();
-            }
-        } finally {
-            c.disconnect();
-        }
-    }
 }

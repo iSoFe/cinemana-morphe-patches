@@ -13,6 +13,12 @@ private object EpisodesRowBindFingerprint : Fingerprint(
     name = "i",
 )
 
+/** Actual episode item binding, including RecyclerView rebinds without a new child attachment. */
+private object EpisodeCardBindFingerprint : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/x52;",
+    name = "i",
+)
+
 @Suppress("unused")
 val episodesRowPatch = patch(
     name = "Episodes row for tablets",
@@ -25,6 +31,10 @@ val episodesRowPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        EpisodeCardBindFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, Lapp/template/extension/EpisodeStills;->onBind(Ljava/lang/Object;)V"
+        )
         EpisodesRowBindFingerprint.method.addInstruction(
             0,
             "invoke-static {p0}, $EXTENSION_CLASS->onBind(Ljava/lang/Object;)V"

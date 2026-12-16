@@ -1,3 +1,10 @@
+# UPDATE v8 (16 December 2026) - READ FIRST
+Stage 34 replaces the three independent artwork lookups with TmdbImages and adds local progressive placeholders;
+see STATUS.md. Stage 33 layout is unchanged. Verify both of the user's problem series, switching episodes,
+the logo preference, scrolling/recycling, cold and cached loading, movies, and missing artwork. If failed,
+collect TMDb34 lines from the debug panel. CI and tablet verification are still required.
+Follow the one-stage script and short Iraqi Arabic handoff rules below.
+
 # UPDATE v7 (16 December 2026) - READ FIRST
 Stage 33 build fix: removed the unsupported LayoutTransition.cancel() call; CI retry needed.
 Stage 33 implements the approved cast and related-title rows (tablet landscape); see the final section of STATUS.md.

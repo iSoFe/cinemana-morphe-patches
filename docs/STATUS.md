@@ -333,3 +333,24 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   Removed that call and used the proven DetailsContent.detach() pattern (disable the layout transition; clear animations;
   cancel the view property animation; endViewTransition before and after removal). No design changes.
 - CI must build again; tablet test remains unconfirmed.
+
+## Stage 34: shared TMDb identity and progressive artwork — implemented, not tablet-confirmed
+- Scope: tablet landscape details/episodes; Stage 33 cast and related sections unchanged.
+- A single TmdbImages resolver uses the series identity on the page, not each selected episode's IMDb ID.
+  Resolve IMDb series/movie matches or the parent show_id of an IMDb episode. If not found, search by exact
+  normalized English/Arabic title and year (reject ambiguous matches). No hard-coded per-title mapping.
+- Reuse the same canonical TMDb ID for backdrop and Arabic/English logo (one details request with appended images),
+  and season stills (one request per season); coalesce concurrent requests, separate hero/logo workers from episode workers,
+  cache successful mappings/data and bounded local image disk/memory cache. New cache namespace ignores Stage 32 misses;
+  no week-long negative lookup cache. Failures leave the app image/text visible; subsequent bindings can retry artwork.
+- Episode item binding x52.i verified in APK (29 registers) and uses a range invoke; catches reused cards as well as child
+  attachment. Stale asynchronous callbacks are discarded by series/season/episode identity. Missing still uses the
+  series backdrop when available, then the existing original card image. No click changes.
+- Stable 96dp title area shows text immediately and swaps to logo in place. A muted image placeholder sits in the hero
+  and episode cards only; no waiting for network before the page appears. Fixed 16:9 hero area and one initial pre-draw
+  guard reduce flicker. Original poster URL is fallback on hero lookup/download failure.
+- Offline fixture tests passed for stable identity, episode show_id mapping, exact title/year matching, ambiguity rejection
+  and in-flight deduplication. Java resolver/card code checked against local API stubs (not a real Android compilation).
+  CI and actual tablet/network tests still needed. Test Oops! I'm in Jail, Beauty and Mr. Romantic (episode 1 -> 2 -> 3),
+  scroll/recycle cards, missing images, Arabic and English logos, a film and a second title, offline and cached revisit.
+  New diagnostic lines start with TMDb34.

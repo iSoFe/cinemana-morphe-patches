@@ -31,18 +31,22 @@ final class DetailsBackdrop {
     }
 
     /** True when this class handled the page (the older code must not run), false to let the older code run. */
-    static boolean apply(View root, String imdb, String kind) {
+    static boolean apply(View root, TmdbImages.Media media) {
         try {
             View found = byName(root, "video_info_root");
             if (!(found instanceof ViewGroup)) return false;
             ViewGroup coordinator = (ViewGroup) found;
             Context context = root.getContext();
             Layer layer = findLayer(coordinator);
-            if (imdb == null) {
-                if (layer != null) layer.release();
+            if (media == null) return true;
+            String identity = media.key + "|" + media.imdb;
+            if (layer != null && identity.equals(layer.imdb)) {
+                if (layer.retryAt > 0 && System.currentTimeMillis() >= layer.retryAt) {
+                    layer.retryAt = 0;
+                    fetch(context.getApplicationContext(), media, identity, layer);
+                }
                 return true;
             }
-            if (layer != null && imdb.equals(layer.imdb)) return true;
             if (layer == null) {
                 layer = new Layer(context);
                 layer.coordinator = coordinator;
@@ -50,10 +54,19 @@ final class DetailsBackdrop {
                 coordinator.addView(layer, 0,
                         new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
             }
-            // A new title: the app's own poster shows until the new picture has arrived.
             layer.release();
-            layer.imdb = imdb;
-            fetch(context.getApplicationContext(), imdb, kind, layer);
+            layer.imdb = identity;
+            layer.retryAt = 0;
+            layer.image.animate().cancel();
+            layer.image.setAlpha(1f);
+            layer.image.setImageDrawable(null);
+            layer.image.setBackgroundColor(0xFF14242E);
+            layer.scroll = byName(coordinator, "root_scroll_view");
+            layer.appbar = byName(coordinator, "video_info_appbar");
+            size(layer);
+            layer.setVisibility(View.VISIBLE);
+            layer.setAlpha(1f);
+            fetch(context.getApplicationContext(), media, identity, layer);
             return true;
         } catch (Throwable t) {
             try {
@@ -72,41 +85,39 @@ final class DetailsBackdrop {
         return null;
     }
 
-    private static void fetch(final Context app, final String imdb, final String kind, final Layer layer) {
-        Thread worker = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    final Bitmap bitmap = DetailsHero.load(app, imdb, kind);
-                    if (bitmap == null) return;
-                    layer.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            try {
-                                if (!imdb.equals(layer.imdb)) return;
-                                show(layer, bitmap);
-                            } catch (Throwable t) {
-                                DebugLog.log(layer.getContext(), "DetailsBackdrop show: " + t);
+    private static void fetch(final Context app, final TmdbImages.Media media, final String identity, final Layer layer) {
+        TmdbImages.hero(new Runnable() {
+            @Override public void run() {
+                Bitmap result = null;
+                try { result = TmdbImages.heroImage(app, media); }
+                catch (Throwable t) { TmdbImages.log(app, "backdrop: " + t.getClass().getSimpleName()); }
+                final Bitmap bitmap = result;
+                layer.post(new Runnable() {
+                    @Override public void run() {
+                        if (!identity.equals(layer.imdb)) return;
+                        if (bitmap != null) show(layer, bitmap);
+                        else {
+                            // No perpetual loading state: keep the stable space and use the app's poster drawable if available.
+                            View poster = byName(layer.coordinator, "video_info_poster");
+                            if (poster instanceof ImageView && ((ImageView) poster).getDrawable() != null) {
+                                android.graphics.drawable.Drawable d = ((ImageView) poster).getDrawable();
+                                if (d.getConstantState() != null) layer.image.setImageDrawable(d.getConstantState().newDrawable());
                             }
+                            layer.image.setBackgroundColor(DetailsHero.pageColor(layer.getContext()));
+                            layer.retryAt = System.currentTimeMillis() + 30000L;
+                            TmdbImages.log(layer.getContext(), "backdrop unavailable: " + media.title);
                         }
-                    });
-                } catch (Throwable t) {
-                    DebugLog.log(app, "DetailsBackdrop load: " + t);
-                }
+                    }
+                });
             }
         });
-        worker.setDaemon(true);
-        worker.start();
     }
 
-    private static void show(Layer layer, Bitmap bitmap) {
+    private static void size(Layer layer) {
         Context context = layer.getContext();
         DisplayMetrics metrics = context.getResources().getDisplayMetrics();
         int width = layer.coordinator.getWidth() > 0 ? layer.coordinator.getWidth() : metrics.widthPixels;
-        int height = Math.round(width * (float) bitmap.getHeight() / (float) bitmap.getWidth());
-        if (height > metrics.heightPixels) height = metrics.heightPixels;
-
-        layer.image.setImageBitmap(bitmap);
+        int height = Math.min(metrics.heightPixels, Math.round(width * 9f / 16f));
         ViewGroup.LayoutParams own = layer.getLayoutParams();
         own.height = height;
         layer.setLayoutParams(own);
@@ -116,7 +127,13 @@ final class DetailsBackdrop {
         ViewGroup.LayoutParams sideParams = layer.scrim.getLayoutParams();
         sideParams.width = Math.round(width * SIDE_SHARE);
         layer.scrim.setLayoutParams(sideParams);
+    }
 
+    private static void show(Layer layer, Bitmap bitmap) {
+        Context context = layer.getContext();
+        size(layer);
+        layer.image.setImageBitmap(bitmap);
+        layer.image.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         layer.poster = byName(layer.coordinator, "video_info_poster");
         layer.posterFade = byName(layer.coordinator, "video_info_poster_fade_overlay");
         layer.appbar = byName(layer.coordinator, "video_info_appbar");
@@ -132,8 +149,8 @@ final class DetailsBackdrop {
         }
 
         layer.setVisibility(View.VISIBLE);
-        layer.setAlpha(0f);
-        layer.animate().alpha(1f).setDuration(FADE_MS).start();
+        layer.image.setAlpha(0f);
+        layer.image.animate().alpha(1f).setDuration(FADE_MS).start();
         if (layer.poster != null) {
             final Layer target = layer;
             layer.poster.animate().alpha(0f).setDuration(FADE_MS).withEndAction(new Runnable() {
@@ -157,6 +174,7 @@ final class DetailsBackdrop {
     /** The picture with its two soft edges, a child of the page's root, behind the top bar and the content. */
     private static final class Layer extends FrameLayout {
         String imdb;
+        long retryAt;
         ViewGroup coordinator;
         View appbar;
         View scroll;
