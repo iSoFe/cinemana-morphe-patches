@@ -6,6 +6,8 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.animation.Interpolator;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -147,12 +149,39 @@ final class DetailsBars {
                     if (names.length() > 0) names.append(", ");
                     names.append(nameOf(bar));
                 }
+                sweepTop(names);
                 if (names.length() > 0 && !loggedBars) {
                     loggedBars = true;
                     DebugLog.log(root.getContext(), "DetailsBars: bars hidden while this page shows: " + names);
                 }
             } catch (Throwable t) {
                 DebugLog.log(root.getContext(), "DetailsBars sweep: " + t);
+            }
+        }
+
+        /**
+         * Whatever still draws a title or an icon over the top of the page (found by position, not by class):
+         * the text and image views outside the page that sit in the top 100dp of it. They are made invisible too.
+         */
+        private void sweepTop(StringBuilder names) {
+            float density = root.getResources().getDisplayMetrics().density;
+            int[] at = new int[2];
+            root.getLocationOnScreen(at);
+            int pageTop = at[1];
+            int bandBottom = pageTop + Math.round(100f * density);
+            int maxHeight = Math.round(72f * density);
+            ArrayList<View> leaves = new ArrayList<View>();
+            collectLeaves(root.getRootView(), root, leaves);
+            int[] pos = new int[2];
+            for (View leaf : leaves) {
+                if (!leaf.isShown() || leaf.getWidth() <= 0 || leaf.getHeight() <= 0) continue;
+                if (leaf.getHeight() > maxHeight || inList(leaf)) continue;
+                leaf.getLocationOnScreen(pos);
+                if (pos[1] + leaf.getHeight() <= pageTop || pos[1] >= bandBottom) continue;
+                leaf.setVisibility(View.INVISIBLE);
+                HIDDEN.add(new WeakReference<View>(leaf));
+                if (names.length() > 0) names.append(", ");
+                names.append(leafName(leaf));
             }
         }
 
@@ -194,6 +223,45 @@ final class DetailsBars {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) collect(group.getChildAt(i), page, out);
         }
+    }
+
+    /** Text and image views that are showing and are not part of the page. */
+    private static void collectLeaves(View view, View page, ArrayList<View> out) {
+        if (view == null || view == page || view.getVisibility() != View.VISIBLE) return;
+        if (view instanceof TextView || view instanceof ImageView) {
+            out.add(view);
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) collectLeaves(group.getChildAt(i), page, out);
+        }
+    }
+
+    /** List rows are recycled by the app: they are never touched. */
+    private static boolean inList(View view) {
+        ViewParent parent = view.getParent();
+        while (parent instanceof View) {
+            String name = parent.getClass().getName();
+            if (name.endsWith("RecyclerView") || name.endsWith("ListView") || name.endsWith("ViewPager")
+                    || name.endsWith("ViewPager2")) {
+                return true;
+            }
+            parent = parent.getParent();
+        }
+        return false;
+    }
+
+    private static String leafName(View view) {
+        String name = nameOf(view);
+        if (view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            if (text != null && text.length() > 0) {
+                String shown = text.length() > 24 ? text.subSequence(0, 24).toString() : text.toString();
+                name += "(" + shown + ")";
+            }
+        }
+        return name;
     }
 
     private static boolean isBar(View view) {

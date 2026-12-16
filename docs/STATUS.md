@@ -225,3 +225,20 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   scroll to the end (episodes, cast), back to the top; leave the page: the section bar must come back; open another title from a
   similar-titles row; Home, Search, Categories, Profile as the starting point.
 - If the bar is still showing: the panel line tells which bars were found; if there is no such line, the bar is not a Toolbar/AppBarLayout.
+
+## Stage 26: hide the floating title and back arrow by position - built, NOT confirmed
+- Stage 25 result (user): the page is "very nice and tidy", the colour band and the cut are gone. One thing left: the title and the back arrow
+  float at the top and stay above everything (above the episodes) wherever he scrolls. He first asked to pin them (visible only at the top
+  of the page), then said: if that is not possible, remove them. Removing was chosen.
+- Why stage 25 did not hide them (not known for sure): the class based sweep (Toolbar / AppBarLayout, outside the page) is in place but the
+  title and arrow still show, so they are not hidden by it. The details layout itself has no such view (only video_info_toolbar, alpha 0, hidden);
+  the bar of the section (layout main_toolbar: AppBarLayout main_app_bar > Toolbar main_nav_toolbar, scrollFlags) is drawn after the page
+  container, which is why it floats above the content.
+- DetailsBars.Watcher.sweepTop (new): besides the class sweep, any visible TextView / ImageView outside the page, not inside a list (RecyclerView,
+  ListView, ViewPager), at most 72dp high, that overlaps the top 100dp of the page (screen position of the page root) is made INVISIBLE, held by
+  the pre-draw guard and swept again every 15 frames, restored when the last details page is left (shared HIDDEN list).
+- Debug panel line (once): "DetailsBars: bars hidden while this page shows: <class#id(text)>". It names what was hidden, so if something else
+  disappears or the title is still there, that line tells which view it is.
+- Pinning (title visible only at the top of the page) was not built: if wanted, the same views could be moved by -scrollY like the picture.
+- To check: open a title from Search, Home, Categories: no title, no arrow, at the top and while scrolling; leave the page: the section bar and
+  everything else comes back; open another title from the similar row; system back gesture works.
