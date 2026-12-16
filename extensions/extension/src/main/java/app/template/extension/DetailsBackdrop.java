@@ -164,6 +164,10 @@ final class DetailsBackdrop {
         View posterFade;
         int base;
         boolean hideOld;
+        // position of the page content when the page is at rest (not scrolled, top bar open)
+        int rest;
+        boolean restSet;
+        boolean diffLogged;
         final ImageView image;
         final View fade;
         final View scrim;
@@ -209,6 +213,8 @@ final class DetailsBackdrop {
         /** Back to the app's own poster (another title, or a title without a picture). */
         void release() {
             hideOld = false;
+            restSet = false;
+            diffLogged = false;
             animate().cancel();
             setVisibility(View.GONE);
             if (poster != null) {
@@ -225,9 +231,30 @@ final class DetailsBackdrop {
                 if (poster != null && poster.getAlpha() != 0f) poster.setAlpha(0f);
                 if (posterFade != null && posterFade.getAlpha() != 0f) posterFade.setAlpha(0f);
             }
-            int shift = 0;
-            if (appbar != null) shift += appbar.getTop() - base;
-            if (scroll != null) shift -= scroll.getScrollY();
+            // Old rule: top bar offset and scroll position. The content does not follow it one to one
+            // (overlap of 140dp that shrinks while the bar collapses, the app's own scroll interpolator).
+            int barShift = 0;
+            if (appbar != null) barShift += appbar.getTop() - base;
+            if (scroll != null) barShift -= scroll.getScrollY();
+            int shift = barShift;
+            View content = (scroll instanceof ViewGroup && ((ViewGroup) scroll).getChildCount() > 0)
+                    ? ((ViewGroup) scroll).getChildAt(0) : null;
+            if (scroll != null && content != null && scroll.getHeight() > 0) {
+                // New rule: follow the real position of the content (where the title column sits).
+                int y = scroll.getTop() + content.getTop() - scroll.getScrollY();
+                if (!restSet && scroll.getScrollY() == 0 && (appbar == null || appbar.getTop() == base)) {
+                    rest = y;
+                    restSet = true;
+                }
+                if (restSet) {
+                    shift = y - rest;
+                    if (!diffLogged && Math.abs(shift - barShift) > 30) {
+                        diffLogged = true;
+                        DebugLog.log(getContext(), "DetailsBackdrop follow: content moved " + shift
+                                + " px, the old bar rule gave " + barShift + " px");
+                    }
+                }
+            }
             if (shift != lastShift) {
                 lastShift = shift;
                 setTranslationY(shift);

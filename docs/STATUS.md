@@ -174,3 +174,16 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - To check: picture from the top edge to a soft bottom, dark right side behind the texts and buttons, content did not move, scrolling moves
   the picture with the content, the collapsed top bar, a title without a TMDb picture, rotating to portrait (must stay the app's design).
 - Next idea after this (user wants to compare): the picture fixed in place while the content scrolls over it.
+
+## Stage 23: backdrop follows the content - built, NOT confirmed
+- User report on stage 22: scrolling up, the picture leaves first while the title column and buttons stay; then a cut and stop;
+  then both move together. His wish: picture and information rise at the same time from the first touch.
+- Cause (from the code, not seen on the tablet): the layer was moved by appbar.getTop() - scrollY, but the content is positioned by
+  AppBarLayout$ScrollingViewBehavior (bar bottom minus an overlap of 140dp that shrinks while the bar collapses; the collapsing bar
+  also has the app's own scrollInterpolator). During the bar's collapse the picture and the content moved at different speeds.
+- DetailsBackdrop.follow(): the layer now moves by the real position change of the page content
+  (scroll view top + its child top - scrollY), measured against the position at rest. The old rule is the fallback until the rest
+  position is known. One debug line "DetailsBackdrop follow: content moved X px, the old bar rule gave Y px" shows the difference once.
+- To check: scroll up slowly and fast, scroll down again, the picture and the title column move together from the first touch,
+  no cut, release and fling, another title, rotating to portrait (unchanged).
+- If it still lags: the content itself is what waits, and then the top bar's collapse (scroll flags) is the thing to change.
