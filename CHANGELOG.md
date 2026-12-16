@@ -1,3 +1,9 @@
+## [1.25.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.4...v1.25.5) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **debug:** report what draws at the top of the details page, copyable debug panel ([39da78f](https://github.com/iSoFe/cinemana-morphe-patches/commit/39da78fb73c83e2cdfa3c65d14d85218f2a58d97))
+
 ## [1.25.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.3...v1.25.4) (2026-12-16)
 
 ### 🐛 Bug Fixes
