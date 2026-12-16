@@ -1,3 +1,9 @@
+## [1.26.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.6...v1.26.0) (2026-12-16)
+
+### ✨ New Features
+
+* **details:** episode cards with the episode title, no red play button, swipe for episodes only ([4505caf](https://github.com/iSoFe/cinemana-morphe-patches/commit/4505cafa015d15ac903efcb5afa87a2530989489))
+
 ## [1.25.6](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.5...v1.25.6) (2026-12-16)
 
 ### 🐛 Bug Fixes
