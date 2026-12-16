@@ -1,3 +1,9 @@
+## [1.25.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.0...v1.25.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **details:** the backdrop follows the real position of the page content ([2bed279](https://github.com/iSoFe/cinemana-morphe-patches/commit/2bed2797dd334e2cf4647742d50f44f3bfed2f54))
+
 ## [1.25.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.10...v1.25.0) (2026-12-16)
 
 ### ✨ New Features
