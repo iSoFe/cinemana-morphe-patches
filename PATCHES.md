@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.28.2** (`main`) · **11 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.29.0** (`main`) · **12 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -20,6 +20,7 @@
 | **Player quality and subtitles buttons** | Adds quality and subtitles buttons to the bottom row of the player. They open the same pages as the player settings. |
 | **Player speed panel** | Adds a speed button to the player that opens a ruler to slide the playback speed. |
 | **Swipe gestures** | Swipe up and down on the right side of the player to change the volume (up to 150%) and on the left side to change the brightness (automatic at the bottom). |
+| **Transparent status bar** | Makes the status bar transparent throughout the app and draws the redesigned artwork behind it, keeping system icons and the original immersive behavior. |
 | **Unlock screen orientation** | Removes the fixed portrait lock so the app follows the device sensor. Useful for tablets. |
 
 ---

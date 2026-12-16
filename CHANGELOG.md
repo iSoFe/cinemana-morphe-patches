@@ -1,3 +1,9 @@
+## [1.29.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.28.2...v1.29.0) (2026-12-16)
+
+### ✨ New Features
+
+* **home:** transparent status bar and native banner actions ([6f4ad8e](https://github.com/iSoFe/cinemana-morphe-patches/commit/6f4ad8e3bc13d3c66078948e9b358487034fb245))
+
 ## [1.28.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.28.1...v1.28.2) (2026-12-16)
 
 ### 🐛 Bug Fixes
