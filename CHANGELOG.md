@@ -1,3 +1,9 @@
+## [1.25.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.10...v1.25.0) (2026-12-16)
+
+### ✨ New Features
+
+* cinematic backdrop behind the whole details page, soft bottom and dark right side ([08b12cb](https://github.com/iSoFe/cinemana-morphe-patches/commit/08b12cbf82ee98ef5469696200696a2fd29cc294))
+
 ## [1.24.10](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.9...v1.24.10) (2026-12-16)
 
 ### 🐛 Bug Fixes
