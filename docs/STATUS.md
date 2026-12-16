@@ -154,3 +154,23 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   capsules share the width. Column.keepSubscribeSlot runs in the pre-draw guard and in refresh().
 - To check: tap subscribe and unsubscribe, the trailer capsule must not move; the subscribe slot may be empty for a moment
   while the app waits for the server; a movie page has no empty slot.
+
+## Stage 22: backdrop behind the whole page - built, NOT confirmed
+- Stages 20 and 21 confirmed by the user (flash gone, trailer label, subscribe slot).
+- User's design wish: the cinematic picture starts at the top of the page and ends where it naturally ends (no fixed
+  boundary, nothing cut), a soft fade at its bottom, and a dark side on the right so texts and buttons stay clear.
+- How the old hero worked: the app's top bar (AppBarLayout) is set to 60% of the screen; the TMDb picture is scaled to the
+  width and cropped to that height (about a third of it is lost), then a fade covers the lower 60% of the bar, so the picture
+  is only clear in the top ~24% of the screen. The content is in a NestedScrollView with ScrollingViewBehavior and
+  behavior_overlapTop=140dp, so its position follows the bar height: a taller bar would push the content off the screen.
+- New: DetailsBackdrop.java. A layer (picture + side dark + bottom fade) is added at index 0 of video_info_root, behind the bar and
+  the content. Height = width * picture ratio (16:9 gives about 90% of the screen), capped at the screen height. Bar height
+  (60%) and content position are unchanged. The layer follows the content: translationY = appbar.getTop() - paddingTop - scrollY.
+  The app's poster and its fade overlay are faded out once the picture is shown and held at alpha 0 by a pre-draw guard; the app bar
+  background, elevation and state animator are cleared. A title without a TMDb picture keeps the app's poster.
+- DetailsHero: pageColor() and load() are package-private now, and apply() calls DetailsBackdrop.apply() right after sizeHero().
+  If it returns false the older overlay code runs. The older code stays for that fallback.
+- Not tested: compiled only against small stubs here (no Android SDK). Debug panel lines start with "DetailsBackdrop".
+- To check: picture from the top edge to a soft bottom, dark right side behind the texts and buttons, content did not move, scrolling moves
+  the picture with the content, the collapsed top bar, a title without a TMDb picture, rotating to portrait (must stay the app's design).
+- Next idea after this (user wants to compare): the picture fixed in place while the content scrolls over it.

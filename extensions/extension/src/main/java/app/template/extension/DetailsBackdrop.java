@@ -1,0 +1,258 @@
+package app.template.extension;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.util.DisplayMetrics;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+
+/**
+ * Details page, tablet landscape: the cinematic picture sits behind the whole page instead of inside the 60% top bar.
+ * It starts at the top, keeps its own proportions (nothing is cut), ends in a soft fade at the bottom and gets a dark
+ * side on the right, where the texts and buttons are. It moves up with the content when the page is scrolled.
+ * Any failure returns false and the older hero code runs, so the page stays as the app draws it.
+ */
+final class DetailsBackdrop {
+
+    private static final String LAYER_TAG = "tmdbhero-layer";
+    private static final long FADE_MS = 700L;
+    /** Share of the picture's height used by the soft ending at the bottom. */
+    private static final float BOTTOM_FADE = 0.40f;
+    /** Share of the width, counted from the right edge, used by the dark side. */
+    private static final float SIDE_SHARE = 0.62f;
+
+    private DetailsBackdrop() {
+    }
+
+    /** True when this class handled the page (the older code must not run), false to let the older code run. */
+    static boolean apply(View root, String imdb, String kind) {
+        try {
+            View found = byName(root, "video_info_root");
+            if (!(found instanceof ViewGroup)) return false;
+            ViewGroup coordinator = (ViewGroup) found;
+            Context context = root.getContext();
+            Layer layer = findLayer(coordinator);
+            if (imdb == null) {
+                if (layer != null) layer.release();
+                return true;
+            }
+            if (layer != null && imdb.equals(layer.imdb)) return true;
+            if (layer == null) {
+                layer = new Layer(context);
+                layer.coordinator = coordinator;
+                layer.base = coordinator.getPaddingTop();
+                coordinator.addView(layer, 0,
+                        new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
+            }
+            // A new title: the app's own poster shows until the new picture has arrived.
+            layer.release();
+            layer.imdb = imdb;
+            fetch(context.getApplicationContext(), imdb, kind, layer);
+            return true;
+        } catch (Throwable t) {
+            try {
+                DebugLog.log(root.getContext(), "DetailsBackdrop apply: " + t);
+            } catch (Throwable ignored) {
+            }
+            return false;
+        }
+    }
+
+    private static Layer findLayer(ViewGroup coordinator) {
+        for (int i = 0; i < coordinator.getChildCount(); i++) {
+            View child = coordinator.getChildAt(i);
+            if (child instanceof Layer && LAYER_TAG.equals(child.getTag())) return (Layer) child;
+        }
+        return null;
+    }
+
+    private static void fetch(final Context app, final String imdb, final String kind, final Layer layer) {
+        Thread worker = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final Bitmap bitmap = DetailsHero.load(app, imdb, kind);
+                    if (bitmap == null) return;
+                    layer.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                if (!imdb.equals(layer.imdb)) return;
+                                show(layer, bitmap);
+                            } catch (Throwable t) {
+                                DebugLog.log(layer.getContext(), "DetailsBackdrop show: " + t);
+                            }
+                        }
+                    });
+                } catch (Throwable t) {
+                    DebugLog.log(app, "DetailsBackdrop load: " + t);
+                }
+            }
+        });
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private static void show(Layer layer, Bitmap bitmap) {
+        Context context = layer.getContext();
+        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        int width = layer.coordinator.getWidth() > 0 ? layer.coordinator.getWidth() : metrics.widthPixels;
+        int height = Math.round(width * (float) bitmap.getHeight() / (float) bitmap.getWidth());
+        if (height > metrics.heightPixels) height = metrics.heightPixels;
+
+        layer.image.setImageBitmap(bitmap);
+        ViewGroup.LayoutParams own = layer.getLayoutParams();
+        own.height = height;
+        layer.setLayoutParams(own);
+        ViewGroup.LayoutParams fadeParams = layer.fade.getLayoutParams();
+        fadeParams.height = Math.round(height * BOTTOM_FADE);
+        layer.fade.setLayoutParams(fadeParams);
+        ViewGroup.LayoutParams sideParams = layer.scrim.getLayoutParams();
+        sideParams.width = Math.round(width * SIDE_SHARE);
+        layer.scrim.setLayoutParams(sideParams);
+
+        layer.poster = byName(layer.coordinator, "video_info_poster");
+        layer.posterFade = byName(layer.coordinator, "video_info_poster_fade_overlay");
+        layer.appbar = byName(layer.coordinator, "video_info_appbar");
+        layer.scroll = byName(layer.coordinator, "root_scroll_view");
+        try {
+            if (layer.appbar != null) {
+                layer.appbar.setBackgroundColor(Color.TRANSPARENT);
+                layer.appbar.setStateListAnimator(null);
+                layer.appbar.setElevation(0f);
+            }
+        } catch (Throwable t) {
+            DebugLog.log(context, "DetailsBackdrop appbar: " + t);
+        }
+
+        layer.setVisibility(View.VISIBLE);
+        layer.setAlpha(0f);
+        layer.animate().alpha(1f).setDuration(FADE_MS).start();
+        if (layer.poster != null) {
+            final Layer target = layer;
+            layer.poster.animate().alpha(0f).setDuration(FADE_MS).withEndAction(new Runnable() {
+                @Override
+                public void run() {
+                    target.hideOld = true;
+                }
+            }).start();
+        } else {
+            layer.hideOld = true;
+        }
+        if (layer.posterFade != null) layer.posterFade.setAlpha(0f);
+    }
+
+    private static View byName(View root, String name) {
+        Context context = root.getContext();
+        int id = context.getResources().getIdentifier(name, "id", context.getPackageName());
+        return id == 0 ? null : root.findViewById(id);
+    }
+
+    /** The picture with its two soft edges, a child of the page's root, behind the top bar and the content. */
+    private static final class Layer extends FrameLayout {
+        String imdb;
+        ViewGroup coordinator;
+        View appbar;
+        View scroll;
+        View poster;
+        View posterFade;
+        int base;
+        boolean hideOld;
+        final ImageView image;
+        final View fade;
+        final View scrim;
+        private int lastShift = Integer.MIN_VALUE;
+        private ViewTreeObserver observer;
+
+        private final ViewTreeObserver.OnPreDrawListener follower = new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                try {
+                    follow();
+                } catch (Throwable ignored) {
+                }
+                return true;
+            }
+        };
+
+        Layer(Context context) {
+            super(context);
+            setTag(LAYER_TAG);
+            setVisibility(View.GONE);
+            int page = DetailsHero.pageColor(context) & 0x00FFFFFF;
+
+            image = new ImageView(context);
+            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            addView(image, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+            // Dark side on the right (absolute right, the page is right-to-left): strongest at the edge.
+            scrim = new View(context);
+            scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.RIGHT_LEFT,
+                    new int[]{0xD9000000 | page, 0x80000000 | page, page}));
+            addView(scrim, new FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT));
+
+            // Soft ending: the picture melts into the page colour.
+            fade = new View(context);
+            fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{page, 0x66000000 | page, 0xCC000000 | page, 0xFF000000 | page}));
+            addView(fade, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, Gravity.BOTTOM));
+        }
+
+        /** Back to the app's own poster (another title, or a title without a picture). */
+        void release() {
+            hideOld = false;
+            animate().cancel();
+            setVisibility(View.GONE);
+            if (poster != null) {
+                poster.animate().cancel();
+                poster.setAlpha(1f);
+            }
+            if (posterFade != null) posterFade.setAlpha(1f);
+            imdb = null;
+        }
+
+        /** Moves with the content: the top bar's offset while it collapses, then the scroll position. */
+        void follow() {
+            if (hideOld) {
+                if (poster != null && poster.getAlpha() != 0f) poster.setAlpha(0f);
+                if (posterFade != null && posterFade.getAlpha() != 0f) posterFade.setAlpha(0f);
+            }
+            int shift = 0;
+            if (appbar != null) shift += appbar.getTop() - base;
+            if (scroll != null) shift -= scroll.getScrollY();
+            if (shift != lastShift) {
+                lastShift = shift;
+                setTranslationY(shift);
+            }
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            try {
+                observer = getViewTreeObserver();
+                observer.addOnPreDrawListener(follower);
+            } catch (Throwable ignored) {
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            try {
+                if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(follower);
+            } catch (Throwable ignored) {
+            }
+            observer = null;
+            lastShift = Integer.MIN_VALUE;
+        }
+    }
+}

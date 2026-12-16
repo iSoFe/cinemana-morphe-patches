@@ -102,6 +102,8 @@ public final class DetailsHero {
         if (!isTabletLandscape(ctx)) return;
         dbg(ctx, 1, "DetailsHero: tablet landscape, imdb=" + imdb + " kind=" + kind);
         sizeHero(ctx, byName(root, "video_info_appbar"));
+        // Stage 22: the picture lives behind the whole page; false = the older code below runs
+        if (DetailsBackdrop.apply(root, imdb, kind)) return;
         View poster = byName(root, "video_info_poster");
         if (poster == null || !(poster.getParent() instanceof ViewGroup)) {
             dbg(ctx, 2, "DetailsHero: poster view not found");
@@ -159,7 +161,7 @@ public final class DetailsHero {
         }
     }
 
-    private static int pageColor(Context ctx) {
+    static int pageColor(Context ctx) {
         try {
             int id = ctx.getResources().getIdentifier("colorPrimaryDark", "color", ctx.getPackageName());
             if (id != 0) return ctx.getResources().getColor(id);
@@ -359,7 +361,7 @@ public final class DetailsHero {
         t.start();
     }
 
-    private static Bitmap load(Context app, String imdb, String kind) throws Exception {
+    static Bitmap load(Context app, String imdb, String kind) throws Exception {
         SharedPreferences sp = app.getSharedPreferences(PREFS, 0);
         String saved = sp.getString(imdb, null);
         String path = null;
