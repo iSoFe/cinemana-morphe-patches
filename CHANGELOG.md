@@ -1,3 +1,9 @@
+## [1.28.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.28.0...v1.28.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **details:** information-only season selection and touch arbitration ([721023e](https://github.com/iSoFe/cinemana-morphe-patches/commit/721023e77041871a50615addf656906e06fe5dc4))
+
 ## [1.28.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.27.3...v1.28.0) (2026-12-16)
 
 ### ✨ New Features
