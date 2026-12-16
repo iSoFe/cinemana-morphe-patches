@@ -291,3 +291,17 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - To check: tap the picture of an unwatched and of a watched episode (plays); tap "الحلقة N" / the duration (opens the episode's page,
   likes visible); the download button still works; a watched episode: if the picture tap opens the page instead of playing, the second
   overlay (binding_5, id 3 = open page) is covering it: then it has to be made non-clickable.
+
+## Stage 32: selection frame outside the picture, duration next to the title - built, NOT confirmed
+- Stage 31 confirmed by the user: tap on the picture plays, tap on the info below opens the episode's data (what he wanted).
+- The white frame he saw is the app's own "selected episode" view (video_info_episode_poster_selected_border, a white CardView, visible
+  only for the selected episode). In stage 30 it was inside the rounded, clipped picture card, so the corners were cut and square.
+- User wishes: the frame outside the picture, a real rounded frame around it, still white; the duration on the title's line
+  ("الحلقة 3 • س و9 د"), any nicer idea welcome.
+- Now: card = frame box (270x152dp) > [border view with its background replaced by a white rounded shape, radius picture+3dp, elevation 0]
+  + [picture card inset by the ring, 3dp, picture corner radius 10dp]. The border view is still the app's own view, so the app's
+  visibility logic keeps deciding which episode is framed. Row = title (max 150dp) + duration (13sp, grey, with a small dot drawn as its
+  start compound drawable: it vanishes with the text) + spacer + download button; the separate duration line is gone, so the cards are shorter.
+- To check: select an episode (open its data, come back): the white ring surrounds the picture with round corners, other cards show none;
+  the picture is 6dp narrower and 6dp lower than the card; "الحلقة 3 • 1س 9د" on one line; long numbers do not push the download button out;
+  tap on the picture still plays, tap on the line opens the data; episodes without duration show no dot.

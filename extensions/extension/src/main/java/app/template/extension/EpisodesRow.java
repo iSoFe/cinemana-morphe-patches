@@ -203,8 +203,11 @@ public final class EpisodesRow {
         int cardW = dp(ctx, CARD_W_DP);
         int imgH = dp(ctx, CARD_H_DP);
 
+        // Stage 32: an outer box holds the white selection frame (OUTSIDE the picture) and the rounded picture card.
+        final int ring = dp(ctx, 3);
+        FrameLayout frame = new FrameLayout(ctx);
         FrameLayout card = new FrameLayout(ctx);
-        final float radius = dp(ctx, 12);
+        final float radius = dp(ctx, 10);
         card.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
@@ -215,10 +218,16 @@ public final class EpisodesRow {
 
         int inset = 0;
         if (border != null) {
+            // The app shows this view only for the selected episode. Its white card becomes a rounded ring: it sits below
+            // the picture and is bigger than it by the ring width, so the frame surrounds the picture, corners included.
             detach(border);
-            card.addView(border, new FrameLayout.LayoutParams(
+            android.graphics.drawable.GradientDrawable ringShape = new android.graphics.drawable.GradientDrawable();
+            ringShape.setColor(0xFFFFFFFF);
+            ringShape.setCornerRadius(radius + ring);
+            border.setBackground(ringShape);
+            border.setElevation(0f);
+            frame.addView(border, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            inset = dp(ctx, 2);
         }
         detach(poster);
         FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(
@@ -261,7 +270,11 @@ public final class EpisodesRow {
 
         LinearLayout col = new LinearLayout(ctx);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(card, new LinearLayout.LayoutParams(cardW, imgH));
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        clp.setMargins(ring, ring, ring, ring);
+        frame.addView(card, clp);
+        col.addView(frame, new LinearLayout.LayoutParams(cardW, imgH));
 
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -278,9 +291,32 @@ public final class EpisodesRow {
                 main.setTextColor(0xFFFFFFFF);
                 main.setMaxLines(1);
                 main.setEllipsize(TextUtils.TruncateAt.END);
+                main.setMaxWidth(dp(ctx, 150));
             }
-            row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(title, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
+        if (duration != null) {
+            detach(duration);
+            if (duration instanceof TextView) {
+                TextView d = (TextView) duration;
+                d.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
+                d.setTextColor(0xFFB8BECF);
+                d.setMaxLines(1);
+                // a small dot on the side that faces the title; it disappears with the text when there is no duration
+                android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
+                dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                dot.setColor(0xFFB8BECF);
+                dot.setSize(dp(ctx, 4), dp(ctx, 4));
+                d.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null);
+                d.setCompoundDrawablePadding(dp(ctx, 6));
+            }
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dlp.setMarginStart(dp(ctx, 8));
+            row.addView(duration, dlp);
+        }
+        row.addView(new View(ctx), new LinearLayout.LayoutParams(0, 1, 1f)); // pushes the download button to the end
         if (download != null) {
             detach(download);
             row.addView(download, new LinearLayout.LayoutParams(dp(ctx, 26), dp(ctx, 26)));
@@ -288,17 +324,6 @@ public final class EpisodesRow {
         LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
         rowLp.topMargin = dp(ctx, 8);
         col.addView(row, rowLp);
-
-        if (duration != null) {
-            detach(duration);
-            if (duration instanceof TextView) {
-                ((TextView) duration).setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
-                ((TextView) duration).setTextColor(0xFFB8BECF);
-            }
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
-            dlp.topMargin = dp(ctx, 2);
-            col.addView(duration, dlp);
-        }
 
         item.addView(col, new ViewGroup.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT));
 
