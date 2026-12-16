@@ -1,3 +1,9 @@
+## [1.26.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.26.1...v1.26.2) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **details:** rounded white frame outside the selected episode picture, duration next to the title ([aa30819](https://github.com/iSoFe/cinemana-morphe-patches/commit/aa3081904e00ff5b19cffa5169cb69c122891f44))
+
 ## [1.26.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.26.0...v1.26.1) (2026-12-16)
 
 ### 🐛 Bug Fixes
