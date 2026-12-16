@@ -1,3 +1,9 @@
+## [1.25.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.3...v1.25.4) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* hide the floating title and back arrow on the details page, found by their position ([fd63cc9](https://github.com/iSoFe/cinemana-morphe-patches/commit/fd63cc96984b2b5fdbfb810cacddeabb98ea6963))
+
 ## [1.25.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.2...v1.25.3) (2026-12-16)
 
 ### 🐛 Bug Fixes
