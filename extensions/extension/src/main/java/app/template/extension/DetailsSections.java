@@ -292,11 +292,13 @@ public final class DetailsSections {
         row.addView(w, wl);
         LayoutTransition transition = parent.getLayoutTransition();
         try {
-            if (transition != null) transition.cancel();
             parent.setLayoutTransition(null);
             for (View v : original) {
                 v.clearAnimation();
+                v.animate().cancel();
+                parent.endViewTransition(v);
                 parent.removeView(v);
+                parent.endViewTransition(v);
                 if (v.getParent() != null) throw new IllegalStateException("staff view still attached");
             }
             for (int i = 0; i < 4; i++) {

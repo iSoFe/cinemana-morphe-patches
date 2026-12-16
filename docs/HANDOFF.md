@@ -1,4 +1,5 @@
 # UPDATE v7 (16 December 2026) - READ FIRST
+Stage 33 build fix: removed the unsupported LayoutTransition.cancel() call; CI retry needed.
 Stage 33 implements the approved cast and related-title rows (tablet landscape); see the final section of STATUS.md.
 Not built here (Gradle download blocked), NOT confirmed on tablet. New default Details cast and related rows for tablets
 patch, without replacing the app's adapters/listeners. Keep Home, episodes, player and portrait untouched. Test cast photos

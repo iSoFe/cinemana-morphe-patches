@@ -327,3 +327,9 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   one/multiple/missing staff; tap related title and View All, navigate back; film/no cast; portrait unchanged.
   Debug messages start with DetailsSections. Full Gradle build unavailable here (distribution download blocked);
   only local source/script checks. CI + tablet test are required.
+
+## Stage 33 build fix
+- GitHub Actions failed at compileReleaseJavaWithJavac because LayoutTransition.cancel() is unavailable in the Android SDK.
+  Removed that call and used the proven DetailsContent.detach() pattern (disable the layout transition; clear animations;
+  cancel the view property animation; endViewTransition before and after removal). No design changes.
+- CI must build again; tablet test remains unconfirmed.
