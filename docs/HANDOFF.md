@@ -1,3 +1,10 @@
+# UPDATE v11 (16 December 2026) - READ FIRST
+Stage 37: rounded season selector replaces Episodes heading and native visible tabs, opens
+episode information using native history without playback, exact votes through 10,000,
+and fade only for stories beyond three lines. See STATUS.md for same-ID playback guard
+and native fallback for nonstandard seasons. CI and device verification required.
+External cache and automatic entry resume remain deferred.
+
 # UPDATE v10 (16 December 2026) - READ FIRST
 Stage 36 fixes a suspected episode-touch interception conflict and replaces movie season-zero with runtime.
 Stage 35 user-confirmed; Stage 36 hardware verification pending. Season dropdown and external cache remain deferred.

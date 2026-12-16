@@ -13,6 +13,12 @@ private object DetailsHeroBindFingerprint : Fingerprint(
     name = "i",
 )
 
+/** Season binding l15.i() has 22 registers, so p0 requires invoke-static/range. */
+private object SeasonSelectorBindFingerprint : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/l15;",
+    name = "i",
+)
+
 @Suppress("unused")
 val detailsHeroPatch = patch(
     name = "Details page hero image",
@@ -25,6 +31,10 @@ val detailsHeroPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        SeasonSelectorBindFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, Lapp/template/extension/SeasonSelector;->onBind(Ljava/lang/Object;)V"
+        )
         // the method has 72 registers, so p0 is v71: it needs the range form of invoke
         DetailsHeroBindFingerprint.method.addInstruction(
             0,

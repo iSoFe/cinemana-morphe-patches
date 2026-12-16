@@ -10,6 +10,17 @@ final class DetailsMetadata {
         return duration(durationSeconds, arabic);
     }
 
+    /** Keep the exact display count through 10,000; shorten only larger counts. */
+    static String votes(String value) {
+        if (value == null || !value.matches("[0-9]{1,9}")) return value;
+        long number = Long.parseLong(value);
+        if (number <= 10000) return value;
+        long unit = number >= 1000000 ? 1000000 : 1000;
+        long tenths = number * 10 / unit;
+        return (tenths / 10) + (tenths % 10 == 0 ? "" : "." + (tenths % 10))
+                + (unit == 1000 ? "K" : "M");
+    }
+
     static String duration(String raw, boolean arabic) {
         if (raw == null || raw.trim().isEmpty()) return "";
         // The original formatter accepts a decimal number of seconds.

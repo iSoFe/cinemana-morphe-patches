@@ -11,7 +11,7 @@ import android.text.Layout;
 import android.view.View;
 import android.widget.TextView;
 
-/** Two full lines and a fading preview of the third. The mask affects the letters, not the hero underneath. */
+/** Three full lines for short stories; fade the third only when more lines exist. The mask affects the letters, not the hero underneath. */
 final class CollapsibleStory extends TextView {
     private final Paint mask = new Paint();
     private boolean expanded;
@@ -53,11 +53,11 @@ final class CollapsibleStory extends TextView {
     }
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
-        // Measure the COMPLETE text first. Unlike maxLines=2, this tells us whether a third
-        // line exists, including natural wraps, Arabic/BiDi text and explicit newlines.
+        // Measure the COMPLETE text first so exactly three lines remain fully readable,
+        // including natural wraps, Arabic/BiDi text and explicit newlines.
         super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         Layout layout = getLayout();
-        overflow = layout != null && layout.getLineCount() > 2 && !story.isEmpty();
+        overflow = layout != null && layout.getLineCount() > 3 && !story.isEmpty();
         if (!overflow) expanded = false;
         if (isClickable() != overflow) setClickable(overflow);
         if (isFocusable() != overflow) setFocusable(overflow);
@@ -65,7 +65,10 @@ final class CollapsibleStory extends TextView {
             // Always reserve the same collapsed slot, even for blank or one-line descriptions.
             // Changes in text or TMDb artwork must never expand this slot.
             int height = getCompoundPaddingTop() + getCompoundPaddingBottom()
-                    + Math.round(getLineHeight() * 2.65f);
+                    + Math.round(getLineHeight() * 3f);
+            // Use actual line bounds when fallback fonts make the three lines taller.
+            if (layout != null) height = Math.max(height, getCompoundPaddingTop()
+                    + getCompoundPaddingBottom() + layout.getLineTop(Math.min(3, layout.getLineCount())));
             setMeasuredDimension(getMeasuredWidth(), resolveSize(height, heightSpec));
         } else {
             setMeasuredDimension(getMeasuredWidth(), resolveSize(getMeasuredHeight(), heightSpec));

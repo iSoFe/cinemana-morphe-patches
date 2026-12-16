@@ -620,13 +620,8 @@ final class DetailsContent {
     /** 56874 becomes 56.8K. A shortened text is no longer a plain number, so this runs once per value. */
     private static void shorten(TextView view) {
         String value = view.getText().toString().trim();
-        if (!value.matches("[0-9]{4,9}")) return;
-        long number = Long.parseLong(value);
-        long unit = number >= 1000000 ? 1000000 : 1000;
-        long tenths = number * 10 / unit;
-        String shortened = (tenths / 10) + (tenths % 10 == 0 ? "" : "." + (tenths % 10))
-                + (unit == 1000 ? "K" : "M");
-        view.setText(shortened);
+        String shortened = DetailsMetadata.votes(value);
+        if (!value.equals(shortened)) view.setText(shortened);
     }
 
     /** Same style as the home banner: white pill with an outlined play triangle in the accent color. */

@@ -424,3 +424,35 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Deferred: the one-button season dropdown with episode-information selection/resume behavior
   (design discussed, requires native watching-history inspection); external Cloudflare Workers + KV
   cache still deferred. No cache or artwork changes in Stage 36.
+
+## Stage 37: season dropdown, episode-information selection, votes and story
+- Scope stays tablet landscape. Reuse the native episodes heading as a single 42dp rounded
+  season button, 10dp top gap; remove the standalone Episodes label, collapse the native
+  TabLayout to zero height without removing it or its pager mediator. Popup is scrollable,
+  theme-relative, with checked selected season. Native season ViewPager2/card adapters remain.
+- Confirmed on APK: l15.i (22 registers) reads k15.O LiveData -> tj.b (all episode models,
+  distinct season strings) and k15.P -> current VideoModel. sz3.h creates season index+1.
+  Patch the existing hero patch with a range-invoke hook at l15.i entry; refresh after original
+  binding. Also capture jl1.g0 on the parent details binding. Unrepresentable season numbering
+  (e.g. special season 0 or gaps) falls back to original native tabs instead of selecting a wrong page.
+- Native q25.s is watched, q25.x is videoProgress (ms, confirmed VideoModel.p), available on the
+  episode models when the original app has loaded history. Highest numbered reached episode:
+  incomplete -> itself; complete -> next available episode; completed final -> final;
+  no history -> first available episode. No extra requests, local history or playback changes.
+  This is progression order, not watch timestamp order (no timestamp exposed here).
+- On explicit dropdown choice, refresh native data and validate native pager adapter, change
+  ViewPager2 position with c(index,false), then invoke the exact information navigation path:
+  x52.d -> c32.y0 -> d15.l2(VideoModel). CRITICAL: d15.l2 calls o2 (play/quality) if
+  selected nb equals current nb. Read live fragment model via verified d15.j2 and never call
+  l2 for equal/unknown IDs. This prevents autoplay even when the current season is selected again.
+  Never call x52 play overlay, player, or download. Do not auto-open a season when entering from search;
+  automatic entry resume is deferred until the user explicitly approves.
+- Votes <=10,000 stay exact, larger values retain existing K/M formatting. Story reserves a
+  full three-line slot; 1–3 actual wrapped lines are readable without fade/tap. Four or more
+  fade line three and toggle full text on tap. Original cache and artwork requests untouched.
+- Local test fixtures passed (stub-based, NOT Android UI): native-like two-season binding/pager,
+  partial history, finished->next, first episode, current-ID guard never invokes the native
+  play branch, movie restore, story 1/2/3 vs 4 lines and expand/collapse, vote threshold.
+  Check real CI and tablet: single/multi-season, multi-digit season, rapid reselect, same episode
+  must never launch player/quality dialog, status refresh, popup placement, scrolling, movies,
+  short/long plots and exact 10,000. External cache remains deferred.

@@ -61,10 +61,21 @@ final class DetailsLayout {
             // The existing episode card is 152dp + 8dp gap + >=26dp text/actions + 16dp margins.
             // Its season page also contains a native View All button or a header. Keep that room.
             int fontExtra = Math.max(0, Math.round(24f * (root.getResources().getConfiguration().fontScale - 1f)));
-            changed |= heading.reserve(headerHeight);
-            changed |= tabs.reserve(dp(48 + fontExtra));
+            if (SeasonSelector.available(root)) {
+                // The old heading becomes the new single rounded control. Keeping the original
+                // TabLayout as a zero-height hidden anchor preserves its native pager mediator.
+                changed |= heading.reserve(dp(42 + fontExtra));
+                changed |= tabs.hide();
+                changed |= SeasonSelector.show(root);
+            } else {
+                changed |= SeasonSelector.restore(root);
+                changed |= heading.reserve(headerHeight);
+                changed |= tabs.reveal();
+                changed |= tabs.reserve(dp(48 + fontExtra));
+            }
             changed |= pager.reserve(dp(266 + fontExtra * 2));
         } else {
+            changed |= SeasonSelector.restore(root);
             changed |= heading.restore();
             changed |= tabs.restore();
             changed |= pager.restore();
@@ -85,7 +96,7 @@ final class DetailsLayout {
     private static final class Slot {
         final View view;
         int previousHeight;
-        boolean reserved, forcedInvisible;
+        boolean reserved, forcedInvisible, hidden, wasVisible;
         Slot(View view) { this.view = view; }
 
         boolean reserve(int height) {
@@ -114,8 +125,42 @@ final class DetailsLayout {
             return changed;
         }
 
+        boolean hide() {
+            if (view == null) return false;
+            ViewGroup.LayoutParams lp = view.getLayoutParams();
+            if (lp == null) return false;
+            if (!reserved) { previousHeight = lp.height; reserved = true; }
+            if (!hidden) { hidden = true; wasVisible = false; }
+            boolean changed = false;
+            if (view.getVisibility() == View.VISIBLE) wasVisible = true;
+            if (view.getVisibility() != View.GONE) {
+                view.setVisibility(View.GONE);
+                changed = true;
+            }
+            if (lp.height != 0) {
+                lp.height = 0;
+                view.setLayoutParams(lp);
+                changed = true;
+            }
+            return changed;
+        }
+
+        boolean reveal() {
+            if (!hidden || view == null) return false;
+            hidden = false;
+            if (wasVisible && view.getVisibility() == View.GONE) {
+                view.setVisibility(View.VISIBLE);
+                wasVisible = false;
+                return true;
+            }
+            wasVisible = false;
+            return false;
+        }
+
         boolean restore() {
             if (view == null || !reserved) return false;
+            hidden = false;
+            wasVisible = false;
             reserved = false;
             boolean changed = false;
             ViewGroup.LayoutParams lp = view.getLayoutParams();
