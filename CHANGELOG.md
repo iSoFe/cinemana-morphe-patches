@@ -1,3 +1,9 @@
+## [1.24.9](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.8...v1.24.9) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* hide old details views for good (1px, transparent), trailer label ([216df34](https://github.com/iSoFe/cinemana-morphe-patches/commit/216df3476540d1f4ccfa7f856eea48d21fef9ee7))
+
 ## [1.24.8](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.7...v1.24.8) (2026-12-15)
 
 ### 🐛 Bug Fixes
