@@ -1,3 +1,9 @@
+## [1.28.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.27.3...v1.28.0) (2026-12-16)
+
+### ✨ New Features
+
+* **details:** rounded season selector and info-only episode resume ([7a70ae9](https://github.com/iSoFe/cinemana-morphe-patches/commit/7a70ae95c348bcc70567110efeb8715a15feab5a))
+
 ## [1.27.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.27.2...v1.27.3) (2026-12-16)
 
 ### 🐛 Bug Fixes
