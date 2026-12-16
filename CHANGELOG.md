@@ -1,3 +1,9 @@
+## [1.24.10](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.9...v1.24.10) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* keep the subscribe slot so the trailer capsule does not jump ([5e0a18c](https://github.com/iSoFe/cinemana-morphe-patches/commit/5e0a18cb07a3d7bea32c443807902751868a3a90))
+
 ## [1.24.9](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.24.8...v1.24.9) (2026-12-16)
 
 ### 🐛 Bug Fixes
