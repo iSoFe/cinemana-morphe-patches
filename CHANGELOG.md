@@ -1,3 +1,9 @@
+## [1.28.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.28.1...v1.28.2) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **details:** isolate hidden header and vertical overscroll ([c22503f](https://github.com/iSoFe/cinemana-morphe-patches/commit/c22503fa7c930c232c52ed806d2450ff293e4fae))
+
 ## [1.28.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.28.0...v1.28.1) (2026-12-16)
 
 ### 🐛 Bug Fixes
