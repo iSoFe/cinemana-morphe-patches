@@ -238,9 +238,16 @@ public final class EpisodesRow {
         for (int i = 0; i < overlays.size(); i++) {
             View o = overlays.get(i);
             detach(o);
-            // The first overlay is the red play button (binding_4). Tapping the card plays the episode anyway: the card's
-            // own click listener runs the same action, so the button is left out. The second one is the "watched" mark.
-            if (i == 0 && overlays.size() >= 2) continue;
+            // binding_4 is the app's play button: it fills the picture area and its click PLAYS the episode (the binding
+            // gives it the play action). Only its red icon is hidden: alpha 0 keeps the view, and it still takes the tap.
+            // binding_5 is the second overlay (the "watched" mark), unchanged. A tap on the text below is handled by the
+            // item itself (the app opens the episode's page there).
+            boolean isPlay = "binding_4".equals(o.getTag())
+                    || (i == 0 && overlays.size() >= 2 && !"binding_5".equals(o.getTag()));
+            if (isPlay) {
+                o.setAlpha(0f);
+                if (restructured == 0) toast(ctx, "EpisodesRow: play overlay kept, invisible (tap on the picture plays)");
+            }
             card.addView(o, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
@@ -266,7 +273,7 @@ public final class EpisodesRow {
             detach(title);
             if (title instanceof TextView) {
                 TextView main = (TextView) title;
-                main.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f);
+                main.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17f);
                 main.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                 main.setTextColor(0xFFFFFFFF);
                 main.setMaxLines(1);

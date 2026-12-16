@@ -279,3 +279,15 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - To check: cards show big "الحلقة N" + duration + download, no series name, no red button; tap plays the episode; the watched mark still
   shows on watched episodes; swipe on the row scrolls to card 5 and further; no season change by swiping; chips change season; debug
   panel line "EpisodesRow: season swipe off".
+
+## Stage 31: tap on the picture plays again, episode title smaller - built, NOT confirmed
+- User test of stage 30: the "الحلقة N" title is far too big (wanted 10 to 20% smaller); tapping the picture does nothing.
+- Cause of the dead picture (my mistake in stage 30): I left out the app's play overlay (binding_4) believing the card's own click
+  played the episode. Decoded from the item binding x52 (listeners): binding_4 (first unnamed SimpleDraweeView, fills the picture,
+  elevation 12dp) -> lm0 id 2 -> c41.y0(video) = PLAY; the item root and binding_5 (second overlay) -> lm0 id 3 -> pk.a(video, poster)
+  = open the episode's page. So: picture = play, text area below = the episode's page (likes etc.), which is what he wants.
+- Now binding_4 stays in the card with alpha 0 (the red icon is hidden, the view still takes the tap). The text area needs no change:
+  it is not clickable itself, so the tap reaches the item root. Title 20sp -> 17sp (15% smaller).
+- To check: tap the picture of an unwatched and of a watched episode (plays); tap "الحلقة N" / the duration (opens the episode's page,
+  likes visible); the download button still works; a watched episode: if the picture tap opens the page instead of playing, the second
+  overlay (binding_5, id 3 = open page) is covering it: then it has to be made non-clickable.
