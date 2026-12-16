@@ -91,7 +91,7 @@ public final class DetailsHero {
                         sizeHero(page.getContext(), byName(page, "video_info_appbar"));
                         DetailsFrame.apply(page);
                         DetailsBars.apply(page);
-                        DetailsContent.apply(page, media, title, story);
+                        DetailsContent.apply(page, media, title, story, model == null ? null : TmdbImages.field(model, "duration"));
                         DetailsBackdrop.apply(page, media);
                         if (media != null) EpisodeStills.refresh(page);
                     } catch (Throwable error) {

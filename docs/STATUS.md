@@ -396,3 +396,31 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   fade only when collapsed, expansion/collapse, same-text rebind and reset, TV slot
   reservation/native visibility, movie restoration and unknown-title timeout. This is not
   Android rendering verification. Full Gradle build attempt was blocked downloading the distribution.
+
+## Stage 36: native scroll routing and movie duration
+- User confirmed Stage 35 works well on the tablet; artwork/logo fetching remains slow. Reported
+  intermittent vertical scroll interruption, sometimes in one direction, cured by lifting the finger
+  and starting a fresh gesture. Seen on more than one device/context. This is a suspected touch
+  routing issue, not a proven crash; no relevant DebugLog line was reported.
+- APK/source evidence: EpisodesRow installed a custom View.OnTouchListener that called
+  requestDisallowInterceptTouchEvent(true) on DOWN, before knowing the gesture direction, toggled
+  it during MOVE and did not release on UP/CANCEL. RecyclerView's own onInterceptTouchEvent /
+  onTouchEvent already perform native touch arbitration. Remove the custom interception logic,
+  disable nested scrolling on the horizontal episode RecyclerView (cast/related already did so)
+  and on the internal season-pager RecyclerView when ViewPager2 user swipe is disabled. Keep all
+  original episode taps, native horizontal flings and season-chip actions. No global touch hooks.
+- DetailsFrame now remembers flattened scroll views individually via weak keys, so leaving one
+  details page for another and returning does not lose that page's flattened state.
+- Movie information now displays its actual runtime, compact hours/minutes (e.g. 1h 42m or
+  1س 42د), never the native season-zero text. APK n15.i reads VideoModel.duration and delegates
+  to gm4.d, whose duration arithmetic divides by 3600/60; the source value is seconds.
+  Only TV shows show the original season/episode label (including real season-zero specials).
+  Omit missing/invalid/zero movie durations instead of inventing a value. No new API requests.
+- Local Java metadata tests passed: Arabic/English durations, invalid/missing values, movie vs TV,
+  unknown identity. Actual touch performance still needs tablet/phone hardware verification.
+- Test: vertical gestures starting from episode cards, cast, related, description, buttons and
+  background, both directions, rapid alternating/fling gestures, horizontal rows and selection,
+  navigating to another title and back. Film duration vs known runtime, series season/episode text.
+- Deferred: the one-button season dropdown with episode-information selection/resume behavior
+  (design discussed, requires native watching-history inspection); external Cloudflare Workers + KV
+  cache still deferred. No cache or artwork changes in Stage 36.

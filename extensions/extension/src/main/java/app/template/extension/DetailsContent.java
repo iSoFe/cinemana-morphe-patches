@@ -55,7 +55,7 @@ final class DetailsContent {
     private DetailsContent() {
     }
 
-    static void apply(final View root, TmdbImages.Media media, String title, String story) {
+    static void apply(final View root, TmdbImages.Media media, String title, String story, String durationSeconds) {
         try {
             View host = byName(root, "video_info_top_actions");
             if (!(host instanceof ViewGroup)) return;
@@ -65,10 +65,12 @@ final class DetailsContent {
             // Keep the previous story/expansion on same-series episode rebinds, but never on a new title.
             if (media != null && !media.same(column.media)) {
                 column.story = null;
+                column.durationSeconds = null;
                 column.titleText.setText("");
                 column.description.collapse();
             }
             if (media != null) column.media = media;
+            if (durationSeconds != null) column.durationSeconds = durationSeconds;
             if (title != null && !title.isEmpty()) column.titleText.setText(title);
             if (story != null && story.trim().length() > 0) column.story = story.trim();
             column.refresh();
@@ -101,6 +103,7 @@ final class DetailsContent {
         TmdbImages.Media media;
         String imdb;
         String story;
+        String durationSeconds;
         String shownCategories;
         private final View[] hidden = new View[HIDDEN.length];
         private boolean guardOn;
@@ -221,7 +224,12 @@ final class DetailsContent {
             String rating = textOf(root, "video_info_imdb_rating");
             if (rating.length() > 0) line.append("\u2066\u2605 ").append(rating).append("\u2069");
             add(line, textOf(root, "video_info_year"));
-            add(line, textOf(root, "season_and_episode_txt"));
+            // Native season/episode text also returns season zero for films. The kind
+            // is already resolved by the shared media identity; only TV shows use that text.
+            boolean ar = "ar".equals(java.util.Locale.getDefault().getLanguage())
+                    || root.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            add(line, DetailsMetadata.trailing(media == null ? null : media.tv,
+                    textOf(root, "season_and_episode_txt"), durationSeconds, ar));
             info.setText(line);
 
             String categories = textOf(root, "video_info_categories");

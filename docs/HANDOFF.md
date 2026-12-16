@@ -1,3 +1,8 @@
+# UPDATE v10 (16 December 2026) - READ FIRST
+Stage 36 fixes a suspected episode-touch interception conflict and replaces movie season-zero with runtime.
+Stage 35 user-confirmed; Stage 36 hardware verification pending. Season dropdown and external cache remain deferred.
+See STATUS.md for the exact sources and tests.
+
 # UPDATE v9 (16 December 2026) - READ FIRST
 Stage 35 stabilizes the details host and reserves the season area; a two-line expandable story fades the third line.
 External caching is documented as deferred; neither the patch cache nor the native cache changed.

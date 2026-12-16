@@ -5,7 +5,6 @@ import android.content.res.Configuration;
 import android.graphics.Outline;
 import android.text.TextUtils;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -67,7 +66,18 @@ public final class EpisodesRow {
                     while (parent != null) {
                         if (parent.getClass().getName().endsWith("ViewPager2")) {
                             parent.getClass().getMethod("setUserInputEnabled", boolean.class).invoke(parent, Boolean.FALSE);
-                            toast(ctx, "EpisodesRow: season swipe off");
+                            // ViewPager2 has its own RecyclerView. It must not negotiate
+                            // nested scrolling with the outer details page while user swipe is off.
+                            if (parent instanceof ViewGroup) {
+                                ViewGroup pager = (ViewGroup) parent;
+                                for (int i = 0; i < pager.getChildCount(); i++) {
+                                    View child = pager.getChildAt(i);
+                                    if ("androidx.recyclerview.widget.RecyclerView".equals(child.getClass().getName())) {
+                                        child.setNestedScrollingEnabled(false);
+                                    }
+                                }
+                            }
+                            toast(ctx, "EpisodesRow: season swipe off; native touch routing");
                             return;
                         }
                         parent = parent.getParent();
@@ -101,35 +111,11 @@ public final class EpisodesRow {
             return;
         }
         toast(ctx, "EpisodesRow: horizontal OK");
-        final float slop = dp(ctx, 8);
-        rv.setOnTouchListener(new View.OnTouchListener() {
-            private float startX;
-            private float startY;
-
-            @Override
-            public boolean onTouch(View v, MotionEvent e) {
-                try {
-                    ViewGroup p = (ViewGroup) v.getParent();
-                    if (p == null) return false;
-                    int a = e.getActionMasked();
-                    if (a == MotionEvent.ACTION_DOWN) {
-                        startX = e.getX();
-                        startY = e.getY();
-                        p.requestDisallowInterceptTouchEvent(true);
-                    } else if (a == MotionEvent.ACTION_MOVE) {
-                        float dx = Math.abs(e.getX() - startX);
-                        float dy = Math.abs(e.getY() - startY);
-                        if (dy > slop && dy > dx) {
-                            p.requestDisallowInterceptTouchEvent(false);
-                        } else if (dx > slop) {
-                            p.requestDisallowInterceptTouchEvent(true);
-                        }
-                    }
-                } catch (Throwable ignored) {
-                }
-                return false;
-            }
-        });
+        // RecyclerView already arbitrates horizontal dragging using its native touch slop.
+        // Never lock all of its ancestors on ACTION_DOWN: that prevents the outer vertical
+        // NestedScrollView from taking a vertical gesture that starts on an episode card.
+        // Do not install another touch listener; keep taps and native gesture cancellation.
+        rv.setNestedScrollingEnabled(false);
         for (int i = 0; i < rv.getChildCount(); i++) {
             try {
                 restructure(ctx, rv.getChildAt(i));

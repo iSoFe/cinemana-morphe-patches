@@ -5,7 +5,7 @@ import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.ViewGroup;
 
-import java.lang.ref.WeakReference;
+import java.util.WeakHashMap;
 import java.lang.reflect.Field;
 
 /**
@@ -21,7 +21,7 @@ final class DetailsFrame {
     /** The content used to overlap the bottom of the top area by this much (behavior_overlapTop in the app's layout). */
     private static final float OVERLAP_DP = 140f;
 
-    private static WeakReference<View> flat;
+    private static final WeakHashMap<View, Boolean> FLAT = new WeakHashMap<>();
     private static boolean logged;
 
     private DetailsFrame() {
@@ -29,8 +29,7 @@ final class DetailsFrame {
 
     /** True when this scroll view has been made to fill the page (see apply). */
     static boolean isFlat(View scroll) {
-        WeakReference<View> ref = flat;
-        return scroll != null && ref != null && ref.get() == scroll;
+        return scroll != null && Boolean.TRUE.equals(FLAT.get(scroll));
     }
 
     /** Safe to call on every bind. Returns true when the content scrolls over the whole page. */
@@ -61,7 +60,7 @@ final class DetailsFrame {
             if (scroll instanceof ViewGroup) ((ViewGroup) scroll).setClipToPadding(false);
             area.setVisibility(View.GONE);
             scroll.requestLayout();
-            flat = new WeakReference<View>(scroll);
+            FLAT.put(scroll, Boolean.TRUE);
             once(context, "DetailsFrame: the top area is out of the way, the content scrolls over the whole page");
             return true;
         } catch (Throwable t) {
