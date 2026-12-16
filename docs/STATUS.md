@@ -144,3 +144,13 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Trailer capsule: the word "مشاهدة" is cut, only "الإعلان" stays (TextWatcher, because the app sets the text again).
 - To check: no flash after like, dislike, +, heart, download; nothing below moved; trailer label.
 - If it still flashes: ask for a screen recording and log "DetailsContent ghost <name>" lines on the debug panel.
+
+## Stage 21: subscribe slot - built, NOT confirmed
+- User report: on tapping subscribe the button vanishes, the trailer capsule grows into its place, and a moment later
+  subscribe comes back red (subscribed). Cause (from the code, not proven on the tablet): the row shares its width by
+  weight, so when the app hides the view during the request the others take the space.
+- DetailsContent.addSubscribe: the subscribe view sits in a FrameLayout slot (weight 1). The slot opens when the view is
+  first VISIBLE and then stays, so nothing jumps. A movie (subscribe never shown) keeps the slot closed and the other
+  capsules share the width. Column.keepSubscribeSlot runs in the pre-draw guard and in refresh().
+- To check: tap subscribe and unsubscribe, the trailer capsule must not move; the subscribe slot may be empty for a moment
+  while the app waits for the server; a movie page has no empty slot.

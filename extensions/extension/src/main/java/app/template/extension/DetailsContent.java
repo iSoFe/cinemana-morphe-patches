@@ -42,6 +42,7 @@ final class DetailsContent {
     private static final String TMDB_KEY = "ca5b3d61e09a8f6ce14e5d1c10bffc83";
     private static final String PREFS = "cinemana_tmdb_logo";
     private static final String COLUMN_TAG = "details-column";
+    private static final String SLOT_TAG = "subscribe-slot";
     /** Both button rows share this width (dp), so their edges line up. */
     private static final int BLOCK_WIDTH = 440;
     private static final int CAPSULE_HEIGHT = 44;
@@ -91,13 +92,17 @@ final class DetailsContent {
         private final View[] hidden = new View[HIDDEN.length];
         private boolean guardOn;
         private ViewTreeObserver guardObserver;
+        View subscribe;
+        View subscribeSlot;
 
         /** The app shows some old views again after a like, a dislike or a rebind: hide them before the frame is drawn. */
         private final ViewTreeObserver.OnPreDrawListener guard = new ViewTreeObserver.OnPreDrawListener() {
             @Override
             public boolean onPreDraw() {
                 try {
-                    return !hideOldViews();
+                    boolean hid = hideOldViews();
+                    boolean kept = keepSubscribeSlot();
+                    return !(hid || kept);
                 } catch (Throwable t) {
                     return true;
                 }
@@ -136,6 +141,20 @@ final class DetailsContent {
             return changed;
         }
 
+        /**
+         * The app hides the subscribe view while it sends the request and shows it again after. Its slot in the
+         * second row stays reserved once the view has been shown, so the trailer capsule does not jump into it.
+         * A page where the app never shows it (a movie) keeps the slot closed.
+         */
+        boolean keepSubscribeSlot() {
+            if (subscribe == null || subscribeSlot == null) return false;
+            if (subscribe.getVisibility() == View.VISIBLE && subscribeSlot.getVisibility() != View.VISIBLE) {
+                subscribeSlot.setVisibility(View.VISIBLE);
+                return true;
+            }
+            return false;
+        }
+
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
@@ -164,6 +183,7 @@ final class DetailsContent {
 
         void refresh() {
             hideOldViews();
+            keepSubscribeSlot();
             StringBuilder line = new StringBuilder();
             String rating = textOf(root, "video_info_imdb_rating");
             if (rating.length() > 0) line.append("\u2066\u2605 ").append(rating).append("\u2069");
@@ -301,6 +321,12 @@ final class DetailsContent {
         } catch (Throwable t) {
             problem(context, "likes row", t);
         }
+        try {
+            column.subscribe = byName(root, "video_info_subscribe");
+            column.subscribeSlot = column.findViewWithTag(SLOT_TAG);
+        } catch (Throwable t) {
+            problem(context, "subscribe slot", t);
+        }
 
         TextWatcher watcher = new TextWatcher() {
             @Override
@@ -389,7 +415,7 @@ final class DetailsContent {
         }
         fixTrailerLabel(context, trailer);
         addCapsule(context, row, trailer, "trailer", 1.2f);
-        addCapsule(context, row, byName(root, "video_info_subscribe"), "subscribe", 1f);
+        addSubscribe(context, row, byName(root, "video_info_subscribe"));
         return row;
     }
 
@@ -417,6 +443,39 @@ final class DetailsContent {
             row.addView(view, lp);
         } catch (Throwable error) {
             problem(context, name, error);
+        }
+    }
+
+    /** The subscribe view in a slot of its own: same capsule as the others, but its width stays when the app hides it. */
+    private static void addSubscribe(Context context, LinearLayout row, View view) {
+        if (view == null) return;
+        try {
+            if (view instanceof TextView) {
+                TextView t = (TextView) view;
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                t.setGravity(Gravity.CENTER);
+                t.setMaxLines(1);
+                t.setEllipsize(TextUtils.TruncateAt.END);
+                t.setPadding(dp(context, 10), 0, dp(context, 10), 0);
+                t.setCompoundDrawablePadding(dp(context, 6));
+            }
+            view.setBackground(capsuleShape(context));
+        } catch (Throwable error) {
+            problem(context, "subscribe style", error);
+        }
+        try {
+            boolean shown = view.getVisibility() == View.VISIBLE;
+            detach(view);
+            FrameLayout slot = new FrameLayout(context);
+            slot.setTag(SLOT_TAG);
+            slot.setVisibility(shown ? View.VISIBLE : View.GONE);
+            slot.addView(view, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            LinearLayout.LayoutParams lp = weighted(0, dp(context, CAPSULE_HEIGHT), 1f);
+            lp.setMarginStart(dp(context, 8));
+            row.addView(slot, lp);
+        } catch (Throwable error) {
+            problem(context, "subscribe", error);
         }
     }
 
