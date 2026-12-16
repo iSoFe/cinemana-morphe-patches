@@ -242,18 +242,13 @@ final class DetailsBackdrop {
             if (scroll != null && content != null && scroll.getHeight() > 0) {
                 // New rule: follow the real position of the content (where the title column sits).
                 int y = scroll.getTop() + content.getTop() - scroll.getScrollY();
-                if (!restSet && scroll.getScrollY() == 0 && (appbar == null || appbar.getTop() == base)) {
+                // At rest (not scrolled, top area open) the baseline follows the content, so layout changes after the
+                // page opened (the top area is resized) never move the picture; once scrolling starts it stays frozen.
+                if (scroll.getScrollY() == 0 && (appbar == null || appbar.getTop() == base)) {
                     rest = y;
                     restSet = true;
                 }
-                if (restSet) {
-                    shift = y - rest;
-                    if (!diffLogged && Math.abs(shift - barShift) > 30) {
-                        diffLogged = true;
-                        DebugLog.log(getContext(), "DetailsBackdrop follow: content moved " + shift
-                                + " px, the old bar rule gave " + barShift + " px");
-                    }
-                }
+                if (restSet) shift = y - rest;
             }
             if (shift != lastShift) {
                 lastShift = shift;

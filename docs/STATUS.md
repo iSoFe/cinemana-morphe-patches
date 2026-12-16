@@ -187,3 +187,19 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - To check: scroll up slowly and fast, scroll down again, the picture and the title column move together from the first touch,
   no cut, release and fling, another title, rotating to portrait (unchanged).
 - If it still lags: the content itself is what waits, and then the top bar's collapse (scroll flags) is the thing to change.
+
+## Stage 24: no top bars on the details page, one-to-one collapse, rest baseline - built, NOT confirmed
+- Stage 23 result (user): the debug line said "content moved 207 px, old bar rule 0 px". That was measured at page open: the rest
+  position had been captured BEFORE the top area was resized to 60%, so the picture was pushed 207 px down (black strip on top) and
+  came back later. Now the baseline follows the content while the page is at rest (scrollY 0, top area open) and freezes when scrolling starts.
+- The cut/stop when scrolling up a little: the collapsing top area has layout_scrollInterpolator = pathInterpolator(1,1,0.7,1)
+  (res/anim video_info_poster_interpolator): it jumps almost to the end and then stalls while the finger keeps consuming scroll.
+  With the area enlarged to 60% the stall is long. DetailsBars removes the interpolator (type search: a field of type Interpolator in the
+  collapsing toolbar's layout params), so the area collapses one to one.
+- Bars (user asked): two different bars exist. (1) The page's own video_info_toolbar (colorPrimary, alpha 0 -> solid while collapsing):
+  hidden (GONE), held by a pre-draw guard. (2) The section bar main_app_bar (title and back arrow) belongs to the section root layouts
+  (Home, Search, Categories, Profile: layout main_toolbar included in fragment_*_root), NOT to the details page. It is hidden only while
+  a details page shows and restored when the page is left; if it was already hidden (Home patch) it is left alone.
+  Tablet landscape only. Back arrow is gone with it: the system back gesture still works.
+- To check: open a title from Home, from Search and from Categories (bars, then back: the section bar must return), no black strip at the top
+  when the page opens, scroll up a little and down again (no stall), the picture moves with the title column.

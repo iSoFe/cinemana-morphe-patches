@@ -102,6 +102,7 @@ public final class DetailsHero {
         if (!isTabletLandscape(ctx)) return;
         dbg(ctx, 1, "DetailsHero: tablet landscape, imdb=" + imdb + " kind=" + kind);
         sizeHero(ctx, byName(root, "video_info_appbar"));
+        DetailsBars.apply(root);
         // Stage 22: the picture lives behind the whole page; false = the older code below runs
         if (DetailsBackdrop.apply(root, imdb, kind)) return;
         View poster = byName(root, "video_info_poster");
