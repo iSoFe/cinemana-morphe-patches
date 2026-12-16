@@ -2,6 +2,7 @@ package app.template.patches.cinemana
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.COMPATIBILITY_CINEMANA
 
@@ -19,6 +20,19 @@ private object SeasonSelectorBindFingerprint : Fingerprint(
     name = "i",
 )
 
+private object DetailsScrollInterceptFingerprint : Fingerprint(
+    definingClass = "Landroidx/core/widget/NestedScrollView;",
+    name = "onInterceptTouchEvent",
+)
+private object DetailsScrollTouchFingerprint : Fingerprint(
+    definingClass = "Landroidx/core/widget/NestedScrollView;",
+    name = "onTouchEvent",
+)
+private object DetailsScrollDisallowFingerprint : Fingerprint(
+    definingClass = "Landroidx/core/widget/NestedScrollView;",
+    name = "requestDisallowInterceptTouchEvent",
+)
+
 @Suppress("unused")
 val detailsHeroPatch = patch(
     name = "Details page hero image",
@@ -31,6 +45,17 @@ val detailsHeroPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        // Original APK methods have 13/24 registers. Use range for both, including p0/p1 > 15.
+        val observe = "invoke-static/range { p0 .. p1 }, Lapp/template/extension/DetailsTouch;->observe(Landroid/view/View;Landroid/view/MotionEvent;)V"
+        DetailsScrollInterceptFingerprint.method.addInstruction(0, observe)
+        DetailsScrollTouchFingerprint.method.addInstruction(0, observe)
+        // Replace only the boolean argument, leaving the original implementation and its
+        // velocity tracker untouched for allowed requests and every unrelated screen.
+        DetailsScrollDisallowFingerprint.method.addInstructions(0, """
+            invoke-static { p0, p1 }, Lapp/template/extension/DetailsTouch;->allowDisallow(Landroid/view/View;Z)Z
+            move-result p1
+        """.trimIndent())
+
         SeasonSelectorBindFingerprint.method.addInstruction(
             0,
             "invoke-static/range { p0 .. p0 }, Lapp/template/extension/SeasonSelector;->onBind(Ljava/lang/Object;)V"

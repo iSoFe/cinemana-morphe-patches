@@ -98,6 +98,7 @@ public final class SeasonSelector {
         CharSequence originalText;
         Typeface originalTypeface;
         PopupWindow popup;
+        int selectionSerial;
         final View.OnClickListener click = new View.OnClickListener() {
             @Override public void onClick(View v) {
                 try { open(); } catch (Throwable e) { log(v, "menu", e); }
@@ -193,6 +194,7 @@ public final class SeasonSelector {
         boolean restore() {
             if (!styled) return false;
             styled = false;
+            selectionSerial++;
             if (popup != null) popup.dismiss();
             anchor.setOnClickListener(null);
             anchor.setClickable(false);
@@ -272,24 +274,66 @@ public final class SeasonSelector {
                 find.setAccessible(true);
                 Object fragment = find.invoke(null, pager);
                 if (fragment == null || !Class.forName(PREFIX + "d15", false, loader).isInstance(fragment)) return;
-                Class<?> modelType = Class.forName(MODEL, false, loader);
-                Method openInfo = fragment.getClass().getMethod("l2", modelType);
-                openInfo.setAccessible(true);
-                // Important: d15.l2 opens the player/quality flow via o2 if the target
-                // is ALREADY the current nb. Read the live fragment model, and fail closed
-                // on an unknown ID. Never call l2 for the current episode.
-                Object current = call(fragment, "j2");
-                String currentId = TmdbImages.field(current, "nb");
+                String currentId = TmdbImages.field(call(fragment, "j2"), "nb");
                 String targetId = TmdbImages.field(choice.model, "nb");
                 if (currentId.isEmpty() || targetId.isEmpty()) return;
+                int token = ++selectionSerial;
+                // The native name/duration click is c32.a(VideoModel, View).
+                // d15.l2 is a PLAY request even when the episode is different.
+                // Dispatch from the currently attached season before changing pages, if possible.
+                boolean done = targetId.equals(currentId) ||
+                        dispatchInfo(pager, fragment, find, choice);
                 Method changePage = pager.getClass().getMethod("c", int.class, boolean.class);
                 changePage.setAccessible(true);
                 changePage.invoke(pager, n - 1, false);
                 selected = n;
                 anchor.setText(label(n));
-                if (!targetId.equals(currentId)) openInfo.invoke(fragment, choice.model);
-                DebugLog.log(ctx, "Season37: season " + n + ", information episode " + choice.number);
+                if (!done) retryInfo(token, fragment, find, choice, currentId, 6);
             } catch (Throwable e) { log(anchor, "select", e); }
+        }
+
+        boolean dispatchInfo(View source, Object parent, Method find, SeasonChoice.Episode choice)
+                throws Exception {
+            if (source == null || !source.isAttachedToWindow()) return false;
+            int id = ctx.getResources().getIdentifier("video_info_episodes_recycler", "id", ctx.getPackageName());
+            if (id != 0 && source.getId() == id) {
+                Object season = find.invoke(null, source);
+                ClassLoader loader = root.getClass().getClassLoader();
+                if (season != null && Class.forName(PREFIX + "c32", false, loader).isInstance(season)
+                        && call(season, "i2") == parent) {
+                    Method info = season.getClass().getMethod("a", Class.forName(MODEL, false, loader), View.class);
+                    info.setAccessible(true);
+                    info.invoke(season, choice.model, source);
+                    DebugLog.log(ctx, "Season38: information episode " + choice.number);
+                    return true;
+                }
+            }
+            if (source instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) source;
+                for (int i = 0; i < group.getChildCount(); i++)
+                    if (dispatchInfo(group.getChildAt(i), parent, find, choice)) return true;
+            }
+            return false;
+        }
+
+        void retryInfo(final int token, final Object parent, final Method find,
+                       final SeasonChoice.Episode choice, final String previous, final int remaining) {
+            if (remaining <= 0) {
+                DebugLog.log(ctx, "Season38: information fragment unavailable; no playback attempted");
+                return;
+            }
+            pager.postDelayed(new Runnable() {
+                @Override public void run() {
+                    try {
+                        if (token != selectionSerial || !styled || !root.isAttachedToWindow()
+                                || !pager.isAttachedToWindow() || find.invoke(null, pager) != parent) return;
+                        String live = TmdbImages.field(call(parent, "j2"), "nb");
+                        if (!previous.equals(live)) return; // another selection won
+                        if (!dispatchInfo(pager, parent, find, choice))
+                            retryInfo(token, parent, find, choice, previous, remaining - 1);
+                    } catch (Throwable e) { log(anchor, "information", e); }
+                }
+            }, 75);
         }
 
         String seasonWord() {
@@ -369,7 +413,7 @@ public final class SeasonSelector {
         return null;
     }
     private static void log(View v, String what, Throwable error) {
-        try { DebugLog.log(v.getContext(), "Season37 " + what + ": " + error.getClass().getSimpleName()); }
+        try { DebugLog.log(v.getContext(), "Season38 " + what + ": " + error.getClass().getSimpleName()); }
         catch (Throwable ignored) {}
     }
 }

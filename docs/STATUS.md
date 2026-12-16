@@ -440,19 +440,44 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   incomplete -> itself; complete -> next available episode; completed final -> final;
   no history -> first available episode. No extra requests, local history or playback changes.
   This is progression order, not watch timestamp order (no timestamp exposed here).
-- On explicit dropdown choice, refresh native data and validate native pager adapter, change
-  ViewPager2 position with c(index,false), then invoke the exact information navigation path:
-  x52.d -> c32.y0 -> d15.l2(VideoModel). CRITICAL: d15.l2 calls o2 (play/quality) if
-  selected nb equals current nb. Read live fragment model via verified d15.j2 and never call
-  l2 for equal/unknown IDs. This prevents autoplay even when the current season is selected again.
-  Never call x52 play overlay, player, or download. Do not auto-open a season when entering from search;
-  automatic entry resume is deferred until the user explicitly approves.
+- Stage 37 attempted to use d15.l2(VideoModel) for episode information. This was incorrect:
+  both the same-episode branch and the different-episode observer invoke o2 (play).
+  See Stage 38 below for the corrected native name/duration information route.
+  Automatic entry resume remains deferred.
 - Votes <=10,000 stay exact, larger values retain existing K/M formatting. Story reserves a
   full three-line slot; 1–3 actual wrapped lines are readable without fade/tap. Four or more
   fade line three and toggle full text on tap. Original cache and artwork requests untouched.
 - Local test fixtures passed (stub-based, NOT Android UI): native-like two-season binding/pager,
-  partial history, finished->next, first episode, current-ID guard never invokes the native
-  play branch, movie restore, story 1/2/3 vs 4 lines and expand/collapse, vote threshold.
+  partial history, finished->next, first episode, current-ID guard only (the different-ID fixture was incorrect; see Stage 38), movie restore, story 1/2/3 vs 4 lines and expand/collapse, vote threshold.
   Check real CI and tablet: single/multi-season, multi-digit season, rapid reselect, same episode
   must never launch player/quality dialog, status refresh, popup placement, scrolling, movies,
   short/long plots and exact 10,000. External cache remains deferred.
+
+
+## Stage 38: season information only and scroll gesture arbitration
+- User reported Stage 37 selected seasons launched the player, and the earlier intermittent
+  vertical touch interruption returned. Confirmed in APK: x52 play route -> c32.y0 -> d15.l2
+  calls o2 immediately for the same ID, or via d15$c.onChanged for a different ID.
+  The native card text/root uses x52.d branch 3 -> pk.a -> c32.a(VideoModel,View).
+  This sets the selected model, calls u15.q(false) to refresh information and notifies
+  the adapter. Its z05 observer dismisses the native progress dialog, never invokes o2.
+- Find the attached native season fragment through its episodes recycler and jl3.b, verify
+  its parent is the current d15, then invoke c32.a; retain pager and resume policy.
+  If no attached fragment is ready, switch the pager and retry up to six times (75 ms),
+  cancelling on a new selection, navigation away, or changed live episode ID. No play fallback.
+- Touch: verified that native RecyclerView intercepts DOWN while settling and can lock
+  all ancestors prior to gesture direction being known. Add scoped NestedScrollView hooks
+  only for flattened details views: observe direction, release/deny premature or vertical
+  lock requests, keep true horizontal locks, stop a touched details row's settling fling
+  on DOWN using verified package-private setScrollState(0). No global behavior change,
+  no new child touch listener, no design/cache changes. The observed APK mechanism is
+  plausible, but the user's intermittent touch issue is not proven resolved on hardware.
+- Tests: Java fixture now accurately treats *both* d15.l2 branches as playback; verifies
+  native info dispatch, consecutive selection, same ID, first, resume, completed->next,
+  delayed attached fragment, and zero play calls. Touch fixtures cover settling,
+  undecided/vertical/horizontal direction, next gesture and unrelated root. Stage 37
+  vote/story regression fixtures retained. Gradle distribution unavailable in this environment;
+  CI and actual tablet must verify app build and touch. Test vertical swipes in both directions,
+  particularly directly after a horizontal fling in episodes/cast/related, and compare
+  title/time vs poster clicks and switching seasons. Debug traces start Details38 / Season38.
+- External cache and automatic entry resume still deferred.

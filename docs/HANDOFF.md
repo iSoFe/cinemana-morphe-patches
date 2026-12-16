@@ -1,3 +1,10 @@
+# UPDATE v12 (16 December 2026) - READ FIRST
+Stage 38 corrects Stage 37's mistaken play callback: native c32.a(VideoModel,View)
+is the card text/info route, d15.l2 is never used by the selector. Scoped gesture
+arbitration addresses premature ancestor locks and a horizontal row still settling.
+Java fixtures and isolated script test; CI and actual tablet verification required.
+No cache, visual layout, or automatic entry resume changes. See STATUS.md.
+
 # UPDATE v11 (16 December 2026) - READ FIRST
 Stage 37: rounded season selector replaces Episodes heading and native visible tabs, opens
 episode information using native history without playback, exact votes through 10,000,
