@@ -1,3 +1,13 @@
+## [1.27.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.26.2...v1.27.0) (2026-12-16)
+
+### ✨ New Features
+
+* **details:** horizontal cast and related rows for tablets ([ca5c401](https://github.com/iSoFe/cinemana-morphe-patches/commit/ca5c40161d4f41efc38a87bdfc59ca6f98136782))
+
+### 🐛 Bug Fixes
+
+* **details:** use supported APIs to detach crew views ([9e0f796](https://github.com/iSoFe/cinemana-morphe-patches/commit/9e0f796f6687638a85d3e16ceb665180f7b8901e))
+
 ## [1.26.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.26.1...v1.26.2) (2026-12-16)
 
 ### 🐛 Bug Fixes

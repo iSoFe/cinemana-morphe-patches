@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.26.2** (`main`) · **10 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.27.0** (`main`) · **11 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -10,6 +10,7 @@
 
 | Patch | Details |
 |---|---|
+| **Details cast and related rows for tablets** | In tablet landscape, shows the cast and related titles as scrollable rows, with improved actor pictures and compact credits. |
 | **Details page hero image** | On tablets in landscape, makes the top of the video details page taller and shows a cinematic TMDb image there (falls back to the normal poster). |
 | **Episodes row for tablets** | On tablets in landscape, shows the episodes of a season as a horizontal row of cards on the video details page. |
 | **GmsCore support** | Allows signing in with Google by using MicroG-RE instead of Google Play services. Use only for a normal install, not with root mount. |
