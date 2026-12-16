@@ -1,3 +1,10 @@
+# UPDATE v14 (16 December 2026) - READ FIRST
+Stage 40: transparent status bar across app activities, fixed native Watch Now banner
+navigation, and circular tablet-banner watch-later +/check button using the real native
+account/list service. Stage 39 touch issue not reproduced by user so far.
+See STATUS.md for exact APK callbacks, tests and pending real-device verification.
+No external cache or season changes.
+
 # UPDATE v13 (16 December 2026) - READ FIRST
 Stage 38 season selection is user-confirmed fixed. Stage 39 targets the remaining
 direction-specific touch interruption near the bottom of the details page:

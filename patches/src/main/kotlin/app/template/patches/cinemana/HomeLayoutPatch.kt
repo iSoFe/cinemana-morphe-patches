@@ -32,6 +32,11 @@ private object HomeSliderFingerprint : Fingerprint(
 )
 
 /** The home list calls this method of a row every time it fills the row, so this is where the row is resized. */
+private object HomeBannerBindFingerprint : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/m52;",
+    name = "i",
+)
+
 private object HomeRowFingerprint : Fingerprint(
     definingClass = "Lcom/shabakaty/cinemana/ui/home_fragment/HorizontalScrollVideosView;",
     name = "u",
@@ -64,6 +69,10 @@ val homeLayoutPatch = patch(
         constructor.replaceInstruction(createIndex, "new-instance v$register, $PAGER_SNAP_CLASS")
         constructor.replaceInstruction(initIndex, "invoke-direct { v$register }, $PAGER_SNAP_CLASS-><init>()V")
 
+        HomeBannerBindFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, Lapp/template/extension/BannerActions;->onBind(Ljava/lang/Object;)V"
+        )
         HomeSliderFingerprint.method.addInstruction(
             0,
             "invoke-static {p0}, $EXTENSION_CLASS->onSlider(Landroid/view/View;)V"

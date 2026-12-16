@@ -190,8 +190,8 @@ public final class HomeLayout {
 
     /**
      * Banner design: an edge to edge image fading into the page, a shade in the bottom start corner, then title, one line of
-     * details, description, a white watch button. The app's title, description and button are reused,
-     * so its data binding and click handling keep working.
+     * details, description, white watch pill and round watch-later action. The native
+     * title and description remain bound; BannerActions calls the verified native callbacks.
      */
     private static void styleBanner(final View root) {
         try {
@@ -209,6 +209,15 @@ public final class HomeLayout {
             final TextView title = (TextView) titleView;
             final TextView description = (TextView) descView;
             View watch = buildWatchButton(context, original);
+            final TextView later = buildLaterButton(context);
+            later.setTag(BannerActions.LATER_TAG);
+            final LinearLayout actions = new LinearLayout(context);
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            actions.setGravity(Gravity.CENTER_VERTICAL);
+            actions.addView(watch, new LinearLayout.LayoutParams(-2, dp(context, 48f)));
+            LinearLayout.LayoutParams laterParams = new LinearLayout.LayoutParams(dp(context, 48f), dp(context, 48f));
+            laterParams.setMarginStart(dp(context, 10f));
+            actions.addView(later, laterParams);
             detach(title);
             detach(description);
             detach(original);
@@ -234,9 +243,9 @@ public final class HomeLayout {
                     ViewGroup.LayoutParams.WRAP_CONTENT, 8f));
             box.addView(description, rowParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 10f));
-            box.addView(watch, rowParams(context, ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 48f), 18f));
+            box.addView(actions, rowParams(context, ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 48f), 18f));
 
-            FrameLayout overlay = new FrameLayout(context);
+            final FrameLayout overlay = new FrameLayout(context);
             overlay.setTag(BANNER_TAG);
             overlay.addView(new BannerShade(context), new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -251,11 +260,21 @@ public final class HomeLayout {
             group.addView(overlay, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+            // Native banner launch receives the clicked view's *parent* to locate VideoThumb.
+            // The overlay is a direct child of the card, unlike the new action buttons.
+            watch.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { BannerActions.watch(root, overlay); }
+            });
+            later.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { BannerActions.toggleLater(root, later); }
+            });
+
             // The banner views are reused for other videos: refresh the details when the title changes.
             final Runnable refresh = new Runnable() {
                 @Override
                 public void run() {
                     try {
+                        BannerActions.refresh(root, later);
                         fillMeta(root, meta);
                     } catch (Throwable ignored) {
                     }
@@ -342,7 +361,7 @@ public final class HomeLayout {
     }
 
     /** The app keeps the data binding of a page in a tag; the binding holds the video. */
-    private static Object boundVideo(View root) throws Exception {
+    static Object boundVideo(View root) throws Exception {
         Context context = root.getContext();
         int id = context.getResources().getIdentifier("dataBinding", "id", context.getPackageName());
         Object binding = id == 0 ? null : root.getTag(id);
@@ -369,7 +388,7 @@ public final class HomeLayout {
         return result == null ? "" : result.toString().trim();
     }
 
-    /** White pill with an outlined play triangle in the accent color. Pressing it presses the app's button. */
+    /** White pill with an outlined play triangle in the accent color. Its action is bound after creating the overlay. */
     private static View buildWatchButton(Context context, final View original) {
         CharSequence label = original instanceof TextView ? ((TextView) original).getText() : null;
         if (label == null || label.length() == 0) {
@@ -410,12 +429,22 @@ public final class HomeLayout {
         button.setCompoundDrawablesRelative(icon, null, null, null);
         button.setCompoundDrawablePadding(dp(context, 8f));
 
-        button.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                original.performClick();
-            }
-        });
+        return button;
+    }
+
+    private static TextView buildLaterButton(Context context) {
+        TextView button = new TextView(context);
+        button.setText("+");
+        button.setTextColor(0xFFFFFFFF);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 27f);
+        button.setGravity(Gravity.CENTER);
+        button.setIncludeFontPadding(false);
+        GradientDrawable circle = new GradientDrawable();
+        circle.setColor(0x38FFFFFF);
+        circle.setCornerRadius(dp(context, 24f));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x35FFFFFF), circle, null));
+        button.setClickable(true);
+        button.setFocusable(true);
         return button;
     }
 

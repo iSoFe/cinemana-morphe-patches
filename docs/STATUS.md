@@ -505,3 +505,39 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   related section, stop, then try to scroll back up without first pushing further down;
   repeat on blank space and on poster cards. If it still fails, capture whether it
   occurs only over a row or also over non-row space. No artwork, cache or design edits.
+
+
+## Stage 40: transparent status bar and banner actions
+- Stage 39 user reports no touch interruption so far; no additional details-scroll or
+  season changes. User requested status bar transparency across the entire app, a fix
+  for the home banner Watch Now, and a rounded + button for the same watch-later list
+  already available on the details page.
+- Default Transparent status bar patch hooks CinemanaApplication.onCreate (24 registers;
+  range invoke), registering activity lifecycle callbacks. Status color is transparent,
+  no status contrast scrim on API 29+, and status/nav visibility and icon appearance
+  are retained. Regular Cinemana windows extend layout behind the status bar while
+  reserving a safe top content inset; the redesigned tablet home and landscape details
+  display their artwork behind it instead. Native player/splash immersive modes and
+  external SDK activity layout flags stay unchanged; their status color is transparent
+  when the system bar is shown. Check settings/login/search/category screens and both
+  orientations for top overlap, and player for unchanged fullscreen behavior.
+- APK-confirmed watch route: m52.d(2,View) -> SliderView.g -> fu1$d.g -> vt1.P; fu1$d
+  passes the supplied view's parent and vt1.P looks up VideoThumb there, then navigates
+  with LAUNCH_PLAYER_ARG=true. The old redesign forwarded a detached button, whose
+  parent was null. Use the attached overlay directly under the item root (not the new
+  action-row button) and the current native binding/model. No custom player launch.
+- Rounded translucent 48dp watch-later button next to Watch Now (tablet redesigned
+  banner, portrait and landscape). Uses native vt1.c2 -> tu1.i (ox4 use cases) and native
+  UserManagement login check; if logged out, use vt1.q(login_message), no request.
+  For a logged-in user, construct a short-lived native mj(current VideoModel) and lx4$c,
+  set the desired status then use its b() request, exactly like n15.d, and the native
+  xk.b subscription. Native status q25.w == "1" means added. Confirm state on native
+  success, roll back on error; guard duplicate clicks using stable nb; clear pending if
+  a lifecycle-disposed request never calls back. A new m52.i post-binding hook updates
+  the current item's button even when a recycled banner has the same title. No new
+  list, API, persistent cache, account changes, or login bypass.
+- Stub Java tests: attached watch source, detached rejection, logged-out flow, add/remove,
+  failure rollback, recycled model and callback; status transparency/flag preservation,
+  immersive preservation, normal inset -> artwork -> normal; Stage 38/39 regression
+  fixtures. Script tested against isolated Stage 39 clone. Full Android/Gradle build and
+  device sign-in/list confirmation still needed. External cache remains deferred.
