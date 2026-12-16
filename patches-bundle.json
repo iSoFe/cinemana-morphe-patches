@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T16:30:14",
-  "description": "## [1.28.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.27.3...v1.28.0) (2026-12-16)\n\n### ✨ New Features\n\n* **details:** rounded season selector and info-only episode resume ([7a70ae9](https://github.com/iSoFe/cinemana-morphe-patches/commit/7a70ae95c348bcc70567110efeb8715a15feab5a))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.28.0/patches-1.28.0.mpp",
+  "created_at": "2026-12-16T16:45:43",
+  "description": "## [1.28.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.28.0...v1.28.1) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **details:** information-only season selection and touch arbitration ([721023e](https://github.com/iSoFe/cinemana-morphe-patches/commit/721023e77041871a50615addf656906e06fe5dc4))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.28.1/patches-1.28.1.mpp",
   "signature_download_url": "",
-  "version": "1.28.0"
+  "version": "1.28.1"
 }
