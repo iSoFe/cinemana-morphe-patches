@@ -36,7 +36,7 @@ public final class DetailsHero {
     private static final String PREFS = "cinemana_tmdb_hero";
     private static final String TAG_PREFIX = "tmdbhero:";
     private static final long RETRY_MISS_MS = 7L * 24L * 60L * 60L * 1000L;
-    private static final double HERO_FRACTION = 0.60;
+    static final double HERO_FRACTION = 0.60;
     private static final String FADE_TAG = "tmdbhero-fade";
     private static final Pattern IMDB_ID = Pattern.compile("tt\\d+");
 
@@ -102,6 +102,7 @@ public final class DetailsHero {
         if (!isTabletLandscape(ctx)) return;
         dbg(ctx, 1, "DetailsHero: tablet landscape, imdb=" + imdb + " kind=" + kind);
         sizeHero(ctx, byName(root, "video_info_appbar"));
+        DetailsFrame.apply(root);
         DetailsBars.apply(root);
         // Stage 22: the picture lives behind the whole page; false = the older code below runs
         if (DetailsBackdrop.apply(root, imdb, kind)) return;

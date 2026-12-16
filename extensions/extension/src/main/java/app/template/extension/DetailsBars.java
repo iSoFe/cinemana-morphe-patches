@@ -9,20 +9,22 @@ import android.view.animation.Interpolator;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 
 /**
  * Details page, tablet landscape only:
  * - the page's own top bar (the toolbar that turns into a solid rectangle while scrolling) is hidden;
- * - the bar of the section the page was opened from (title and back arrow of Search, Categories, Profile) is hidden
- *   while the page is showing and comes back when the page is left (the Home bar is hidden by the home patch already);
- * - the top area collapses one to one with the finger (the app's own scroll curve made it jump ahead and then stall).
+ * - every other bar of the window (Toolbar or AppBarLayout: title and back arrow of the section the page was opened from)
+ *   is made invisible while the page shows and comes back when the last details page is left. Invisible, not gone, so the
+ *   layout stays exactly as it is;
+ * - the old top area is held out of the way (see DetailsFrame), and its scroll curve is removed in case it is still used.
  */
 final class DetailsBars {
 
     private static int pages;
-    private static WeakReference<View> hostBar;
-    private static boolean weHidHostBar;
-    private static boolean logged;
+    private static final ArrayList<WeakReference<View>> HIDDEN = new ArrayList<WeakReference<View>>();
+    private static boolean loggedLinear;
+    private static boolean loggedBars;
 
     private DetailsBars() {
     }
@@ -37,8 +39,15 @@ final class DetailsBars {
             if (collapsing != null) makeLinear(context, collapsing);
 
             int key = idOf(context, "video_info_appbar");
-            if (key == 0 || root.getTag(key) != null) return;
-            Watcher watcher = new Watcher(root, own);
+            if (key == 0) return;
+            Object known = root.getTag(key);
+            if (known instanceof Watcher) {
+                ((Watcher) known).sweep();
+                return;
+            }
+            if (known != null) return;
+            Watcher watcher = new Watcher(root, own, byName(root, "video_info_appbar"),
+                    byName(root, "root_scroll_view"));
             root.setTag(key, watcher);
             watcher.start();
         } catch (Throwable t) {
@@ -66,20 +75,27 @@ final class DetailsBars {
         }
         if (changed) {
             collapsing.requestLayout();
-            once(context, "DetailsBars: the top area now collapses one to one with the finger");
+            if (!loggedLinear) {
+                loggedLinear = true;
+                DebugLog.log(context, "DetailsBars: the top area now collapses one to one with the finger");
+            }
         }
     }
 
     private static final class Watcher implements View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
         private final View root;
         private final View own;
-        private View bar;
+        private final View area;
+        private final View scroll;
         private boolean active;
+        private int frames;
         private ViewTreeObserver observer;
 
-        Watcher(View root, View own) {
+        Watcher(View root, View own, View area, View scroll) {
             this.root = root;
             this.own = own;
+            this.area = area;
+            this.scroll = scroll;
         }
 
         void start() {
@@ -92,16 +108,8 @@ final class DetailsBars {
             if (active) return;
             active = true;
             try {
-                bar = findHostBar(root);
-                if (pages == 0) {
-                    weHidHostBar = bar != null && bar.getVisibility() == View.VISIBLE;
-                    hostBar = bar == null ? null : new WeakReference<View>(bar);
-                }
                 pages++;
-                if (weHidHostBar && bar != null) {
-                    bar.setVisibility(View.GONE);
-                    once(root.getContext(), "DetailsBars: the section's top bar is hidden while this page shows");
-                }
+                sweep();
                 observer = root.getViewTreeObserver();
                 observer.addOnPreDrawListener(this);
             } catch (Throwable t) {
@@ -119,39 +127,99 @@ final class DetailsBars {
                 pages--;
                 if (pages <= 0) {
                     pages = 0;
-                    View saved = hostBar == null ? null : hostBar.get();
-                    if (saved != null && weHidHostBar) saved.setVisibility(View.VISIBLE);
-                    weHidHostBar = false;
-                    hostBar = null;
+                    restoreAll();
                 }
             } catch (Throwable t) {
                 DebugLog.log(root.getContext(), "DetailsBars detach: " + t);
             }
         }
 
-        /** The app may show a bar again (animations, destination changes): keep it hidden while the page shows. */
+        /** Looks for bars outside this page that are showing and makes them invisible. */
+        void sweep() {
+            try {
+                ArrayList<View> found = new ArrayList<View>();
+                collect(root.getRootView(), root, found);
+                StringBuilder names = new StringBuilder();
+                for (View bar : found) {
+                    if (bar.getVisibility() != View.VISIBLE) continue;
+                    bar.setVisibility(View.INVISIBLE);
+                    HIDDEN.add(new WeakReference<View>(bar));
+                    if (names.length() > 0) names.append(", ");
+                    names.append(nameOf(bar));
+                }
+                if (names.length() > 0 && !loggedBars) {
+                    loggedBars = true;
+                    DebugLog.log(root.getContext(), "DetailsBars: bars hidden while this page shows: " + names);
+                }
+            } catch (Throwable t) {
+                DebugLog.log(root.getContext(), "DetailsBars sweep: " + t);
+            }
+        }
+
+        /** The app may show a bar again (animations, destination changes): keep them hidden while the page shows. */
         @Override
         public boolean onPreDraw() {
             try {
                 if (own != null && own.getVisibility() != View.GONE) own.setVisibility(View.GONE);
-                if (weHidHostBar && bar != null && bar.getVisibility() != View.GONE) bar.setVisibility(View.GONE);
+                if (area != null && DetailsFrame.isFlat(scroll) && area.getVisibility() != View.GONE) {
+                    area.setVisibility(View.GONE);
+                }
+                for (int i = 0; i < HIDDEN.size(); i++) {
+                    View bar = HIDDEN.get(i).get();
+                    if (bar != null && bar.getVisibility() == View.VISIBLE) bar.setVisibility(View.INVISIBLE);
+                }
+                if (++frames % 15 == 0) sweep();
             } catch (Throwable ignored) {
             }
             return true;
         }
     }
 
-    /** The bar that belongs to the section around this page: the nearest parent that contains one. */
-    private static View findHostBar(View root) {
-        int id = idOf(root.getContext(), "main_app_bar");
-        if (id == 0) return null;
-        ViewParent parent = root.getParent();
+    private static void restoreAll() {
+        for (int i = 0; i < HIDDEN.size(); i++) {
+            View bar = HIDDEN.get(i).get();
+            if (bar != null && bar.getVisibility() == View.INVISIBLE) bar.setVisibility(View.VISIBLE);
+        }
+        HIDDEN.clear();
+    }
+
+    /** Outermost bars of the window that are not this page and do not contain it. */
+    private static void collect(View view, View page, ArrayList<View> out) {
+        if (view == null || view == page) return;
+        if (isBar(view)) {
+            if (!contains(view, page)) out.add(view);
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) collect(group.getChildAt(i), page, out);
+        }
+    }
+
+    private static boolean isBar(View view) {
+        for (Class<?> c = view.getClass(); c != null && c != View.class && c != Object.class; c = c.getSuperclass()) {
+            String name = c.getName();
+            if (name.endsWith("Toolbar") || name.endsWith("AppBarLayout")) return true;
+        }
+        return false;
+    }
+
+    private static boolean contains(View outer, View inner) {
+        ViewParent parent = inner.getParent();
         while (parent instanceof View) {
-            View found = ((View) parent).findViewById(id);
-            if (found != null) return found;
+            if (parent == outer) return true;
             parent = parent.getParent();
         }
-        return null;
+        return false;
+    }
+
+    private static String nameOf(View view) {
+        String name = view.getClass().getSimpleName();
+        try {
+            if (view.getId() != View.NO_ID) name += "#" + view.getResources().getResourceEntryName(view.getId());
+        } catch (Throwable ignored) {
+        }
+        return name;
     }
 
     private static View byName(View root, String name) {
@@ -161,11 +229,5 @@ final class DetailsBars {
 
     private static int idOf(Context context, String name) {
         return context.getResources().getIdentifier(name, "id", context.getPackageName());
-    }
-
-    private static void once(Context context, String message) {
-        if (logged) return;
-        logged = true;
-        DebugLog.log(context, message);
     }
 }

@@ -203,3 +203,25 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   Tablet landscape only. Back arrow is gone with it: the system back gesture still works.
 - To check: open a title from Home, from Search and from Categories (bars, then back: the section bar must return), no black strip at the top
   when the page opens, scroll up a little and down again (no stall), the picture moves with the title column.
+
+## Stage 25: no top area on the details page, outside bars hidden - built, NOT confirmed
+- User test of 1.25.2 (4 screenshots, opened from Search): scrolling up, a dark colour band grows from the middle of the page
+  (its lower edge was at y=418, then y=270 in the screenshots), at the end the colour goes away but a strip stays at the top and
+  everything that scrolls under it is cut at its lower edge (the logo was cut). The title + back arrow bar is still showing, so the
+  bar that stage 24 tried to hide is not the one he sees. The user is fine with removing that bar completely.
+- Cause (from the code and the screenshots, not seen on the tablet): the collapsing top area (video_info_appbar, 60% high) paints its
+  content scrim while it shrinks, then stays pinned as a strip; the scroll view (ScrollingViewBehavior) is laid out BELOW it, so it cuts the content.
+- DetailsFrame.apply (new): the scroll view's behaviour is set to null (found by what the field holds: a value whose class name ends with
+  ScrollingViewBehavior), nested scrolling is off (the top area can no longer eat scroll distance), the scroll view gets a top padding
+  = 60% of the screen height - 140dp (exactly where its top used to be) with clipToPadding=false, the top area is GONE (held by the pre-draw
+  guard). If the behaviour field is not found nothing is changed and the old code path stays. Debug panel: "DetailsFrame: ...".
+- DetailsBars rewritten: besides the page's own toolbar, every Toolbar / AppBarLayout of the window that is not the page (matched by class name
+  ending in Toolbar or AppBarLayout, outermost one) is made INVISIBLE (not GONE, so the layout does not move) while a details page shows,
+  re-checked every 15 frames, restored when the last details page is left. A shared counter handles page A -> page B. Debug panel line:
+  "DetailsBars: bars hidden while this page shows: <class#id>" (shows which bar it was).
+- DetailsBackdrop.follow(): when the page is flat the picture moves by -scrollY only (one to one). The older rules stay as the fallback.
+- Compiled only against small stubs here (no Android SDK).
+- To check: scroll up slowly: no dark band, nothing cut, picture and text rise together; the title/back arrow bar is gone (system back works);
+  scroll to the end (episodes, cast), back to the top; leave the page: the section bar must come back; open another title from a
+  similar-titles row; Home, Search, Categories, Profile as the starting point.
+- If the bar is still showing: the panel line tells which bars were found; if there is no such line, the bar is not a Toolbar/AppBarLayout.

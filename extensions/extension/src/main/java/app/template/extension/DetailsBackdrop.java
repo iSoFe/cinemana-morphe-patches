@@ -231,6 +231,15 @@ final class DetailsBackdrop {
                 if (poster != null && poster.getAlpha() != 0f) poster.setAlpha(0f);
                 if (posterFade != null && posterFade.getAlpha() != 0f) posterFade.setAlpha(0f);
             }
+            if (scroll != null && DetailsFrame.isFlat(scroll)) {
+                // Stage 25: the page has no top area any more, the picture moves exactly with the scrolling.
+                int flatShift = -scroll.getScrollY();
+                if (flatShift != lastShift) {
+                    lastShift = flatShift;
+                    setTranslationY(flatShift);
+                }
+                return;
+            }
             // Old rule: top bar offset and scroll position. The content does not follow it one to one
             // (overlap of 140dp that shrinks while the bar collapses, the app's own scroll interpolator).
             int barShift = 0;
