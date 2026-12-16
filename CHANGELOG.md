@@ -1,3 +1,9 @@
+## [1.26.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.26.0...v1.26.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **details:** tapping an episode picture plays it again, smaller episode title ([eb9c00e](https://github.com/iSoFe/cinemana-morphe-patches/commit/eb9c00efe6f69d191585c5d8336bc50eb94889cd))
+
 ## [1.26.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.6...v1.26.0) (2026-12-16)
 
 ### ✨ New Features
