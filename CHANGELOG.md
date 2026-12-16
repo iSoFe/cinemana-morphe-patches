@@ -1,3 +1,9 @@
+## [1.27.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.27.1...v1.27.2) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **details:** stabilize initial layout and collapse story ([a3c32c9](https://github.com/iSoFe/cinemana-morphe-patches/commit/a3c32c901169513eb3b1a86b871b4e927cc90bf5))
+
 ## [1.27.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.27.0...v1.27.1) (2026-12-16)
 
 ### 🐛 Bug Fixes
