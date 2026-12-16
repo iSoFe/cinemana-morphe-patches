@@ -90,6 +90,7 @@ final class DetailsContent {
         String shownCategories;
         private final View[] hidden = new View[HIDDEN.length];
         private boolean guardOn;
+        private ViewTreeObserver guardObserver;
 
         /** The app shows some old views again after a like, a dislike or a rebind: hide them before the frame is drawn. */
         private final ViewTreeObserver.OnPreDrawListener guard = new ViewTreeObserver.OnPreDrawListener() {
@@ -111,9 +112,23 @@ final class DetailsContent {
         boolean hideOldViews() {
             boolean changed = false;
             for (int i = 0; i < HIDDEN.length; i++) {
-                if (hidden[i] == null) hidden[i] = byName(root, HIDDEN[i]);
+                if (hidden[i] == null || !hidden[i].isAttachedToWindow()) hidden[i] = byName(root, HIDDEN[i]);
                 View v = hidden[i];
-                if (v != null && v.getVisibility() != View.GONE) {
+                if (v == null) continue;
+                // Stage 20: GONE alone was not enough (old views flashed after a like). Each old view is also
+                // 1 px, without margins and fully transparent, so even if the app shows it, nothing can be seen.
+                ViewGroup.LayoutParams lp = v.getLayoutParams();
+                if (lp != null && (lp.width != 1 || lp.height != 1)) {
+                    lp.width = 1;
+                    lp.height = 1;
+                    if (lp instanceof ViewGroup.MarginLayoutParams) {
+                        ((ViewGroup.MarginLayoutParams) lp).setMargins(0, 0, 0, 0);
+                    }
+                    v.setLayoutParams(lp);
+                    changed = true;
+                }
+                if (v.getAlpha() != 0f) v.setAlpha(0f);
+                if (v.getVisibility() != View.GONE) {
                     v.setVisibility(View.GONE);
                     changed = true;
                 }
@@ -126,7 +141,8 @@ final class DetailsContent {
             super.onAttachedToWindow();
             try {
                 if (!guardOn && root != null) {
-                    root.getViewTreeObserver().addOnPreDrawListener(guard);
+                    guardObserver = getViewTreeObserver();
+                    guardObserver.addOnPreDrawListener(guard);
                     guardOn = true;
                 }
             } catch (Throwable ignored) {
@@ -137,9 +153,10 @@ final class DetailsContent {
         protected void onDetachedFromWindow() {
             super.onDetachedFromWindow();
             try {
-                if (guardOn && root != null) {
-                    root.getViewTreeObserver().removeOnPreDrawListener(guard);
+                if (guardOn && guardObserver != null && guardObserver.isAlive()) {
+                    guardObserver.removeOnPreDrawListener(guard);
                 }
+                guardObserver = null;
             } catch (Throwable ignored) {
             }
             guardOn = false;
@@ -370,6 +387,7 @@ final class DetailsContent {
         } catch (Throwable error) {
             problem(context, "trailer colour", error);
         }
+        fixTrailerLabel(context, trailer);
         addCapsule(context, row, trailer, "trailer", 1.2f);
         addCapsule(context, row, byName(root, "video_info_subscribe"), "subscribe", 1f);
         return row;
@@ -399,6 +417,44 @@ final class DetailsContent {
             row.addView(view, lp);
         } catch (Throwable error) {
             problem(context, name, error);
+        }
+    }
+
+    /** The trailer label loses the word "مشاهدة" and keeps only "الإعلان"; the app's own text stays the source. */
+    private static void fixTrailerLabel(Context context, View trailer) {
+        if (!(trailer instanceof TextView)) return;
+        try {
+            final TextView t = (TextView) trailer;
+            cutTrailerPrefix(t);
+            t.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    t.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            cutTrailerPrefix(t);
+                        }
+                    });
+                }
+            });
+        } catch (Throwable e) {
+            problem(context, "trailer label", e);
+        }
+    }
+
+    private static void cutTrailerPrefix(TextView t) {
+        String prefix = "\u0645\u0634\u0627\u0647\u062F\u0629";
+        String value = t.getText().toString().trim();
+        if (value.startsWith(prefix) && value.length() > prefix.length()) {
+            t.setText(value.substring(prefix.length()).trim());
         }
     }
 

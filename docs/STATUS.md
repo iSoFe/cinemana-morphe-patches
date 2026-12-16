@@ -133,3 +133,14 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - To check: old views flash after like/dislike, the plus (and the tick) centred, the three capsules fit and line up with row 1,
   subscribe text and colour for subscribed/not subscribed, a movie page (no subscribe), debug panel lines "DetailsContent ...".
 - The "rx error NoSuchElementException r15.accept" lines come from the app's own details view model; LoginDebug only showed them.
+
+## Stage 20: flash of old views, trailer label - built, NOT confirmed
+- Stage 19 result (user screenshot): the old views still flash after like, dislike, watch later and download.
+  The screenshot shows the app's ORIGINAL views: season/episode text in the middle of the screen, the old short story
+  and the age-rating border over the episodes heading. So hiding them with GONE (the stage 19 guard) is not enough.
+- DetailsContent.hideOldViews: each old view is now also 1x1 px, margins 0, alpha 0 (besides GONE). The constraints stay,
+  so the views below do not move. The pre-draw guard is registered on the window observer taken when the column
+  attaches (before: root.getViewTreeObserver(), which can be another observer after a re-attach).
+- Trailer capsule: the word "مشاهدة" is cut, only "الإعلان" stays (TextWatcher, because the app sets the text again).
+- To check: no flash after like, dislike, +, heart, download; nothing below moved; trailer label.
+- If it still flashes: ask for a screen recording and log "DetailsContent ghost <name>" lines on the debug panel.
