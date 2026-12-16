@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T07:57:53",
-  "description": "## [1.25.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.4...v1.25.5) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **debug:** report what draws at the top of the details page, copyable debug panel ([39da78f](https://github.com/iSoFe/cinemana-morphe-patches/commit/39da78fb73c83e2cdfa3c65d14d85218f2a58d97))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.25.5/patches-1.25.5.mpp",
+  "created_at": "2026-12-16T08:05:01",
+  "description": "## [1.25.6](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.5...v1.25.6) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **details:** hide the section bar (title and back arrow) by its id on the details page ([658b15d](https://github.com/iSoFe/cinemana-morphe-patches/commit/658b15dfb60631581e4885f659f693d857b1ffd1))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.25.6/patches-1.25.6.mpp",
   "signature_download_url": "",
-  "version": "1.25.5"
+  "version": "1.25.6"
 }
