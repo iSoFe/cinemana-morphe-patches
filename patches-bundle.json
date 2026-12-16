@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T15:38:10",
-  "description": "## [1.27.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.27.1...v1.27.2) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **details:** stabilize initial layout and collapse story ([a3c32c9](https://github.com/iSoFe/cinemana-morphe-patches/commit/a3c32c901169513eb3b1a86b871b4e927cc90bf5))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.27.2/patches-1.27.2.mpp",
+  "created_at": "2026-12-16T16:03:32",
+  "description": "## [1.27.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.27.2...v1.27.3) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **details:** restore native touch routing and film duration ([d539df7](https://github.com/iSoFe/cinemana-morphe-patches/commit/d539df773fb9b51cd55b36d506eb3f6eac617be8))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.27.3/patches-1.27.3.mpp",
   "signature_download_url": "",
-  "version": "1.27.2"
+  "version": "1.27.3"
 }
