@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T03:46:19",
-  "description": "## [1.25.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.0...v1.25.1) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **details:** the backdrop follows the real position of the page content ([2bed279](https://github.com/iSoFe/cinemana-morphe-patches/commit/2bed2797dd334e2cf4647742d50f44f3bfed2f54))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.25.1/patches-1.25.1.mpp",
+  "created_at": "2026-12-16T04:23:31",
+  "description": "## [1.25.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.25.1...v1.25.2) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **details:** hide the top bars on the details page, collapse one to one, stable picture baseline ([0d759d9](https://github.com/iSoFe/cinemana-morphe-patches/commit/0d759d9b4c3a3aeb6fc587324a5d67e0586b23b1))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.25.2/patches-1.25.2.mpp",
   "signature_download_url": "",
-  "version": "1.25.1"
+  "version": "1.25.2"
 }
