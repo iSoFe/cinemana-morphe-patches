@@ -1,3 +1,9 @@
+## [1.35.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.34.0...v1.35.0) (2026-12-17)
+
+### ✨ New Features
+
+* **categories:** four columns and two rows on landscape tablets ([9b3afb8](https://github.com/iSoFe/cinemana-morphe-patches/commit/9b3afb85bd81eb871be4c971e6aab60442a82bc5))
+
 ## [1.34.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.33.0...v1.34.0) (2026-12-17)
 
 ### ✨ New Features
