@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T12:55:38",
-  "description": "## [1.38.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.37.2...v1.38.0) (2026-12-17)\n\n### ✨ New Features\n\n* **categories:** five native work columns on landscape tablets ([756cbe4](https://github.com/iSoFe/cinemana-morphe-patches/commit/756cbe424527b7f5fc83da4f922ca88dcd932e63))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.38.0/patches-1.38.0.mpp",
+  "created_at": "2026-12-17T13:09:07",
+  "description": "## [1.39.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.38.0...v1.39.0) (2026-12-17)\n\n### ✨ New Features\n\n* **ui:** transparent Android navigation bar ([8e23b89](https://github.com/iSoFe/cinemana-morphe-patches/commit/8e23b899d2ce3238af2238a2a81c2c7d813df855))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.39.0/patches-1.39.0.mpp",
   "signature_download_url": "",
-  "version": "1.38.0"
+  "version": "1.39.0"
 }
