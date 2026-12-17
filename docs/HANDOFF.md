@@ -1,3 +1,9 @@
+# UPDATE v21 (17 December 2026) - READ FIRST
+Stage 47 moves season metadata and native Rx subscription to a cancellable
+background worker after the Stage 46 device NetworkOnMainThreadException.
+The Stage 46 layout and per-episode quality redesign deferral remain unchanged.
+
+
 # UPDATE v20 (17 December 2026) - READ FIRST
 Stage 46 addresses the Stage 45 first-download null status reflection bug,
 restores the original hero circle, and moves quality into the dialog footer.

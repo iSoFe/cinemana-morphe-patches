@@ -19,6 +19,7 @@ import java.lang.reflect.*;
 import java.util.*;
 import java.lang.ref.WeakReference;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Tablet TV-only season dialog. All actual transfers go through the original app's downloader. */
 public final class SeasonDownload {
@@ -244,10 +245,35 @@ public final class SeasonDownload {
         } catch(Throwable e){ l.batch.fail("تعذر تجهيز التنزيل",e);return true; }
     }
 
+    /** Owns one native metadata subscription, even if it returns after cancellation.
+     * Callbacks may be synchronous, on the worker, or on a native Rx scheduler.
+     * Only the main handler may change the batch state or touch Android views.
+     */
+    private static final class Hydration {
+        final AtomicBoolean cancelled=new AtomicBoolean();
+        final AtomicBoolean done=new AtomicBoolean();
+        final AtomicReference<Object> disposable=new AtomicReference<>();
+        Thread worker;
+        boolean claim(){return !cancelled.get() && done.compareAndSet(false,true);}
+        void attach(Object d){
+            if(d==null)return;
+            disposable.set(d);
+            if(cancelled.get())dispose(disposable.getAndSet(null));
+        }
+        void cancel(){
+            if(!cancelled.compareAndSet(false,true))return;
+            if(worker!=null && !done.get())worker.interrupt();
+            dispose(disposable.getAndSet(null));
+        }
+        private static void dispose(Object d){
+            if(d!=null)try{invoke(d,"h");}catch(Throwable ignored){}
+        }
+    }
+
     private static final class Batch {
         final View root; final Context ctx; final Object fragment,vm; final List<Object> selected; final int wanted;
         int index, skipped, serial; boolean launched; long missingSince;
-        Object subscription,scope,preparedModel,preparedQuality; int preparedHeight; Dialog dialog; TextView status;
+        Hydration hydration; Object scope,preparedModel,preparedQuality; int preparedHeight; Dialog dialog; TextView status;
         String message="جارٍ التجهيز…";
         Batch(View r,Object f,Object v,List<Object> s,int q){root=r;ctx=r.getContext();fragment=f;vm=v;selected=s;wanted=q;}
         boolean live(int token){return active==this && serial==token;}
@@ -303,10 +329,10 @@ public final class SeasonDownload {
             Object state=field(record,"z");
             String nativeState=record==null?null:state instanceof Enum?((Enum<?>)state).name():"UNKNOWN";
             switch(SeasonDownloadPolicy.status(nativeState,launched)){
-                case NEXT: DebugLog.log(ctx,"Season46: episode completed"); index++;next();return;
+                case NEXT: DebugLog.log(ctx,"Season47: episode completed"); index++;next();return;
                 case STOP: fail("توقف تنزيل الحلقة "+str(selected.get(index),"episodeNummer")+" ("+nativeState+")",null);return;
                 case START:
-                    if(preparedModel==null){DebugLog.log(ctx,"Season46: no download record; preparing episode");hydrate(token);}
+                    if(preparedModel==null){DebugLog.log(ctx,"Season47: no download record; preparing episode");hydrate(token);}
                     else launchPrepared(token);
                     return;
                 case WAIT:
@@ -319,18 +345,66 @@ public final class SeasonDownload {
             }
         }
         void hydrate(int token){
+            if(!live(token) || hydration!=null)return;
+            // Capture native references on the main thread. Repository construction and
+            // subscription may perform synchronous authenticated I/O despite returning Rx types.
+            final String id=str(selected.get(index),"nb");
+            final Object repo=field(vm,"h"), user=field(vm,"j"), jw=field(vm,"k"), ox=field(vm,"i");
+            final Hydration request=new Hydration();
+            hydration=request;
+            say("الحلقة "+str(selected.get(index),"episodeNummer")+"  •  "+(index+1)+" / "+selected.size()+"\nجارٍ جلب بيانات الحلقة…");
+            DebugLog.log(ctx,"Season47: metadata worker started");
             try{
-                String id=str(selected.get(index),"nb");
-                Object repo=field(vm,"h");
-                Object isolated=construct(P+"m91",field(vm,"j"),field(vm,"k"),field(vm,"i"),repo);
-                Object source=invoke(repo,"b",id), quality=invoke(repo,"a",id);
-                Object combined=invoke(source,"p",quality,field(isolated,"l"));
-                AtomicBoolean done=new AtomicBoolean();
-                Object success=consumer(o->{if(done.compareAndSet(false,true))MAIN.post(()->{if(live(token))ready(token,field(o,"b"));});});
-                Object error=consumer(o->{if(done.compareAndSet(false,true))MAIN.post(()->{if(live(token))fail("تعذر جلب بيانات الحلقة",o instanceof Throwable?(Throwable)o:null);});});
-                subscription=invoke(combined,"k",success,error);
-                MAIN.postDelayed(()->{if(live(token)&&done.compareAndSet(false,true))fail("انتهت مهلة جلب الجودة",null);},45000);
-            }catch(Throwable e){fail("تعذر جلب بيانات الحلقة",e);}
+                request.worker=new Thread(()->{
+                    String phase="view model";
+                    try{
+                        if(request.cancelled.get())return;
+                        Object isolated=construct(P+"m91",user,jw,ox,repo);
+                        phase="metadata source";
+                        Object source=invoke(repo,"b",id);
+                        if(request.cancelled.get())return;
+                        phase="quality source";
+                        Object quality=invoke(repo,"a",id);
+                        if(request.cancelled.get())return;
+                        phase="combine";
+                        Object combined=invoke(source,"p",quality,field(isolated,"l"));
+                        Object success=consumer(o->{
+                            if(request.claim())MAIN.post(()->{
+                                if(live(token)&&hydration==request&&!request.cancelled.get()){
+                                    DebugLog.log(ctx,"Season47: metadata received");
+                                    ready(token,field(o,"b"));
+                                }
+                            });
+                        });
+                        Object error=consumer(o->{
+                            if(request.claim())MAIN.post(()->{
+                                if(live(token)&&hydration==request&&!request.cancelled.get())
+                                    hydrationFailed("native subscription",o instanceof Throwable?(Throwable)o:null);
+                            });
+                        });
+                        if(request.cancelled.get())return;
+                        phase="subscribe";
+                        request.attach(invoke(combined,"k",success,error));
+                    }catch(Throwable e){
+                        final String failedPhase=phase;
+                        if(request.claim())MAIN.post(()->{
+                            if(live(token)&&hydration==request&&!request.cancelled.get())
+                                hydrationFailed(failedPhase,e);
+                        });
+                    }
+                },"Cinemana-season-metadata");
+                request.worker.setDaemon(true);
+                request.worker.start();
+                MAIN.postDelayed(()->{
+                    if(live(token)&&hydration==request&&!request.cancelled.get()&&!request.done.get())
+                        fail("انتهت مهلة جلب الجودة",null);
+                },45000);
+            }catch(Throwable e){hydrationFailed("worker",e);}
+        }
+        void hydrationFailed(String phase,Throwable error){
+            if(error!=null)log(ctx,"metadata "+phase,error);
+            else DebugLog.log(ctx,"Season47: metadata "+phase+" failed");
+            finish("تعذر جلب بيانات الحلقة");
         }
         void ready(int token,Object model){
             if(!live(token))return;
@@ -358,17 +432,17 @@ public final class SeasonDownload {
                 Launch l=new Launch(this,preparedModel,preparedQuality);pending=l;
                 try{construct(SCOPE,preparedModel,fragment);}finally{pending=null;}
                 if(!l.handled)throw new IllegalStateException("quality hook");
-                DebugLog.log(ctx,"Season46: native download requested "+preparedHeight+"p");
+                DebugLog.log(ctx,"Season47: native download requested "+preparedHeight+"p");
                 preparedModel=null;preparedQuality=null;
                 MAIN.postDelayed(()->poll(token),1800);
             }catch(Throwable e){fail("تعذر بدء التنزيل",e);}
         }
         void release(){
-            if(subscription!=null){try{invoke(subscription,"h");}catch(Throwable ignored){}subscription=null;}
+            if(hydration!=null){Hydration request=hydration;hydration=null;request.cancel();}
             if(scope!=null){try{invoke(invoke(fragment,"getLifecycle"),"c",scope);}catch(Throwable ignored){}scope=null;}
         }
         void fail(String s,Throwable e){if(e!=null)log(ctx,"batch",e);finish(s);}
-        void finish(String s){if(active!=this)return;active=null;serial++;release();if(dialog!=null)dialog.dismiss();toast(ctx,s);DebugLog.log(ctx,"Season45: "+s);}
+        void finish(String s){if(active!=this)return;active=null;serial++;release();if(dialog!=null)dialog.dismiss();toast(ctx,s);DebugLog.log(ctx,"Season47: "+s);}
     }
 
     private static Object consumer(java.util.function.Consumer<Object> fn)throws Exception{
@@ -412,6 +486,6 @@ public final class SeasonDownload {
         String detail=cause.getClass().getSimpleName();
         if(cause instanceof NoSuchMethodException && cause.getMessage()!=null
                 && cause.getMessage().matches("[A-Za-z0-9_.$]+")) detail+=" "+cause.getMessage();
-        DebugLog.log(c,"Season46: "+where+" "+detail);
+        DebugLog.log(c,"Season47: "+where+" "+detail);
     }
 }

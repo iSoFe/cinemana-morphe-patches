@@ -680,3 +680,20 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   no next transfer until native COMPLETED, and the original quality hook
   ignored outside the batch. Installer applies/repeats on Stage 45.
   Native device downloads and real Android rendering remain unverified.
+
+## Stage 47: season download background metadata
+- Stage 46 device log confirmed a null record now reaches hydration, but native
+  metadata fetching threw NetworkOnMainThreadException. Move native view model
+  creation, metadata source, qualities source, native combine and Rx subscribe
+  to a dedicated background worker. Do not change StrictMode or network APIs.
+- Capture native repository references on the main thread; post success/error
+  back to the main handler before modifying the batch, querying the next state,
+  or invoking the original native quality/download callback.
+- One cancellable request per episode. Timeout/stop invalidates callbacks,
+  interrupts the worker when still pending and disposes late subscriptions.
+  Native COMPLETED remains the only signal that advances an active transfer.
+- Tested actual batch code with Android/native stubs rejecting repository and
+  subscription calls on the test UI thread. Three sequential downloads, lower
+  quality selection, main-thread native callback, timeout and late disposal
+  passed. Installer applies and repeats on an isolated Stage 46 checkout.
+  Actual device transfer and patched APK build are still untested.
