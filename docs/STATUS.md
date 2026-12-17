@@ -784,3 +784,16 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   no second launch before actual bytes + 5s, three slots, persistent stale
   error overridden by live engine, same-ID single/all pause/resume, and no
   duplicate native request. Installer verified on Stage 49.
+
+## Stage 51: compact original single-episode quality menu
+- Tablet landscape only: compact 104dp scrollable list anchored above the
+  individual episode arrow (below if more room). Same actual qualities as the
+  original chooser, including 240p/2160p when available. No confirm button.
+- The original wx1.a quality callback starts the download on selection;
+  outside dismissal invokes the original cancel callback. If the anchor is
+  unavailable, replay the original chooser. Movies and portrait unchanged.
+- SeasonDownload.autoQuality remains first, so Stage 50 queue, controls and
+  original download records are unchanged.
+- Local Java mock tests: actual options, deferred initialization, selection,
+  cancellation, duplicate guard, original fallback, and Stage 50 regression.
+  Full Android build and tablet testing still needed.

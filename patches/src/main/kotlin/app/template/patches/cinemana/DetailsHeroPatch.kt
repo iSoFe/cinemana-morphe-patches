@@ -50,7 +50,7 @@ val detailsHeroPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        // Intercept only the native quality callback for the exact batch scope.
+        // Batch selection takes precedence; otherwise offer the compact manual episode quality menu.
         SeasonDownloadQualityFingerprint.method.addInstructions(0, """
             invoke-static/range { p0 .. p0 }, Lapp/template/extension/SeasonDownload;->autoQuality(Ljava/lang/Object;)Z
             move-result v0
@@ -58,6 +58,12 @@ val detailsHeroPatch = patch(
             sget-object v0, Lcom/shabakaty/downloader/qv4;->a:Lcom/shabakaty/downloader/qv4;
             return-object v0
             :season45_native
+            invoke-static/range { p0 .. p1 }, Lapp/template/extension/SingleEpisodeQuality;->intercept(Ljava/lang/Object;Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :stage51_original
+            sget-object v0, Lcom/shabakaty/downloader/qv4;->a:Lcom/shabakaty/downloader/qv4;
+            return-object v0
+            :stage51_original
             nop
         """.trimIndent())
 

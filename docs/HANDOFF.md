@@ -1,3 +1,11 @@
+# UPDATE v25 (17 December 2026) - READ FIRST
+Stage 51 replaces only the manual individual episode quality chooser in
+landscape tablet details and all-episodes pages with a small anchored menu.
+Uses actual qualities and the original selection/cancel callbacks, preserving
+Stage 50 batch priority. If the anchor is unavailable, native chooser fallback.
+Check actual tablet arrow anchoring, one-tap download and outside dismissal.
+Movies, portrait, and season download remain unchanged.
+
 # UPDATE v24 (17 December 2026) - READ FIRST
 Stage 50 starts the 5-second gap on observed file bytes, reconciles stale
 native DB errors with actual FileDownloader state, and adds native same-task
