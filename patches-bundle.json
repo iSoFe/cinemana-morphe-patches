@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T14:04:04",
-  "description": "## [1.41.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.41.0...v1.41.1) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **account:** list direction, memory previews and capsule insets ([748f32f](https://github.com/iSoFe/cinemana-morphe-patches/commit/748f32f2fc93c68a76bf2a0c6934f042e1ebb5b4))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.41.1/patches-1.41.1.mpp",
+  "created_at": "2026-12-17T14:33:52",
+  "description": "## [1.41.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.41.1...v1.41.2) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **downloads:** shared season queue independent of details page (stage 64) ([177d6d3](https://github.com/iSoFe/cinemana-morphe-patches/commit/177d6d3fead7a1a0f900bcca59e7ee2febe27a6f))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.41.2/patches-1.41.2.mpp",
   "signature_download_url": "",
-  "version": "1.41.1"
+  "version": "1.41.2"
 }
