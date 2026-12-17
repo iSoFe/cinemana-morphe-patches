@@ -40,6 +40,79 @@ public final class CategoriesGrid {
         } catch (Throwable ignored) { return original; }
     }
 
+    // Stage 59: separate, span-only change for the native category works list.
+    // No card sizing, touch hooks, adapter replacement, padding or pagination changes.
+    private static final WeakHashMap<View, WorksSpan> WORKS = new WeakHashMap<>();
+    private static final class WorksSpan {
+        int original;
+        boolean wasLandscape;
+        WorksSpan(int original, boolean wasLandscape) {
+            this.original = original;
+            this.wasLandscape = wasLandscape;
+        }
+    }
+
+    /** ux.onViewCreated: resolve the category movies/TV recycler from its native binding. */
+    public static void markWorks(Object fragment) {
+        try {
+            if (fragment == null || !fragment.getClass().getName().equals("com.shabakaty.downloader.ux")) return;
+            Object binding = readField(fragment,"t");
+            Object list = readField(readField(binding,"M"),"N");
+            if (list instanceof ViewGroup) markWorksList((ViewGroup)list);
+        } catch (Throwable ignored) {}
+    }
+
+    private static Object readField(Object object, String name) throws Exception {
+        for (Class<?> c = object.getClass(); c != null; c = c.getSuperclass()) {
+            try {
+                Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f.get(object);
+            } catch (NoSuchFieldException ignored) {}
+        }
+        throw new NoSuchFieldException(name);
+    }
+
+    static void markWorksList(ViewGroup list) {
+        try {
+            if (list.getResources().getConfiguration().smallestScreenWidthDp < 600 || WORKS.containsKey(list)) return;
+            Object manager = manager(list);
+            if (!isGrid(manager)) return;
+            int original = ((Number)readField(manager,"X")).intValue();
+            WorksSpan state = new WorksSpan(original,landscape(list));
+            WORKS.put(list,state);
+            if (state.wasLandscape) applyWorksSpan(list,5);
+            // Handles an in-place orientation change; no action on ordinary scrolling or layout.
+            list.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+                boolean now = landscape(v);
+                if (now == state.wasLandscape) return;
+                state.wasLandscape = now;
+                applyWorksSpan((ViewGroup)v, now ? 5 : state.original);
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /** Only the marked recycler receives 5 instead of the native binding span. */
+    public static Integer worksSpan(View view, Integer original) {
+        try {
+            WorksSpan state = WORKS.get(view);
+            if (state != null) {
+                // Native fo3.c uses 1 if the boxed span argument is null.
+                state.original = original == null ? 1 : original;
+                if (landscape(view)) return Integer.valueOf(5);
+            }
+        } catch (Throwable ignored) {}
+        return original;
+    }
+
+    private static void applyWorksSpan(ViewGroup list, int count) {
+        try {
+            Object manager = manager(list);
+            if (isGrid(manager) && ((Number)readField(manager,"X")).intValue() != count)
+                manager.getClass().getMethod("P1",int.class).invoke(manager,count);
+        } catch (Throwable ignored) {}
+    }
+
     private static boolean landscape(View view) {
         Configuration c = view.getResources().getConfiguration();
         return c.smallestScreenWidthDp >= 600 && c.orientation == Configuration.ORIENTATION_LANDSCAPE;

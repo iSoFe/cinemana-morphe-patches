@@ -847,3 +847,15 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   the same native global safe scroll insets remain.
 - Keep Stage 55 automatic rolling process log and crash diagnostics from Stage 57.
 - Preserve all other Stage 1–53 modifications. Full history is retained in Git.
+
+## Stage 59: native category works grid — five columns
+- User requested only smaller work posters by changing the native category
+  results from the original span count to five columns on landscape tablets.
+- Mark only ux (category movies/TV shows) recycler via its original binding
+  t.M.N. Apply five using the existing GridLayoutManager.P1; retain the original
+  span count for rotation. The one b35.i -> fo3.c call site passes five only for
+  that marked recycler. No changes to native card layout, RecyclerView adapter,
+  filtering, scrolling, touch, loading, pagination, or page navigation.
+- Stage 53 category cards, floating capsule, and automatic log remain in place.
+- Java stub tests for Stage 53 and Stage 59 passed. APK signatures checked.
+  Full APK build and actual tablet layout remain to be verified.

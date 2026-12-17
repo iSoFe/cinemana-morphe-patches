@@ -1,3 +1,9 @@
+# Stage 59 — five native work columns in landscape categories
+Only category movie/TV results use five columns on landscape tablets. The
+original category grid, native category-detail page, poster design, filtering,
+pagination, scroll gestures, floating navigation and logging remain unchanged.
+Check movies and TV in a category, native scroll and portrait rotation.
+
 # Selective rollback — original categories, floating navigation and logging retained
 Active categories implementation is Stage 53 only. The side-by-side integrated
 browser and its related performance/touch changes are removed. Floating capsule

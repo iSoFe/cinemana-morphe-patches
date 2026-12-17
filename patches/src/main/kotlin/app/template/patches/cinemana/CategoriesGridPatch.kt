@@ -10,6 +10,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
+private object CategoryWorksLifecycle59 : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/ux;",
+    name = "onViewCreated",
+)
+private object CategoryWorksBinding59 : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/b35;",
+    name = "i",
+)
 private object CategoriesGridBindingFingerprint : Fingerprint(
     definingClass = "Lcom/shabakaty/downloader/ni1;",
     name = "i",
@@ -43,5 +51,29 @@ val categoriesGridPatch = patch(
                 move-result-object v${registers.registerD}
             """.trimIndent()
         )
+        // Only mark the category movies / TV fragment; the shared VideosLayout
+        // binding remains native for every other recycler.
+        val works = CategoryWorksLifecycle59.method
+        val body = works.implementation!!.instructions.toList()
+        if (body.last().opcode != Opcode.RETURN_VOID)
+            throw PatchException("Native category works lifecycle changed")
+        works.addInstructions(body.lastIndex,
+            "invoke-static/range { p0 .. p0 }, Lapp/template/extension/CategoriesGrid;->markWorks(Ljava/lang/Object;)V")
+
+        val worksBinding = CategoryWorksBinding59.method
+        val worksCalls = worksBinding.implementation!!.instructions.toList().withIndex().filter { (_, insn) ->
+            insn.opcode == Opcode.INVOKE_STATIC &&
+                (insn as ReferenceInstruction).reference.let {
+                    it is MethodReference && it.definingClass == "Lcom/shabakaty/downloader/fo3;" &&
+                        it.name == "c" && it.parameterTypes.size == 2
+                }
+        }
+        if (worksCalls.size != 1) throw PatchException("Native works span binding changed")
+        val worksCall = worksCalls.single()
+        val wr = worksCall.value as FiveRegisterInstruction
+        worksBinding.addInstructions(worksCall.index, """
+            invoke-static { v${wr.registerC}, v${wr.registerD} }, Lapp/template/extension/CategoriesGrid;->worksSpan(Landroid/view/View;Ljava/lang/Integer;)Ljava/lang/Integer;
+            move-result-object v${wr.registerD}
+        """.trimIndent())
     }
 }
