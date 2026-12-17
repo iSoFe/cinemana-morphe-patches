@@ -869,3 +869,22 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Stage 59 categories and search are accepted by the user. Full device visual
   checks remain necessary: native window background may be visible through the
   transparent bar where the app does not already draw content behind it.
+
+## Stage 61: compact account notifications
+- User approved a compact full-width notification row, poster on the RTL
+  start/right, large title, smaller season/episode and smallest date.
+  No separate play button; the entire native row remains clickable.
+- APK 5.3.3: item_notification (res/L9.xml and res/De1.xml) maps to j52
+  binding. The constructor's original root is p2 at its sole return.
+  j52.i binds VideoModel fields and attaches the existing root click listener;
+  j52.d -> k13.a -> uo1.f uses the original VideoThumb tag to open details.
+  Keep all those paths intact.
+- Resize only native row constraints (60x90dp portrait poster, title 18sp,
+  episode 14sp, date 12sp), rounded dark card, decorative play image GONE.
+  Preserve all binding children, native image loading and native text values.
+  No RecyclerView replacement, touch interception or custom navigation.
+- Apply only on >=600dp smallest-width landscape; restore original geometry,
+  text styles and decoration on rotation. Stage 60 system bars unchanged.
+- APK binding/control-flow, JVM stub tests (layout, repeated layout, rotation
+  and phone restore) and shell patch application verified; actual Android/CI
+  compilation and device visual verification still required.

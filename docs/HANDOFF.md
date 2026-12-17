@@ -1,3 +1,11 @@
+# Stage 61 — compact notification cards (landscape tablets)
+Native Account > Notifications rows use a small 60x90dp poster, title at
+18sp, season/episode at 14sp and date at 12sp. The play decoration is hidden.
+The original whole-row click still opens work details. Native recycler,
+network requests, data binding, portrait and phone layout are retained.
+Check long titles, rotation, scrolling and opening details from every part
+of a row. Other Account pages remain unchanged.
+
 # Stage 60 — transparent Android navigation bar
 The existing Transparent status bar patch also clears the native Android
 navigation bar color, divider (API 28+) and contrast scrim (API 29+).
