@@ -1,3 +1,9 @@
+## [1.37.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.37.0...v1.37.1) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **tablet:** bounded category grid and global floating navigation ([5904acf](https://github.com/iSoFe/cinemana-morphe-patches/commit/5904acf7035bd86ca9bd95fa9983447da2415970))
+
 ## [1.37.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.36.2...v1.37.0) (2026-12-17)
 
 ### ✨ New Features
