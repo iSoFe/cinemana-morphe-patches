@@ -1,3 +1,15 @@
+# UPDATE v28 (17 December 2026) - READ FIRST
+Stage 54 replaces the landscape tablet categories page with the user's
+right-sidebar design. Real category detail fragment ox is embedded in bx's
+child FragmentManager; its original tabs, filter spinners, request model,
+pagination and poster adapter are retained. Every category gets a fresh
+native ViewModel; never hardcode countries, sort options or works from the
+HTML mock. Four/three portrait poster columns, native image aspect.
+Stage 53 remains a fallback. Phone/portrait unchanged.
+Validate category switches, all real filters, poster navigation/back,
+pagination and rotation on the device. Java mock tests passed; local
+Gradle download was blocked, so full APK build is pending CI.
+
 # UPDATE v27 (17 December 2026) - READ FIRST
 Stage 53 changes only the native categories page on landscape tablets:
 four columns, two full rows in the recycler viewport, native vertical scroll,

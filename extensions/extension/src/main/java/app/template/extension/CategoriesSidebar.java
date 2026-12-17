@@ -1,0 +1,518 @@
+package app.template.extension;
+
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Parcelable;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Cinemana 5.3.3: host the real category-detail fragment inside the category tab. */
+public final class CategoriesSidebar {
+    private static final String PKG = "com.shabakaty.downloader.";
+    private static final String FRAGMENT = "androidx.fragment.app.Fragment";
+    private static final String MANAGER = "androidx.fragment.app.q";
+    private static final String TRANSACTION = "androidx.fragment.app.a";
+    private static final String ARG = "CATEGORY_ITEM_ARG";
+    private static final String CHILD = "morphe54.category";
+    // Stable IDs for Android FragmentManager restoration; keyed tag is not the binding tag.
+    private static final int CONTAINER = 0x00540001, STATE = 0x7e540001, POSTER = 0x7e540002;
+    private static final int BG = 0xff04101a, PANEL = 0xff07131d, ACTIVE = 0xff12222f;
+    private static final int WHITE = 0xffe8eef4, MUTED = 0xff9baab9;
+    private CategoriesSidebar() {}
+
+    static boolean enabled(int smallest, int orientation) {
+        return smallest >= 600 && orientation == Configuration.ORIENTATION_LANDSCAPE;
+    }
+    static int posterColumns(int availableDp) {
+        return availableDp >= 530 ? 4 : 3;
+    }
+    private static boolean landscape(View v) {
+        Configuration c = v.getResources().getConfiguration();
+        return enabled(c.smallestScreenWidthDp, c.orientation);
+    }
+    private static int dp(View v, float n) {
+        return Math.round(n * v.getResources().getDisplayMetrics().density);
+    }
+    private static boolean arabic(View v) {
+        return "ar".equals(v.getResources().getConfiguration().locale.getLanguage());
+    }
+    private static String label(View v, String ar, String en) { return arabic(v) ? ar : en; }
+
+    private static Object field(Object object, String name) throws Exception {
+        for (Class<?> cl = object.getClass(); cl != null; cl = cl.getSuperclass()) {
+            try { Field f = cl.getDeclaredField(name); f.setAccessible(true); return f.get(object); }
+            catch (NoSuchFieldException ignored) {}
+        }
+        throw new NoSuchFieldException(name);
+    }
+    private static Object invoke(Object object, String name, Class<?>[] types, Object... args) throws Exception {
+        Method m = object.getClass().getMethod(name, types);
+        m.setAccessible(true);
+        return m.invoke(object, args);
+    }
+    private static Object call(Object object, String name) throws Exception {
+        return invoke(object, name, new Class<?>[0]);
+    }
+    private static Class<?> type(Object object, String name) throws Exception {
+        return Class.forName(name, false, object.getClass().getClassLoader());
+    }
+    private static void log(View v, String message) {
+        try { DebugLog.log(v.getContext(), "Categories54: " + message); } catch (Throwable ignored) {}
+    }
+    private static void error(View v, String where, Throwable e) {
+        Throwable cause = e.getCause() == null ? e : e.getCause();
+        log(v, where + " " + cause.getClass().getSimpleName() + ": " + cause.getMessage());
+    }
+    private static State state(View v) {
+        while (v != null) {
+            Object s = v.getTag(STATE);
+            if (s instanceof State) return (State) s;
+            v = v.getParent() instanceof View ? (View) v.getParent() : null;
+        }
+        return null;
+    }
+    private static State owner(Object fragment) throws Exception {
+        Object parent = call(fragment, "getParentFragment");
+        if (parent == null || !parent.getClass().getName().equals(PKG + "bx")) return null;
+        View root = (View) call(parent, "getView");
+        return root == null ? null : state(root);
+    }
+    private static GradientDrawable shape(int color, int radius, View v) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(v, radius));
+        return d;
+    }
+    private static TextView text(Context c, String value, int size, int color) {
+        TextView t = new TextView(c);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        t.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        return t;
+    }
+    private static LinearLayout vertical(Context c) {
+        LinearLayout l = new LinearLayout(c);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        return l;
+    }
+    private static void detach(View v) {
+        if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+    }
+    private static void move(View v, LinearLayout dest, int height, int top) {
+        detach(v);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, height);
+        p.topMargin = dp(dest, top);
+        dest.addView(v, p);
+    }
+
+    /** Hook bx.onViewCreated after the native categories adapter is set. */
+    public static void mount(Object fragment, View view) {
+        if (!(view instanceof ViewGroup) || view.getResources().getConfiguration().smallestScreenWidthDp < 600) return;
+        try {
+            State s = new State(fragment, (ViewGroup) view);
+            view.setTag(STATE, s);
+            // Always install the stable child container on tablets, even when hidden.
+            // A restored landscape child must have a container before child view restoration.
+            s.build();
+            if (!landscape(view)) s.removeRestored();
+            s.scheduleRefresh();
+            view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (r-l != or-ol || b-t != ob-ot) s.scheduleRefresh();
+            });
+        } catch (Throwable e) { error(view, "mount", e); }
+    }
+
+    /** Hook ni1.i after native LiveData has updated adapter ax. */
+    public static void categoriesBound(Object binding) {
+        try {
+            View recycler = (View) field(binding, "M");
+            State s = state(recycler);
+            if (s != null) s.scheduleRefresh();
+        } catch (Throwable ignored) {}
+    }
+
+    /** Hook ox.onViewCreated. Native filter and pager views keep their exact binding/listeners. */
+    public static void embed(Object fragment, View view) {
+        try {
+            State s = owner(fragment);
+            if (s == null || !landscape(s.root)) return;
+            s.attachDetails(fragment, (ViewGroup) view);
+        } catch (Throwable e) {
+            error(view, "embed", e);
+            try { State s = owner(fragment); if (s != null) s.root.post(s::fallback); }
+            catch (Throwable ignored) {}
+        }
+    }
+
+    /** Hook pi1.i after the actual category's options are supplied by rx. */
+    public static void filtersBound(Object binding) {
+        try {
+            View pager = (View) field(binding, "Q");
+            State s = state(pager);
+            if (s != null && s.detailsBinding == binding) pager.post(() -> {
+                if (s.detailsBinding == binding) s.updateDirection();
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /** Use the selected native tab's real label in the content heading. */
+    public static void mediaTab(Object tabs, Object tab) {
+        if (!(tabs instanceof View) || tab == null) return;
+        try {
+            State s = state((View) tabs);
+            if (s != null && s.mediaTabs == tabs) s.subtitle.setText((CharSequence) field(tab, "b"));
+        } catch (Throwable ignored) {}
+    }
+
+    /** Hook ux.onViewCreated. Only embedded category work grids are marked. */
+    public static void works(Object fragment, View view) {
+        try {
+            Object parent = call(fragment, "getParentFragment");
+            if (parent == null || !parent.getClass().getName().equals(PKG + "ox")) return;
+            State s = owner(parent);
+            if (s == null || !landscape(s.root)) return;
+            View list = (View) field(field(field(fragment, "t"), "M"), "N");
+            list.setTag(POSTER, new int[]{list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), list.getPaddingBottom()});
+            list.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+                if (r-l != or-ol || b-t != ob-ot) v.post(() -> resizeGrid(v));
+            });
+            list.post(() -> resizeGrid(list));
+        } catch (Throwable e) { error(view, "works", e); }
+    }
+
+    /** fo3.c is shared. Leave every other RecyclerView untouched. */
+    public static Integer span(View list, Integer original) {
+        if (list.getTag(POSTER) instanceof int[] && landscape(list)) {
+            int width = list.getWidth() > 0 ? list.getWidth() :
+                dp(list, list.getResources().getConfiguration().screenWidthDp * .76f);
+            return posterColumns(Math.round(width / list.getResources().getDisplayMetrics().density));
+        }
+        return original;
+    }
+    // Native item_base_video has a 0.66 poster ratio and ~72dp of metadata/margins.
+    // Center the grid if needed so that two rows fit without distorting the posters.
+    static int edgePadding(int width, int height, int columns, int base, int metadata, int minPoster, int margin) {
+        int tile = Math.max(minPoster, Math.round((height / 2f - metadata) * .66f)) + margin;
+        return Math.max(base, (width - columns * tile) / 2);
+    }
+    private static void resizeGrid(View list) {
+        if (!list.isAttachedToWindow() || !landscape(list)) return;
+        try {
+            Object manager = call(list, "getLayoutManager");
+            if (manager == null || !manager.getClass().getName().equals("androidx.recyclerview.widget.GridLayoutManager")) return;
+            int wanted = span(list, 3);
+            int[] padding = (int[]) list.getTag(POSTER);
+            if (padding != null && list.getWidth() > 0 && list.getHeight() > 0) {
+                int edge = edgePadding(list.getWidth(), list.getHeight()-padding[1]-padding[3], wanted,
+                    Math.max(padding[0], padding[2]), dp(list,72), dp(list,100), dp(list,12));
+                if (list.getPaddingLeft() != edge || list.getPaddingRight() != edge)
+                    list.setPadding(edge,padding[1],edge,padding[3]);
+            }
+            if (((Number) field(manager, "X")).intValue() != wanted)
+                invoke(manager, "P1", new Class<?>[]{int.class}, wanted);
+        } catch (Throwable e) { error(list, "poster grid", e); }
+    }
+
+    private static final class State {
+        final Object fragment;
+        final ViewGroup root;
+        FrameLayout container;
+        LinearLayout shell, sidebar, categories, filters, direction;
+        TextView title, subtitle;
+        View mediaTabs, nativeList;
+        Object detailsBinding, detail;
+        View directionSpinner;
+        List<?> items = new ArrayList<>();
+        String selected;
+        List<?> directionOptions = new ArrayList<>();
+        int directionIndex = -1;
+        boolean posted, failed, removing, hiddenNative;
+        int previousNativeVisibility;
+        State(Object fragment, ViewGroup root) { this.fragment = fragment; this.root = root; }
+
+        void build() {
+            Context c = root.getContext();
+            shell = new LinearLayout(c);
+            shell.setOrientation(LinearLayout.HORIZONTAL);
+            shell.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            shell.setBackgroundColor(BG);
+            shell.setClickable(true);
+            sidebar = vertical(c);
+            sidebar.setBackgroundColor(PANEL);
+            sidebar.setPadding(dp(root, 14), dp(root, 12), dp(root, 14), dp(root, 10));
+            shell.addView(sidebar, new LinearLayout.LayoutParams(0, -1, 24));
+            View separator = new View(c);
+            separator.setBackgroundColor(ACTIVE);
+            shell.addView(separator, new LinearLayout.LayoutParams(dp(root, 1), -1));
+            LinearLayout main = vertical(c);
+            main.setPadding(dp(root, 12), dp(root, 8), dp(root, 12), 0);
+            shell.addView(main, new LinearLayout.LayoutParams(0, -1, 76));
+            title = text(c, "", 24, WHITE);
+            title.setTypeface(null, Typeface.BOLD);
+            LinearLayout header = new LinearLayout(c);
+            header.setOrientation(LinearLayout.HORIZONTAL);
+            header.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            header.addView(title, new LinearLayout.LayoutParams(-2, -1));
+            subtitle = text(c, "", 13, MUTED);
+            subtitle.setPadding(dp(root,10),0,dp(root,10),0);
+            header.addView(subtitle, new LinearLayout.LayoutParams(0, -1, 1));
+            main.addView(header, new LinearLayout.LayoutParams(-1, dp(root, 40)));
+            container = new FrameLayout(c);
+            container.setId(CONTAINER);
+            main.addView(container, new LinearLayout.LayoutParams(-1, 0, 1));
+            TextView heading = text(c, label(root, "التصنيفات", "Categories"), 18, WHITE);
+            heading.setTypeface(null, Typeface.BOLD);
+            sidebar.addView(heading, new LinearLayout.LayoutParams(-1, dp(root, 34)));
+            ScrollView scroll = new ScrollView(c);
+            scroll.setFillViewport(false);
+            scroll.setVerticalScrollBarEnabled(false);
+            categories = vertical(c);
+            scroll.addView(categories, new ScrollView.LayoutParams(-1, -2));
+            sidebar.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+            filters = vertical(c);
+            sidebar.addView(filters, new LinearLayout.LayoutParams(-1, -2));
+            // Native root stays in place below the opaque shell and owns its loading/error states.
+            root.addView(shell, new ViewGroup.LayoutParams(-1, -1));
+            shell.setVisibility(View.GONE);
+        }
+        Object manager() throws Exception { return call(fragment, "getChildFragmentManager"); }
+        Object restored(Object fm) throws Exception {
+            return invoke(fm, "I", new Class<?>[]{String.class}, CHILD);
+        }
+        Object transaction(Object fm) throws Exception {
+            return type(fragment, TRANSACTION).getConstructor(type(fragment, MANAGER)).newInstance(fm);
+        }
+        void removeRestored() throws Exception {
+            Object fm = manager(), old = restored(fm);
+            if (old == null || removing) return;
+            if (Boolean.TRUE.equals(call(fm, "T"))) return;
+            removing = true;
+            try {
+                Object tx = transaction(fm);
+                // BackStackRecord.q is remove(Fragment), verified against dex.
+                invoke(tx, "q", new Class<?>[]{type(fragment, FRAGMENT)}, old);
+                call(tx, "e"); // synchronous, no navigation/back-stack entry
+            } finally { removing = false; }
+            detail = null;
+            selected = null;
+            detailsBinding = null;
+            filters.removeAllViews();
+        }
+        void scheduleRefresh() {
+            if (posted) return;
+            posted = true;
+            root.post(() -> { posted = false; refresh(); });
+        }
+        void refresh() {
+            if (failed) return;
+            try {
+                if (!landscape(root)) {
+                    shell.setVisibility(View.GONE);
+                    restoreNativeList();
+                    removeRestored();
+                    return;
+                }
+                Object recycler = field(field(fragment, "t"), "M");
+                nativeList = (View) recycler;
+                Object adapter = call(recycler, "getAdapter");
+                if (adapter == null) return;
+                Object data = field(adapter, "a");
+                if (!(data instanceof List) || ((List<?>) data).isEmpty()) return;
+                List<?> current = new ArrayList<>((List<?>) data);
+                Object fm = manager();
+                Object old = restored(fm);
+                if (old != null && selected == null) {
+                    Bundle args = (Bundle) call(old, "getArguments");
+                    Object category = args == null ? null : args.getParcelable(ARG);
+                    if (category != null) selected = id(category);
+                    detail = old;
+                }
+                boolean changed = !items.equals(current);
+                items = current;
+                shell.setVisibility(View.VISIBLE);
+                if (!hiddenNative) { previousNativeVisibility = nativeList.getVisibility(); hiddenNative = true; }
+                nativeList.setVisibility(View.GONE);
+                if (changed) drawCategories();
+                Object wanted = null;
+                for (Object item : items) if (id(item).equals(selected)) { wanted = item; break; }
+                if (wanted == null) wanted = items.get(0);
+                if (old == null || !id(wanted).equals(selected)) select(wanted);
+            } catch (Throwable e) { error(root, "categories", e); fallback(); }
+        }
+        String id(Object category) throws Exception { return String.valueOf(field(category, "B")); }
+        String name(Object category) throws Exception {
+            Object n = field(category, arabic(root) ? "s" : "t");
+            if (n == null || n.toString().trim().isEmpty()) n = field(category, arabic(root) ? "t" : "s");
+            return n == null ? "" : n.toString();
+        }
+        void drawCategories() throws Exception {
+            categories.removeAllViews();
+            for (Object item : items) {
+                TextView row = text(root.getContext(), name(item), 15, id(item).equals(selected) ? WHITE : MUTED);
+                row.setPadding(dp(root, 12), 0, dp(root, 12), 0);
+                row.setBackground(shape(id(item).equals(selected) ? ACTIVE : PANEL, 9, root));
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(root, 38));
+                p.bottomMargin = dp(root, 3);
+                categories.addView(row, p);
+                row.setOnClickListener(v -> {
+                    try { select(item); }
+                    catch (Throwable e) { error(root, "select", e); fallback(); }
+                });
+            }
+        }
+        void select(Object item) throws Exception {
+            if (!landscape(root) || failed || !(item instanceof Parcelable)) return;
+            Object fm = manager();
+            if (Boolean.TRUE.equals(call(fm, "T"))) return;
+            String next = id(item);
+            if (next.equals(selected) && restored(fm) != null) return;
+            // Completely fresh CategoryDetailsFragment/ViewModel for each category:
+            // native country list, sorting and page counters cannot leak from the old category.
+            Object child = type(fragment, PKG + "ox").getConstructor().newInstance();
+            Bundle args = new Bundle();
+            args.putParcelable(ARG, (Parcelable) item);
+            invoke(child, "setArguments", new Class<?>[]{Bundle.class}, args);
+            filters.removeAllViews();
+            detailsBinding = null; directionSpinner = null; direction = null; mediaTabs = null;
+            subtitle.setText("");
+            directionOptions = new ArrayList<>(); directionIndex = -1;
+            selected = next;
+            detail = child;
+            title.setText(name(item));
+            drawCategories();
+            Object tx = transaction(fm);
+            invoke(tx, "f", new Class<?>[]{int.class, type(fragment, FRAGMENT), String.class, int.class},
+                CONTAINER, child, CHILD, 2); // OP_REPLACE, local child manager, never NavController
+            call(tx, "e");
+            log(root, "embedded category " + next);
+        }
+        void attachDetails(Object child, ViewGroup content) throws Exception {
+            Object binding = field(child, "t");
+            View pager = (View) field(binding, "Q");
+            View tabs = (View) field(binding, "R");
+            View country = (View) field(binding, "M");
+            View order = (View) field(binding, "N");
+            View sort = (View) field(binding, "O");
+            View toolbar = (View) field(binding, "P");
+            // All required views must exist before altering the original layout.
+            if (pager == null || tabs == null || country == null || order == null || sort == null || toolbar == null)
+                throw new IllegalStateException("native category binding changed");
+            detail = child;
+            detailsBinding = binding;
+            directionSpinner = order;
+            mediaTabs = tabs;
+            filters.removeAllViews();
+            direction = new LinearLayout(root.getContext());
+            direction.setOrientation(LinearLayout.HORIZONTAL);
+            direction.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            addLabel("النوع", "Type");
+            move(tabs, filters, dp(root, 38), 0);
+            addLabel("الترتيب", "Order");
+            direction.setVisibility(View.GONE);
+            filters.addView(direction, new LinearLayout.LayoutParams(-1, dp(root, 34)));
+            // Keep native direction spinner available until its options bind.
+            move(order, filters, dp(root, 34), 0);
+            addLabel("الدولة", "Country");
+            move(country, filters, dp(root, 36), 0);
+            addLabel("ترتيب حسب", "Sort by");
+            move(sort, filters, dp(root, 36), 0);
+            for (View control : new View[]{country, sort, order}) {
+                control.setBackground(shape(ACTIVE, 9, root));
+            }
+            toolbar.setVisibility(View.GONE);
+            // Move the original pager into a full-size panel, NOT a second screen.
+            detach(pager);
+            for (int i = 0; i < content.getChildCount(); i++) content.getChildAt(i).setVisibility(View.GONE);
+            FrameLayout fill = new FrameLayout(root.getContext());
+            fill.setBackgroundColor(BG);
+            content.addView(fill, new ViewGroup.LayoutParams(-1, -1));
+            fill.addView(pager, new FrameLayout.LayoutParams(-1, -1));
+            Object vm = call(child, "c2");
+            Object category = field(vm, "k");
+            selected = id(category);
+            title.setText(String.valueOf(field(vm, "l")));
+            updateDirection();
+            try {
+                int position = ((Number) call(tabs,"getSelectedTabPosition")).intValue();
+                if (position >= 0) mediaTab(tabs, invoke(tabs,"g",new Class<?>[]{int.class}, position));
+            } catch (Throwable ignored) {}
+            shell.setVisibility(View.VISIBLE);
+            log(root, "native filters + work pager attached");
+        }
+        void addLabel(String ar, String en) {
+            TextView t = text(root.getContext(), label(root, ar, en), 12, MUTED);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(root, 20));
+            p.topMargin = dp(root, 5);
+            filters.addView(t,p);
+        }
+        void updateDirection() {
+            if (directionSpinner == null || direction == null || detail == null) return;
+            try {
+                Object vm = call(detail, "c2");
+                Object value = call(field(vm, "p"), "getValue");
+                if (!(value instanceof List) || ((List<?>) value).isEmpty()) return;
+                List<?> options = new ArrayList<>((List<?>) value);
+                int index = ((Number) field(vm, "v")).intValue();
+                if (options.equals(directionOptions) && index == directionIndex && direction.getVisibility() == View.VISIBLE) return;
+                // The segment labels, index and click path are exactly the native spinner's.
+                Object adapter = call(directionSpinner, "getSpinnerAdapter");
+                adapter.getClass().getMethod("c", int.class);
+                directionOptions = options; directionIndex = index;
+                direction.removeAllViews();
+                for (int i = 0; i < options.size(); i++) {
+                    final int at = i;
+                    TextView b = text(root.getContext(), String.valueOf(field(options.get(i), "name")), 13,
+                        i == index ? BG : MUTED);
+                    b.setGravity(Gravity.CENTER);
+                    b.setBackground(shape(i == index ? WHITE : ACTIVE, 9, root));
+                    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+                    p.setMargins(dp(root, 2), dp(root, 3), dp(root, 2), 0);
+                    direction.addView(b, p);
+                    b.setOnClickListener(v -> {
+                        try {
+                            Object a = call(directionSpinner, "getSpinnerAdapter");
+                            invoke(a, "c", new Class<?>[]{int.class}, at);
+                            updateDirection();
+                        } catch (Throwable e) {
+                            error(root, "direction", e);
+                            direction.setVisibility(View.GONE); directionSpinner.setVisibility(View.VISIBLE);
+                        }
+                    });
+                }
+                directionSpinner.setVisibility(View.GONE);
+                direction.setVisibility(View.VISIBLE);
+            } catch (Throwable e) {
+                direction.setVisibility(View.GONE);
+                directionSpinner.setVisibility(View.VISIBLE);
+            }
+        }
+        void restoreNativeList() {
+            if (hiddenNative && nativeList != null) nativeList.setVisibility(previousNativeVisibility);
+            hiddenNative = false;
+        }
+        void fallback() {
+            failed = true;
+            shell.setVisibility(View.GONE);
+            restoreNativeList();
+            try { removeRestored(); } catch (Throwable e) { error(root, "restore", e); }
+        }
+    }
+}

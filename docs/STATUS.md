@@ -837,3 +837,38 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   and small-screen gating. APK call/field/method signatures checked directly.
   Full Gradle build attempted but wrapper download failed (network unreachable).
   GitHub Actions and actual tablet rendering/scrolling still need verification.
+
+## Stage 54: integrated landscape tablet categories sidebar
+- Supersedes the Stage 53 standalone category-card grid in landscape tablet
+  mode; Stage 53 remains as the fail-safe native list if embedding fails.
+  Phone/portrait UI and bottom navigation are unchanged.
+- User's HTML design: right sidebar (24%), real category list, media type,
+  sort direction, country/language and sort-by, with the selected category
+  and native results on the left. Four portrait posters per row on wider
+  panes, three on smaller panes. Preserve native poster aspect (~0.66);
+  center/limit tile widths to show two rows when viewport height permits.
+- Native category objects are taken directly from adapter ax/ej.a, never
+  recreated or sourced from the demo. The real ox CategoryDetailsFragment
+  is hosted in bx's child FragmentManager, using CATEGORY_ITEM_ARG and
+  local replace (no second category navigation destination or back stack).
+  A new native rx ViewModel is scoped to each category; country/language
+  options are derived from NewCategoryItem.A through native rx.q, sort
+  options from rx.o/p, and media tabs from the original TabLayout.
+- Original native PowerSpinnerView objects and tab/pager are reused, with
+  the native sorting direction adapter's c(index) callback for segments.
+  If the direction segments cannot bind, the native spinner remains usable.
+  The actual native ux work fragments, rk adapter, original clicks, long
+  clicks, loading/error/retry, pagination and request path jx.a are retained.
+  Only the embedded results RecyclerView gets the responsive span override.
+- Verified against the 5.3.3 APK's DEX: bx/ox/ux lifecycle methods,
+  ni1/pi1 bindings, manager q.I/T, BackStackRecord a.f (replace op=2),
+  a.q (remove op=3), a.e (commitNow), ox argument and native binding fields,
+  TabLayout.j, fo3.c and GridLayoutManager.P1. Native item_base_video
+  (res/xg.xml and res/yG.xml) uses a portrait poster.
+- Java mock compilation and simulated category selection, real category
+  argument/filter isolation, direction callback, duplicate selection,
+  4/3-column grid, portrait/landscape and phone fallback passed. Gradle
+  wrapper download is blocked by network; full patch/Android APK build and
+  real tablet verification are still required. Test different categories
+  and filters, scrolling/pagination, a poster click, back navigation,
+  rotation and fast switching on device.
