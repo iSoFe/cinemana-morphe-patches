@@ -1,3 +1,9 @@
+## [1.43.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.5...v1.43.0) (2026-12-17)
+
+### ✨ New Features
+
+* **account:** modern full-width minimal account layout (stage 69) ([a2ea8c2](https://github.com/iSoFe/cinemana-morphe-patches/commit/a2ea8c275090cee52f72766f238d78fa4c8b28a1))
+
 ## [1.42.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.4...v1.42.5) (2026-12-17)
 
 ### 🐛 Bug Fixes

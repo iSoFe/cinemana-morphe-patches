@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.42.5** (`main`) · **18 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.43.0** (`main`) · **19 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -21,6 +21,7 @@
 | **GmsCore support** | Allows signing in with Google by using MicroG-RE instead of Google Play services. Use only for a normal install, not with root mount. |
 | **Hold for speed** | Press and hold on the player to play at 2x, and release to go back. The long press no longer opens the player settings, use the settings button instead. |
 | **Home page layout for tablets** | On tablets, makes the home banner taller, hides the top bar and makes the poster cards bigger, in both portrait and landscape. |
+| **Minimal account layout** | Modern full-width account cards and outline icons, keeping native account actions and adding a Morphe settings entry. |
 | **Player lock button** | Adds a lock button to the player that blocks touches until unlocked, and moves the bottom buttons below a full width seek bar. |
 | **Player quality and subtitles buttons** | Adds quality and subtitles buttons to the bottom row of the player. They open the same pages as the player settings. |
 | **Player speed panel** | Adds a speed button to the player that opens a ruler to slide the playback speed. |
