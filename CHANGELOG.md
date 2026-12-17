@@ -1,3 +1,9 @@
+## [1.33.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.32.1...v1.33.0) (2026-12-17)
+
+### ✨ New Features
+
+* **details:** compact single episode quality popup ([76a706c](https://github.com/iSoFe/cinemana-morphe-patches/commit/76a706cd2ceac0d445b5b9fa35889e1ad80486ff))
+
 ## [1.32.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.32.0...v1.32.1) (2026-12-17)
 
 ### 🐛 Bug Fixes
