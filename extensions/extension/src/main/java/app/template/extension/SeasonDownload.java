@@ -28,6 +28,8 @@ public final class SeasonDownload {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     static final String CIRCLE_TAG = "morphe_season_download_circle";
     private static final Map<View,WeakReference<SeasonIcon>> OVERLAYS = new WeakHashMap<>();
+    private static final int MAX_PARALLEL=3;
+    private static final long START_GAP_MS=3000, TICK_MS=500, POLL_MS=1500;
     private static Batch active;
     private static Launch pending;
     private SeasonDownload() {}
@@ -112,7 +114,7 @@ public final class SeasonDownload {
                 Object f=invokeStatic(P+"jl3","b",root);
                 active.rebind(root,nativeButton,invoke(f,"j2"));
             }catch(Throwable ignored){}
-            active.show();return;
+            active.show(ctx);return;
         }
         try {
             Object frag=invokeStatic(P+"jl3","b",root);
@@ -143,7 +145,8 @@ public final class SeasonDownload {
         int quality=1080;
         boolean changingAll,closed;
         Dialog dialog;
-        TextView toggle, download, choose;
+        PopupWindow qualityPopup;
+        TextView toggle, download, choose, selectionCount;
         String sampleId="";
         final TreeSet<Integer> available=new TreeSet<>();
         Hydration qualityRequest;
@@ -154,7 +157,7 @@ public final class SeasonDownload {
             dialog=new Dialog(ctx);
             LinearLayout panel=panel(ctx);
             LinearLayout header=row(ctx);
-            TextView title=label(ctx,"تنزيل الموسم "+season,23,Color.WHITE);
+            TextView title=label(ctx,"تنزيل الموسم "+season,20,Color.WHITE);
             title.setTypeface(null,1);
             header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
             TextView close=action(ctx,"×",false);
@@ -165,10 +168,7 @@ public final class SeasonDownload {
             choose=action(ctx,"جارٍ جلب الجودات…",false);
             choose.setOnClickListener(v->{
                 if(available.isEmpty()){sampleId="";refreshQualities();return;}
-                PopupMenu menu=new PopupMenu(ctx,choose);
-                for(int q:available) menu.getMenu().add(0,q,0,q+"p");
-                menu.setOnMenuItemClickListener(i->{quality=i.getItemId();choose.setText("الجودة  "+quality+"p  ▾");return true;});
-                menu.show();
+                showQualityMenu();
             });
             toggle=action(ctx,"إلغاء تحديد الكل",false);
             toggle.setOnClickListener(v->{
@@ -182,7 +182,12 @@ public final class SeasonDownload {
                 } finally {changingAll=false;}
                 update();
             });
-            panel.addView(toggle);
+            LinearLayout tools=row(ctx);
+            TextView selection=label(ctx,"",12,0xFFABBBC5);
+            selection.setTag("selection");
+            tools.addView(selection,new LinearLayout.LayoutParams(0,-2,1));
+            tools.addView(toggle,new LinearLayout.LayoutParams(-2,dp(ctx,40)));
+            selectionCount=selection;panel.addView(tools);
             ScrollView list=new ScrollView(ctx);
             LinearLayout body=new LinearLayout(ctx);body.setOrientation(LinearLayout.VERTICAL);
             list.addView(body);
@@ -196,16 +201,16 @@ public final class SeasonDownload {
                     cb.setTextSize(15);cb.setChecked(true);cb.setGravity(Gravity.CENTER_VERTICAL);
                     cb.setPadding(dp(ctx,10),0,dp(ctx,10),0);
                     cb.setBackground(shape(0xFF253640,dp(ctx,12)));
-                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(ctx,54),1);
-                    lp.setMargins(dp(ctx,4),dp(ctx,4),dp(ctx,4),dp(ctx,4));
+                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(ctx,46),1);
+                    lp.setMargins(dp(ctx,4),dp(ctx,3),dp(ctx,4),dp(ctx,3));
                     line.addView(cb,lp); checks.add(cb);
                     cb.setOnCheckedChangeListener((b,on)->{b.jumpDrawablesToCurrentState();if(!changingAll)update();});
                     cb.jumpDrawablesToCurrentState();
                 }
-                if(i+1==episodes.size())line.addView(new View(ctx),new LinearLayout.LayoutParams(0,dp(ctx,54),1));
+                if(i+1==episodes.size())line.addView(new View(ctx),new LinearLayout.LayoutParams(0,dp(ctx,46),1));
                 body.addView(line);
             }
-            panel.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+            panel.addView(list,new LinearLayout.LayoutParams(-1,listHeight(ctx,(episodes.size()+1)/2,52,190)));
             download=action(ctx,"",true);
             download.setOnClickListener(v->{
                 if(active!=null || count()==0 || !available.contains(quality)) return;
@@ -213,7 +218,7 @@ public final class SeasonDownload {
                 for(int i=0;i<checks.size();i++)if(checks.get(i).isChecked())chosen.add(episodes.get(i));
                 dialog.dismiss();
                 active=new Batch(root,nativeButton,fragment,chosen,quality);
-                active.show();active.next();
+                active.show(ctx);active.next();
             });
             LinearLayout footer=row(ctx);
             LinearLayout.LayoutParams primary=new LinearLayout.LayoutParams(0,dp(ctx,48),1);
@@ -223,13 +228,35 @@ public final class SeasonDownload {
             secondary.setMargins(0,dp(ctx,8),0,0);
             footer.addView(choose,secondary);
             panel.addView(footer);
-            dialog.setOnDismissListener(d->{closed=true;if(qualityRequest!=null)qualityRequest.cancel();});
+            dialog.setOnDismissListener(d->{closed=true;if(qualityPopup!=null)qualityPopup.dismiss();if(qualityRequest!=null)qualityRequest.cancel();});
             display(dialog,panel,ctx); update();
+        }
+        void showQualityMenu(){
+            if(qualityPopup!=null && qualityPopup.isShowing()){qualityPopup.dismiss();return;}
+            LinearLayout items=new LinearLayout(ctx);items.setOrientation(LinearLayout.VERTICAL);
+            items.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            items.setPadding(dp(ctx,5),dp(ctx,5),dp(ctx,5),dp(ctx,5));
+            items.setBackground(shape(0xFF263B48,dp(ctx,14)));
+            ScrollView scroll=new ScrollView(ctx);scroll.addView(items);
+            int height=Math.min(dp(ctx,available.size()*40+10),dp(ctx,250));
+            int width=Math.max(choose.getWidth(),dp(ctx,142));
+            qualityPopup=new PopupWindow(scroll,width,height,true);
+            qualityPopup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            qualityPopup.setOutsideTouchable(true);qualityPopup.setElevation(dp(ctx,10));
+            for(int q:available.descendingSet()){
+                TextView option=label(ctx,q+"p"+(q==quality?"   ✓":""),14,Color.WHITE);
+                option.setGravity(Gravity.CENTER);
+                if(q==quality)option.setBackground(shape(0xFF415968,dp(ctx,8)));
+                option.setOnClickListener(v->{quality=q;choose.setText(quality+"p  ▾");qualityPopup.dismiss();});
+                items.addView(option,new LinearLayout.LayoutParams(-1,dp(ctx,40)));
+            }
+            qualityPopup.showAsDropDown(choose,0,-choose.getHeight()-height,Gravity.END);
         }
         int count(){int n=0;for(CheckBox b:checks)if(b.isChecked())n++;return n;}
         void update(){
             if(download==null)return;
             int n=count();
+            selectionCount.setText("تم تحديد "+n+" من "+checks.size());
             toggle.setText(n==checks.size()?"إلغاء تحديد الكل":"تحديد الكل");
             download.setText(n==checks.size()?"تنزيل الكل ("+n+")":"تنزيل المحدد ("+n+")");
             refreshQualities(); updateEnabled();
@@ -294,8 +321,8 @@ public final class SeasonDownload {
                     Integer lower=available.floor(quality);
                     quality=lower==null?available.first():lower;
                 }
-                choose.setText("الجودة  "+quality+"p  ▾");
-                DebugLog.log(ctx,"Season48: real qualities "+available);
+                choose.setText(quality+"p  ▾");
+                DebugLog.log(ctx,"Season49: real qualities "+available);
             }
             updateEnabled();
         }
@@ -311,44 +338,55 @@ public final class SeasonDownload {
     }
 
     private static final class Launch {
-        final Batch batch; final Object owner; final String id; final int token;
-        boolean handled;
-        Launch(Batch b,String i,int t){batch=b;owner=b.fragment;id=i;token=t;}
+        final Batch batch; final Job job; final Object owner; final String id; boolean handled;
+        Launch(Batch b,Job j){batch=b;job=j;owner=b.fragment;id=j.id;}
+    }
+    private enum State { WAITING, CHECKING, PREPARING, REGISTERING, ACTIVE, DONE, ERROR, CANCELLED }
+    private static final class Job {
+        final Object episode; final String id,number;
+        State state=State.WAITING;
+        boolean querying,seen; long lastPoll,missingSince,prepareSince;
+        long bytes,total; int actual;
+        String error="",nativeState="";
+        Object scope,scopeOwner;
+        TextView detail; Meter meter;
+        Job(Object ep){episode=ep;id=str(ep,"nb");number=str(ep,"episodeNummer");}
+        boolean terminal(){return state==State.DONE||state==State.ERROR||state==State.CANCELLED;}
+        boolean occupied(){return state!=State.WAITING&&!terminal();}
+        int percent(){return state==State.DONE?100:total>0?(int)Math.min(99,Math.max(0,100.0*bytes/total)):0;}
     }
 
-    /** Match only the expected native episode and owner, then let the genuine single-download
-     * initializer finish before calling its own quality callback. */
+    /** Only intercept the original quality picker for the exact in-flight launch. */
     public static boolean autoQuality(Object lambda) {
         Launch l=pending;
-        if(l==null || !l.batch.live(l.token))return false;
-        try {
+        if(l==null||active!=l.batch||l.job.state!=State.PREPARING)return false;
+        try{
             Object scope=field(lambda,"r"), model=field(scope,"w");
-            if(!l.id.equals(str(model,"nb")) || field(scope,"x")!=l.owner)return false;
-            l.handled=true;pending=null;
-            l.batch.scope=scope;l.batch.scopeOwner=l.owner;
-            Object best=null;int height=-1;
-            Object list=field(model,"qualities");
+            if(!l.id.equals(str(model,"nb"))||field(scope,"x")!=l.owner)return false;
+            if(l.handled)return true;l.handled=true;
+            l.job.scope=scope;l.job.scopeOwner=l.owner;
+            Object best=null;int height=-1;Object list=field(model,"qualities");
             if(list instanceof Collection)for(Object q:(Collection<?>)list){
                 int h=SeasonDownloadPolicy.height(str(q,"resolution"),str(q,"name"));
-                if(!str(q,"url").isEmpty() && SeasonDownloadPolicy.better(h,height,l.batch.wanted)){height=h;best=q;}
+                if(!str(q,"url").isEmpty()&&SeasonDownloadPolicy.better(h,height,l.batch.wanted)){height=h;best=q;}
             }
             final Object picked=best;final int actual=height;
             MAIN.post(()->{
-                if(!l.batch.live(l.token))return;
-                if(picked==null){l.batch.skipped++;l.batch.index++;l.batch.next();return;}
+                if(active!=l.batch||pending!=l||l.job.state!=State.PREPARING)return;
+                if(picked==null){pending=null;l.batch.error(l.job,"لا توجد جودة مناسبة",null);return;}
                 try{
-                    // n2 -> he0.p -> d15$b initializes the native button and its callbacks.
-                    // Do not bypass that initialization or manufacture a separate VideoModel.
                     Object callback=construct(P+"wx1",scope);
                     invoke(callback,"a",picked);
-                    l.batch.launched=true;l.batch.missingSince=android.os.SystemClock.elapsedRealtime();
-                    l.batch.say("تنزيل الحلقة "+str(model,"episodeNummer")+"  •  "+actual+"p\nبانتظار تسجيل التنزيل");
-                    DebugLog.log(l.batch.ctx,"Season48: original download callback returned "+actual+"p");
-                    MAIN.postDelayed(()->l.batch.poll(l.token),1800);
-                }catch(Throwable e){l.batch.fail("تعذر بدء التنزيل الأصلي",e);}
+                    l.job.actual=actual;l.job.state=State.REGISTERING;
+                    l.job.missingSince=now();l.job.lastPoll=0;
+                    l.batch.nextStart=now()+START_GAP_MS;
+                    pending=null;
+                    DebugLog.log(l.batch.ctx,"Season49: original download callback "+l.job.number+" "+actual+"p");
+                    l.batch.refresh();
+                }catch(Throwable e){pending=null;l.batch.error(l.job,"تعذر بدء التنزيل",e);}
             });
             return true;
-        }catch(Throwable e){l.batch.fail("تعذر تجهيز التنزيل الأصلي",e);return true;}
+        }catch(Throwable e){pending=null;l.batch.error(l.job,"تعذر تجهيز التنزيل",e);return true;}
     }
 
     /** Owns one native metadata subscription, even if it returns after cancellation.
@@ -376,58 +414,107 @@ public final class SeasonDownload {
         }
     }
 
-    private static final class Batch {
-        View root,nativeButton; final Context ctx; Object fragment; final List<Object> selected; final int wanted;
-        final String seriesId;
-        int index,skipped,serial; boolean launched,paused,recordSeen; long missingSince;
-        Object scope,scopeOwner; Dialog dialog; TextView status;
-        String message="جارٍ التجهيز…";
-        Batch(View r,View button,Object f,List<Object> s,int q){
-            root=r;nativeButton=button;ctx=r.getContext();fragment=f;selected=s;wanted=q;seriesId=str(s.get(0),"rootSeries");
+    private static long now(){return android.os.SystemClock.elapsedRealtime();}
+    private static long nonnegative(Object o){return o instanceof Number?Math.max(0,((Number)o).longValue()):0;}
+
+    /** Real progress, drawn without animation or a second download manager. */
+    private static final class Meter extends View {
+        final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        int progress;
+        Meter(Context c){super(c);}
+        void update(int p){if(progress!=p){progress=p;invalidate();}}
+        @Override protected void onDraw(Canvas canvas){
+            float h=getHeight(),r=h/2f,w=getWidth();
+            paint.setColor(0xFF354853);paint.setStyle(Paint.Style.FILL);
+            canvas.drawRoundRect(0,0,w,h,r,r,paint);
+            if(progress>0){paint.setColor(0xFFC4DCE9);canvas.drawRoundRect(w*(100-progress)/100f,0,w,h,r,r,paint);}
         }
-        boolean live(int token){return active==this && serial==token;}
+    }
+
+    private static final class Batch {
+        View root,nativeButton; final Context ctx; Object fragment; final List<Job> jobs=new ArrayList<>();
+        final int wanted; final String seriesId;
+        long nextStart; boolean stopped,finished;
+        Dialog dialog; TextView summary,percentage,stopAction; Meter overall;
+        Batch(View r,View button,Object f,List<Object> s,int q){
+            root=r;nativeButton=button;ctx=r.getContext();fragment=f;wanted=q;seriesId=str(s.get(0),"rootSeries");
+            for(Object ep:s)jobs.add(new Job(ep));
+        }
         void rebind(View nextRoot,View button,Object model){
             boolean same=!seriesId.isEmpty()&&!"0".equals(seriesId)&&seriesId.equals(str(model,"rootSeries"));
-            if(!same)for(Object ep:selected)if(str(ep,"nb").equals(str(model,"nb"))){same=true;break;}
-            if(!same || !nextRoot.isAttachedToWindow())return;
+            if(!same)for(Job j:jobs)if(j.id.equals(str(model,"nb"))){same=true;break;}
+            if(!same||!nextRoot.isAttachedToWindow())return;
             try{
                 Object f=invokeStatic(P+"jl3","b",nextRoot);
                 if(!cls(P+"d15").isInstance(f))return;
                 root=nextRoot;nativeButton=button;fragment=f;
-                if(paused){paused=false;MAIN.post(()->poll(serial));}
             }catch(Throwable e){log(ctx,"rebind",e);}
         }
-        void show(){
-            if(dialog!=null && dialog.isShowing())return;
-            dialog=new Dialog(ctx);LinearLayout p=panel(ctx);
-            p.addView(label(ctx,"تنزيل الموسم",23,Color.WHITE));
-            status=label(ctx,message,18,Color.WHITE);p.addView(status,new LinearLayout.LayoutParams(-1,0,1));
-            LinearLayout actions=row(ctx);
-            TextView hide=action(ctx,"إخفاء",false);hide.setOnClickListener(v->dialog.dismiss());
-            TextView stop=action(ctx,"إيقاف المتبقي",false);stop.setOnClickListener(v->finish("تم إيقاف المتبقي؛ التنزيل الجاري لا يتغير"));
-            actions.addView(hide,new LinearLayout.LayoutParams(0,dp(ctx,48),1));
-            LinearLayout.LayoutParams stopLp=new LinearLayout.LayoutParams(0,dp(ctx,48),1);
-            stopLp.setMargins(dp(ctx,8),0,0,0);actions.addView(stop,stopLp);p.addView(actions);
-            display(dialog,p,ctx);
+        void show(Context context){
+            if(dialog!=null&&dialog.isShowing())return;
+            dialog=new Dialog(context);LinearLayout p=panel(context);
+            LinearLayout header=row(context);
+            TextView title=label(context,"تنزيلات الموسم",20,Color.WHITE);title.setTypeface(null,1);
+            header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+            TextView hide=action(context,"×",false);hide.setOnClickListener(v->dialog.dismiss());header.addView(hide,new LinearLayout.LayoutParams(dp(context,40),dp(context,40)));
+            p.addView(header);p.addView(label(context,wanted+"p",12,0xFFABBBC5));
+            LinearLayout sum=row(context);summary=label(context,"",13,Color.WHITE);percentage=label(context,"",13,Color.WHITE);
+            sum.addView(summary,new LinearLayout.LayoutParams(0,-2,1));sum.addView(percentage);
+            p.addView(sum);overall=new Meter(context);p.addView(overall,new LinearLayout.LayoutParams(-1,dp(context,5)));
+            ScrollView scroll=new ScrollView(context);LinearLayout list=new LinearLayout(context);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
+            for(Job j:jobs){
+                LinearLayout group=new LinearLayout(context);group.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout line=row(context);
+                TextView titleEp=label(context,"الحلقة "+j.number,14,Color.WHITE);
+                line.addView(titleEp,new LinearLayout.LayoutParams(0,-2,1));j.detail=label(context,"",12,0xFFABBBC5);line.addView(j.detail);
+                group.addView(line);j.meter=new Meter(context);group.addView(j.meter,new LinearLayout.LayoutParams(-1,dp(context,4)));
+                View gap=new View(context);group.addView(gap,new LinearLayout.LayoutParams(-1,dp(context,7)));
+                list.addView(group,new LinearLayout.LayoutParams(-1,dp(context,49)));
+            }
+            LinearLayout.LayoutParams listLp=new LinearLayout.LayoutParams(-1,listHeight(context,jobs.size(),49,215));listLp.setMargins(0,dp(context,10),0,dp(context,8));p.addView(scroll,listLp);
+            LinearLayout actions=row(context);
+            TextView close=action(context,"إخفاء",false);close.setOnClickListener(v->dialog.dismiss());
+            actions.addView(close,new LinearLayout.LayoutParams(0,dp(context,44),1));
+            stopAction=action(context,"إيقاف المتبقي",false);stopAction.setTextColor(0xFFE1AAA7);
+            stopAction.setOnClickListener(v->stopRemaining());
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(context,44),1);lp.setMargins(dp(context,8),0,0,0);actions.addView(stopAction,lp);p.addView(actions);
+            Dialog shown=dialog;
+            shown.setOnDismissListener(d->{if(dialog==shown){dialog=null;summary=null;percentage=null;overall=null;stopAction=null;for(Job j:jobs){j.detail=null;j.meter=null;}}});
+            refresh();display(shown,p,context);
         }
-        void say(String s){message=s;if(status!=null)status.setText(s);}
-        void next(){
-            release();serial++;launched=false;paused=false;recordSeen=false;missingSince=0;
-            if(index>=selected.size()){finish("اكتمل التنزيل: "+(index-skipped)+" / "+selected.size()+(skipped>0?"، تعذر "+skipped:""));return;}
-            say("الحلقة "+str(selected.get(index),"episodeNummer")+"  •  "+(index+1)+" / "+selected.size()+"\nجارٍ التحقق…");
-            poll(serial);
+        void next(){tick();}
+        void tick(){
+            if(active!=this||finished)return;
+            long t=now();
+            for(Job j:jobs){
+                if(j.state==State.PREPARING&&t-j.prepareSince>=45000){
+                    if(pending!=null&&pending.job==j)pending=null;error(j,"انتهت مهلة تجهيز الحلقة",null);
+                }
+                if((j.state==State.ACTIVE||j.state==State.REGISTERING)&&!j.querying&&(j.lastPoll==0||t-j.lastPoll>=POLL_MS))poll(j);
+            }
+            // A single native details/quality pipeline at a time; wait for its real
+            // registration before launching another. Native transfers can overlap.
+            int slots=0;boolean preparing=false;
+            for(Job j:jobs){if(j.occupied())slots++;if(j.state==State.CHECKING||j.state==State.PREPARING||j.state==State.REGISTERING)preparing=true;}
+            if(!stopped&&!preparing&&pending==null&&slots<MAX_PARALLEL&&t>=nextStart&&root.isAttachedToWindow()){
+                for(Job j:jobs)if(j.state==State.WAITING){j.state=State.CHECKING;poll(j);break;}
+            }
+            refresh();
+            if(allTerminal()){finish();return;}
+            MAIN.postDelayed(this::tick,TICK_MS);
         }
-        void poll(int token){
-            if(!live(token))return;
+        boolean allTerminal(){for(Job j:jobs)if(!j.terminal())return false;return true;}
+        void poll(Job j){
+            if(active!=this||j.querying||j.terminal())return;
+            j.querying=true;j.lastPoll=now();
             try{
-                Object dao=invokeStatic(P+"vy0","b");
-                String id=str(selected.get(index),"nb");
-                AtomicBoolean delivered=new AtomicBoolean();
+                Object dao=invokeStatic(P+"vy0","b");AtomicBoolean delivered=new AtomicBoolean();
                 java.util.function.Consumer<Object> result=o->{
                     if(delivered.compareAndSet(false,true))MAIN.post(()->{
-                        if(!live(token))return;
-                        try{if(o!=null)invokeStatic(P+"j96","i",o);handle(token,o);}
-                        catch(Throwable e){fail("تعذر التحقق من التنزيل",e);}
+                        if(active!=this||j.terminal())return;
+                        j.querying=false;
+                        try{if(o!=null)invokeStatic(P+"j96","i",o);handle(j,o);}
+                        catch(Throwable e){error(j,"تعذر التحقق من التنزيل",e);}
                     });
                 };
                 Object continuation=Proxy.newProxyInstance(cls(P+"ud0").getClassLoader(),new Class[]{cls(P+"ud0")},(proxy,m,args)->{
@@ -435,58 +522,84 @@ public final class SeasonDownload {
                     if(m.getName().equals("i")){result.accept(args[0]);return null;}
                     return objectMethod(proxy,m,args);
                 });
-                Object returned=invoke(dao,"e",id,continuation);
+                Object returned=invoke(dao,"e",j.id,continuation);
                 if(returned!=staticField(P+"te0","r"))result.accept(returned);
-                MAIN.postDelayed(()->{if(live(token)&&delivered.compareAndSet(false,true))fail("انتهت مهلة التحقق",null);},20000);
-            }catch(Throwable e){fail("تعذر التحقق من التنزيل",e);}
+                MAIN.postDelayed(()->{if(active==this&&delivered.compareAndSet(false,true)){j.querying=false;stopRemaining();error(j,"انتهت مهلة التحقق",null);}},20000);
+            }catch(Throwable e){j.querying=false;stopRemaining();error(j,"تعذر التحقق من التنزيل",e);}
         }
-        void handle(int token,Object record){
-            if(record!=null && !clsUnchecked(P+"pw0",record)){fail("حالة تنزيل غير معروفة",null);return;}
-            Object state=field(record,"z");
-            String nativeState=record==null?null:state instanceof Enum?((Enum<?>)state).name():"UNKNOWN";
-            if(record!=null && !recordSeen){recordSeen=true;DebugLog.log(ctx,"Season48: native download record visible ("+nativeState+")");}
-            switch(SeasonDownloadPolicy.status(nativeState,launched)){
-                case NEXT: DebugLog.log(ctx,"Season48: episode completed");index++;next();return;
-                case STOP: fail("توقف تنزيل الحلقة "+str(selected.get(index),"episodeNummer")+" ("+nativeState+")",null);return;
-                case START: requestNative(token);return;
-                case WAIT:
-                    if(nativeState==null){
-                        if(missingSince==0)missingSince=android.os.SystemClock.elapsedRealtime();
-                        if(android.os.SystemClock.elapsedRealtime()-missingSince>30000){
-                            fail(recordSeen?"اختفى سجل التنزيل الأصلي":"لم يسجّل التطبيق التنزيل؛ تحقق من قسم التنزيلات",null);return;}
-                    }else{launched=true;missingSince=0;}
-                    say("الحلقة "+str(selected.get(index),"episodeNummer")+"  •  "+(index+1)+" / "+selected.size()+
-                        (nativeState==null?"\nبانتظار تسجيل التنزيل":"\nبانتظار اكتمال التنزيل الأصلي"));
-                    MAIN.postDelayed(()->poll(token),1800);return;
+        void handle(Job j,Object record){
+            if(record==null){
+                if(j.state==State.CHECKING){if(stopped){j.state=State.CANCELLED;return;}requestNative(j);return;}
+                if(j.missingSince==0)j.missingSince=now();
+                if(now()-j.missingSince>=30000){stopRemaining();error(j,j.seen?"اختفى سجل التنزيل":"لم يسجّل التطبيق التنزيل",null);}
+                return;
             }
+            if(!clsUnchecked(P+"pw0",record)){error(j,"سجل تنزيل غير معروف",null);return;}
+            Object s=field(record,"z");String nativeState=s instanceof Enum?((Enum<?>)s).name():"UNKNOWN";
+            if(!j.seen)DebugLog.log(ctx,"Season49: native record "+j.number+" "+nativeState);
+            j.seen=true;j.missingSince=0;j.nativeState=nativeState;
+            j.bytes=nonnegative(field(record,"t"));j.total=nonnegative(field(record,"y"));
+            if("COMPLETED".equals(nativeState)){j.state=State.DONE;release(j);}
+            else if(SeasonDownloadPolicy.status(nativeState,true)==SeasonDownloadPolicy.Action.WAIT){j.state=State.ACTIVE;}
+            else{error(j,"توقف التنزيل ("+nativeState+")",null);}
+            refresh();
         }
-        void requestNative(int token){
-            if(!live(token)||pending!=null)return;
-            if(!root.isAttachedToWindow()){
-                paused=true;say("ارجع إلى صفحة المسلسل لبدء الحلقة التالية");
-                DebugLog.log(ctx,"Season48: next episode paused away from details");return;
+        void requestNative(Job j){
+            if(active!=this||stopped){j.state=State.CANCELLED;return;}
+            if(!root.isAttachedToWindow()){j.state=State.WAITING;return;}
+            if(pending!=null){j.state=State.WAITING;return;}
+            Launch l=new Launch(this,j);pending=l;j.state=State.PREPARING;j.prepareSince=now();
+            try{invoke(fragment,"n2",j.episode,nativeButton);}
+            catch(Throwable e){if(pending==l)pending=null;error(j,"تعذر تشغيل زر الحلقة الأصلي",e);}
+        }
+        void release(Job j){
+            if(j.scope!=null){try{invoke(invoke(j.scopeOwner,"getLifecycle"),"c",j.scope);}catch(Throwable ignored){}j.scope=null;j.scopeOwner=null;}
+        }
+        void error(Job j,String reason,Throwable e){
+            if(j.terminal())return;
+            if(e!=null)log(ctx,"episode "+j.number,e);
+            if(pending!=null&&pending.job==j)pending=null;
+            j.state=State.ERROR;j.error=reason;release(j);refresh();
+            DebugLog.log(ctx,"Season49: episode "+j.number+" "+reason);
+        }
+        void stopRemaining(){
+            stopped=true;for(Job j:jobs)if(j.state==State.WAITING)j.state=State.CANCELLED;refresh();
+        }
+        void refresh(){
+            if(summary==null)return;
+            int done=0,sum=0,waiting=0,failed=0,running=0;
+            Job firstWaiting=null;
+            for(Job j:jobs){if(j.state==State.WAITING){waiting++;if(firstWaiting==null)firstWaiting=j;}if(j.occupied())running++;}
+            for(Job j:jobs){
+                if(j.state==State.DONE)done++;if(j.state==State.ERROR)failed++;sum+=j.percent();
+                String message;
+                switch(j.state){
+                    case DONE:message="✓ مكتملة";break;
+                    case ERROR:message=j.error;break;
+                    case CANCELLED:message="أُلغيت";break;
+                    case CHECKING:case PREPARING:message="جارٍ التجهيز";break;
+                    case REGISTERING:message="بانتظار تسجيل التنزيل";break;
+                    case ACTIVE:
+                        if("PENDING".equals(j.nativeState))message="في طابور التطبيق";
+                        else if("RETRY".equals(j.nativeState))message="إعادة المحاولة";
+                        else message=j.total>0?j.percent()+"%  •  "+mb(j.bytes)+" / "+mb(j.total):"جارٍ التنزيل  •  "+mb(j.bytes);
+                        break;
+                    default:
+                        message=!root.isAttachedToWindow()?"بانتظار العودة للصفحة":j==firstWaiting&&running<MAX_PARALLEL&&nextStart>now()?"تبدأ خلال "+((nextStart-now()+999)/1000)+" ث":"في الانتظار";
+                }
+                if(j.detail!=null){setText(j.detail,message);j.detail.setTextColor(j.state==State.DONE?0xFF9AD7B6:j.state==State.ERROR?0xFFE1AAA7:0xFFABBBC5);}
+                if(j.meter!=null)j.meter.update(j.percent());
             }
-            Object episode=selected.get(index);
-            Launch l=new Launch(this,str(episode,"nb"),token);pending=l;
-            say("الحلقة "+str(episode,"episodeNummer")+"  •  "+(index+1)+" / "+selected.size()+"\nجارٍ تجهيز التنزيل الأصلي…");
-            try{
-                DebugLog.log(ctx,"Season48: invoking original episode button");
-                // Exact same handler as tapping a single episode's native download icon.
-                invoke(fragment,"n2",episode,nativeButton);
-                MAIN.postDelayed(()->{
-                    if(live(token)&&pending==l){pending=null;fail("لم تظهر الجودات الأصلية في الوقت المحدد",null);}
-                },45000);
-            }catch(Throwable e){if(pending==l)pending=null;fail("تعذر تشغيل زر الحلقة الأصلي",e);}
+            int pct=sum/jobs.size();setText(summary,done+" من "+jobs.size()+" مكتملة"+(failed>0?"  •  تعذر "+failed:""));
+            setText(percentage,pct+"%");overall.update(pct);
+            stopAction.setEnabled(waiting>0&&!stopped);stopAction.setAlpha(waiting>0&&!stopped?1f:.45f);
         }
-        void release(){
-            if(pending!=null&&pending.batch==this)pending=null;
-            if(scope!=null){
-                try{invoke(invoke(scopeOwner,"getLifecycle"),"c",scope);}catch(Throwable ignored){}
-                scope=null;scopeOwner=null;
-            }
+        void finish(){
+            if(active!=this)return;
+            finished=true;active=null;int completed=0;for(Job j:jobs){release(j);if(j.state==State.DONE)completed++;}
+            refresh();toast(ctx,"اكتمل "+completed+" من "+jobs.size()+" حلقة");
         }
-        void fail(String s,Throwable e){if(e!=null)log(ctx,"batch",e);finish(s);}
-        void finish(String s){if(active!=this)return;active=null;serial++;release();if(dialog!=null)dialog.dismiss();toast(ctx,s);DebugLog.log(ctx,"Season48: "+s);}
+        static String mb(long size){return String.format(Locale.US,"%.1f MB",size/1048576.0);}
     }
 
     private static Object consumer(java.util.function.Consumer<Object> fn)throws Exception{
@@ -498,7 +611,7 @@ public final class SeasonDownload {
     private static Object objectMethod(Object p,Method m,Object[] a){
         if(m.getName().equals("hashCode"))return System.identityHashCode(p);
         if(m.getName().equals("equals"))return p==a[0];
-        if(m.getName().equals("toString"))return "Season48 callback";
+        if(m.getName().equals("toString"))return "Season49 callback";
         return null;
     }
     private static Class<?> cls(String n)throws Exception{return Class.forName(n,false,SeasonDownload.class.getClassLoader());}
@@ -516,13 +629,18 @@ public final class SeasonDownload {
         for(Class<?> k=c;k!=null;k=k.getSuperclass())for(Method m:k.getDeclaredMethods())if(m.getName().equals(n)&&(o!=null||Modifier.isStatic(m.getModifiers()))&&matches(m.getParameterTypes(),a)){m.setAccessible(true);return m.invoke(o,a);}
         throw new NoSuchMethodException(c.getName()+"."+n);
     }
+    private static void setText(TextView v,String text){if(!text.contentEquals(v.getText()))v.setText(text);}
     private static int dp(Context c,int n){return Math.round(c.getResources().getDisplayMetrics().density*n);}
     private static GradientDrawable shape(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(r);return d;}
     private static TextView label(Context c,String s,int size,int color){TextView t=new TextView(c);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);t.setPadding(dp(c,4),dp(c,6),dp(c,4),dp(c,6));return t;}
-    private static TextView action(Context c,String s,boolean prime){TextView t=label(c,s,15,prime?0xFF10202A:Color.WHITE);t.setGravity(Gravity.CENTER);t.setBackground(shape(prime?0xFFF5F8FA:0xFF263741,dp(c,18)));t.setPadding(dp(c,18),dp(c,12),dp(c,18),dp(c,12));return t;}
+    private static TextView action(Context c,String s,boolean prime){TextView t=label(c,s,14,prime?0xFF10202A:Color.WHITE);t.setGravity(Gravity.CENTER);t.setBackground(shape(prime?0xFFF5F8FA:0xFF263741,dp(c,12)));t.setPadding(dp(c,12),0,dp(c,12),0);t.setSingleLine(true);return t;}
     private static LinearLayout row(Context c){LinearLayout l=new LinearLayout(c);l.setGravity(Gravity.CENTER_VERTICAL);l.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);return l;}
-    private static LinearLayout panel(Context c){LinearLayout l=new LinearLayout(c);l.setOrientation(LinearLayout.VERTICAL);l.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);l.setPadding(dp(c,20),dp(c,16),dp(c,20),dp(c,16));l.setBackground(shape(0xFF14252F,dp(c,22)));return l;}
-    private static void display(Dialog d,LinearLayout p,Context c){d.requestWindowFeature(Window.FEATURE_NO_TITLE);d.setContentView(p);d.show();Window w=d.getWindow();if(w!=null){w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));w.setLayout(Math.min(dp(c,760),(int)(c.getResources().getDisplayMetrics().widthPixels*.86)),Math.min(dp(c,570),(int)(c.getResources().getDisplayMetrics().heightPixels*.88)));}}
+    private static LinearLayout panel(Context c){LinearLayout l=new LinearLayout(c);l.setOrientation(LinearLayout.VERTICAL);l.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);l.setPadding(dp(c,20),dp(c,14),dp(c,20),dp(c,16));l.setBackground(shape(0xFF14252F,dp(c,20)));return l;}
+    private static int listHeight(Context c,int rows,int rowDp,int reservedDp){
+        int screen=c.getResources().getDisplayMetrics().heightPixels;
+        return Math.min(dp(c,Math.min(rows*rowDp,260)),Math.max(dp(c,48),(int)(screen*.86)-dp(c,reservedDp)));
+    }
+    private static void display(Dialog d,LinearLayout p,Context c){d.requestWindowFeature(Window.FEATURE_NO_TITLE);d.setContentView(p);d.show();Window w=d.getWindow();if(w!=null){w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));w.setLayout(Math.min(dp(c,570),(int)(c.getResources().getDisplayMetrics().widthPixels*.86)),-2);}}
     private static void toast(Context c,String s){Toast.makeText(c,s,Toast.LENGTH_LONG).show();}
     private static void log(Context c,String where,Throwable e){
         Throwable cause=e;
@@ -530,6 +648,6 @@ public final class SeasonDownload {
         String detail=cause.getClass().getSimpleName();
         if(cause instanceof NoSuchMethodException && cause.getMessage()!=null
                 && cause.getMessage().matches("[A-Za-z0-9_.$]+")) detail+=" "+cause.getMessage();
-        DebugLog.log(c,"Season48: "+where+" "+detail);
+        DebugLog.log(c,"Season49: "+where+" "+detail);
     }
 }

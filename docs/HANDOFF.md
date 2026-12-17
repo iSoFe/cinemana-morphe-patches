@@ -1,3 +1,14 @@
+# UPDATE v23 (17 December 2026) - READ FIRST
+Apply after Stage 48. Compact centered progress dialog uses actual native
+download records, three batch slots and a minimum 3 s native-start interval.
+The native details handler still selects the target episode; it is not a
+detached service. Return to the matching details page if more jobs are queued
+while browsing elsewhere. Native Downloads remains the source of truth for
+the transfer itself. Device-test the dialog footer, 240p/2160p popup, three
+parallel registrations, progress bytes, hiding/reopening and stop remaining.
+Future configuration of quality/start interval/max concurrent transfers is
+deferred.
+
 # UPDATE v22 (17 December 2026) - READ FIRST
 Stage 48 routes season download through the original per-episode button
 handler, derives quality choices from actual transcodes, and distinguishes

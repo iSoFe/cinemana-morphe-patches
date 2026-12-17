@@ -733,3 +733,28 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   initialization, absent record, completion gate, pause/resume, real six
   resolutions. Compiled against Android stubs; device and real APK build
   still required. Stage 47 build follow-up is the tested baseline.
+
+## Stage 49: concurrent season downloads and progress
+- Keep Stage 48's proven native episode handler and real quality lookup;
+  only one native preparation/quality callback may be in flight at a time.
+  Launch up to three selected episode transfers, with at least 3000 ms
+  between native starts. Wait for native registration before the next start.
+  Refill a freed slot without waiting for the other two to finish.
+- Track independent native DAO records. The APK's DownloadItem.toString
+  confirms fields t = progressBytes, y = sizeBytes, z = status.
+  Show real per-episode bytes/percentage (unknown size stays unknown),
+  completed count, and mean of per-episode percentages. No fake progress.
+- Centered compact progress dialog opens immediately, can hide/reopen during
+  the batch, and stays visible on completion. Waiting, countdown, native
+  pending/retry, completed, cancellation and error states are distinct.
+  Stop remaining cancels waiting jobs, not already preparing/native transfers.
+- Preserve the selection layout, reserve fixed footer space and cap only the
+  scrollable episode list. Add anchored rounded quality popup.
+- Detached details page pauses new native starts; registered transfers
+  continue and the queue resumes on return. No background service or
+  changes to the original downloader. Future settings for quality, delay
+  and concurrency remain deferred.
+- Tested via native/Android stubs with virtual clock, exact 3 s spacing,
+  three occupied slots, real byte fields, aggregate, hide/reopen, detached
+  resume, stopping remaining, and completion. Device rendering and actual
+  concurrent transfer remain to be verified.
