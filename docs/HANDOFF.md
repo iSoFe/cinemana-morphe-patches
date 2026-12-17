@@ -1,3 +1,12 @@
+# UPDATE v27 (17 December 2026) - READ FIRST
+Stage 53 changes only the native categories page on landscape tablets:
+four columns, two full rows in the recycler viewport, native vertical scroll,
+existing category cards, images, labels, actions, order and navigation.
+Uses ni1.i -> fo3.c native span binding and original GridLayoutManager.
+Portrait/phones stay original. Check landscape/portrait rotation and tapping
+categories on the tablet. Gradle wrapper cannot download in local environment;
+do not claim full build success until CI completes.
+
 # UPDATE v26 (17 December 2026) - READ FIRST
 Stage 52 extends the Stage 51 compact quality popup to the movie hero
 download button on landscape tablets, using the same Menu and native

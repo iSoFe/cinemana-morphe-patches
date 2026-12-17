@@ -814,3 +814,26 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   quality identity and immediate callback, 4K, full-circle anchor, cancellation,
   non-target and portrait fallback, Stage 51 and Stage 50 regression.
   Android APK build and real tablet UI/download verification remain necessary.
+
+## Stage 53: landscape tablet categories grid
+- User approved exactly four cards per row, two full visible rows (eight
+  cards), vertical scroll for the rest. No other category redesign.
+- Native APK: CategoriesFragment bx.onViewCreated sets adapter ax on mi1.M.
+  FragmentCategoriesBindingImpl ni1.i calls fo3.c(RecyclerView, Integer(2))
+  with v0/v1. The shared adapter uses native GridLayoutManager.P1 (span
+  count; field X). Only that specific binding call is adjusted by the patch.
+- Native category item res/OR.xml has CardView match width/wrap height,
+  8dp margins and SimpleDraweeView 1.6 aspect ratio constrained to all four
+  sides, plus the original label/gradient/click foreground. Calculate the
+  card height from half the measured recycler viewport minus native padding
+  and item margins. Disable only the image aspect ratio and set image height
+  to match constraints so it fills the resized card. Preserve existing
+  images, Fresco scale and gradient, labels, ordering and native clicks.
+- Keep the original adapter, manager and vertical scroll. Apply to visible
+  and newly attached cards, reflow on viewport changes; restore native span,
+  card size and image aspect on rotation to portrait. Phones unchanged.
+- Stub Java tests passed for four spans, two rows including margins, native
+  click, viewport resize, new/recycled cards, landscape->portrait->landscape
+  and small-screen gating. APK call/field/method signatures checked directly.
+  Full Gradle build attempted but wrapper download failed (network unreachable).
+  GitHub Actions and actual tablet rendering/scrolling still need verification.
