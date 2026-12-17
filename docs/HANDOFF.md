@@ -1,3 +1,14 @@
+# Stage 67b — Downloads tab restore, RTL and cancellation
+User confirmed Stage 67a device install; queue capsule visible, but group ->
+Items still selected wrong content. APK confirms ViewPager2.c(IZ) is the
+direct switch and prior two-argument setCurrentItem did not exist. Fix physical
+and logical page restore, distinct menu icon views and RTL season/duration.
+Paused old menu is gx0.t; intercept only that sheet. Queue cancel is explicit,
+native-backed and blocks resume while cleanup is pending. Previously seen
+missing native records are retired after confirmation, not restarted.
+See STATUS Stage 67b for tests, native method chain, and late-registration
+limitation. Do not treat mock tests as an actual build.
+
 # Stage 67 — Downloads queue, tab return and duration
 Stage 67a: CI reported a Java nested Entry type clash in DownloadDuration67;
 renamed to DurationEntry and explicitly qualified the generic override.

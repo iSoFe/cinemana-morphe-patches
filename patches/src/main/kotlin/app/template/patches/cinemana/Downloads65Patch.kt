@@ -16,6 +16,7 @@ private object Downloads65GroupBind : Fingerprint(definingClass = "Lcom/shabakat
 private object Downloads65Open : Fingerprint(definingClass = "Lcom/shabakaty/downloader/ew0;", name = "w1")
 private object Downloads65MovieMenu : Fingerprint(definingClass = "Lcom/shabakaty/downloader/bx0;", name = "D0")
 private object Downloads66GroupMenu : Fingerprint(definingClass = "Lcom/shabakaty/downloader/ew0;", name = "s")
+private object Downloads67bPausedMenu : Fingerprint(definingClass = "Lcom/shabakaty/downloader/gx0;", name = "t")
 private object Downloads65Capture : Fingerprint(definingClass = "Lcom/shabakaty/downloader/qx0;", name = "h")
 private const val D65 = "Lapp/template/extension/Downloads65;"
 
@@ -63,6 +64,15 @@ val downloads65Patch = patch(
             if-eqz v0, :downloads66_native
             return-void
             :downloads66_native
+            nop
+        """.trimIndent())
+        Downloads67bPausedMenu.method.addInstructions(0, """
+            invoke-static { p0 }, $D65->pausedMenu(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :downloads67b_native
+            sget-object v0, Lcom/shabakaty/downloader/qv4;->a:Lcom/shabakaty/downloader/qv4;
+            return-object v0
+            :downloads67b_native
             nop
         """.trimIndent())
         Downloads65Capture.method.addInstruction(0,

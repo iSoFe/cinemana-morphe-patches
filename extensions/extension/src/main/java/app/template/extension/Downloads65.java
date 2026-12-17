@@ -62,7 +62,7 @@ public final class Downloads65 {
             }
         });
         Object[] full=Arrays.copyOf(args,args.length+1);full[args.length]=continuation;
-        Object r=call(o,n,full);
+        Object r=o instanceof Class?invoke((Class<?>)o,null,n,full):call(o,n,full);
         if(r==staticValue(P+"te0","r")){if(!latch.await(20,TimeUnit.SECONDS))throw new TimeoutException(n);r=response.get();}
         stat(P+"j96","i",r);return r;
     }
@@ -110,11 +110,11 @@ public final class Downloads65 {
     }
     private static final class ItemRow extends Row {
         final View poster,play,button,rating,guideline;final TextView title,episode,size;final Artwork art;
-        final float nativeAspect; final int oldPlay,oldRating,oldSizeGravity,oldSizeAlignment; final float oldTitle,oldEpisode,oldSize;
+        final float nativeAspect; final int oldPlay,oldRating,oldSizeGravity,oldSizeAlignment,oldEpisodeDirection; final float oldTitle,oldEpisode,oldSize;
         Object model; CharSequence nativeEpisodeText=""; int nativeEpisodeVisibility=View.GONE;
         ItemRow(ViewGroup root)throws Exception{super(root);poster=find(root,"simpleDraweeView2");play=find(root,"imageView4");button=find(root,"download_button");rating=find(root,"download_rating_imdb");guideline=find(root,"guideline3");
             title=(TextView)find(root,"download_title");episode=(TextView)find(root,"download_season_and_episode");size=(TextView)find(root,"download_size");
-            save(poster,button,title,episode,size,rating);nativeAspect=((Number)call(poster,"getAspectRatio")).floatValue();oldPlay=play.getVisibility();oldRating=rating.getVisibility();oldTitle=title.getTextSize();oldEpisode=episode.getTextSize();oldSize=size.getTextSize();oldSizeGravity=size.getGravity();oldSizeAlignment=size.getTextAlignment();
+            save(poster,button,title,episode,size,rating);nativeAspect=((Number)call(poster,"getAspectRatio")).floatValue();oldPlay=play.getVisibility();oldRating=rating.getVisibility();oldTitle=title.getTextSize();oldEpisode=episode.getTextSize();oldSize=size.getTextSize();oldSizeGravity=size.getGravity();oldSizeAlignment=size.getTextAlignment();oldEpisodeDirection=episode.getTextDirection();
             art=new Artwork(root.getContext());art.setOnClickListener(v->poster.performClick());
         }
         @Override void apply()throws Exception{
@@ -125,7 +125,7 @@ public final class Downloads65 {
             constrain(title,0,-2,poster.getId(),button.getId(),0,-1,gap,dp(root,16));
             constrain(episode,0,-2,poster.getId(),button.getId(),title.getId(),-1,gap,dp(root,4));
             constrain(size,0,-2,poster.getId(),button.getId(),episode.getId(),-1,gap,dp(root,4));
-            size.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);size.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            episode.setTextDirection(rtl(root)?View.TEXT_DIRECTION_RTL:View.TEXT_DIRECTION_LTR);size.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);size.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             // Root height is derived from the poster plus normal margins; no percentage guideline.
             title.setTextSize(17);title.setMaxLines(1);title.setEllipsize(TextUtils.TruncateAt.END);episode.setTextSize(13);size.setTextSize(13);
             if(art.getParent()==null)root.addView(art,constraint(w,h,"s","0","h","0","k","0"));
@@ -143,7 +143,7 @@ public final class Downloads65 {
             }
             DownloadDuration67.bind(episode,prefix,str(model,"id"),str(model,"path"),num(model,"sizeMB"));
         }
-        @Override void restore(){super.restore();try{call(poster,"setAspectRatio",nativeAspect);}catch(Exception ignored){}play.setVisibility(oldPlay);rating.setVisibility(oldRating);title.setTextSize(0,oldTitle);episode.setTextSize(0,oldEpisode);size.setTextSize(0,oldSize);size.setGravity(oldSizeGravity);size.setTextAlignment(oldSizeAlignment);DownloadDuration67.clear(episode);episode.setText(nativeEpisodeText);episode.setVisibility(nativeEpisodeVisibility);art.setVisibility(View.GONE);art.picture=null;art.key="";}
+        @Override void restore(){super.restore();try{call(poster,"setAspectRatio",nativeAspect);}catch(Exception ignored){}play.setVisibility(oldPlay);rating.setVisibility(oldRating);title.setTextSize(0,oldTitle);episode.setTextSize(0,oldEpisode);size.setTextSize(0,oldSize);size.setGravity(oldSizeGravity);size.setTextAlignment(oldSizeAlignment);episode.setTextDirection(oldEpisodeDirection);DownloadDuration67.clear(episode);episode.setText(nativeEpisodeText);episode.setVisibility(nativeEpisodeVisibility);art.setVisibility(View.GONE);art.picture=null;art.key="";}
     }
     static final class Artwork extends View {
         Bitmap picture;String key="";final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
@@ -205,8 +205,23 @@ public final class Downloads65 {
     }catch(Throwable e){log("page "+e.getClass().getSimpleName());}});}
     private static void selectNative(View pager,View tabs,int n)throws Exception{
         n=Math.max(0,Math.min(n,1));Object tab=call(tabs,"g",n);
+        // APK 5.3.3: c(int,boolean) is the actual non-animated setter.
+        // Correct the physical snap first if restored state reports a stale logical page.
+        int actual=snappedPage(pager);
+        if(actual>=0&&actual!=n&&((Number)call(pager,"getCurrentItem")).intValue()==n)call(pager,"e");
+        if(((Number)call(pager,"getCurrentItem")).intValue()!=n)call(pager,"c",n,false);
         if(((Number)call(tabs,"getSelectedTabPosition")).intValue()!=n)call(tabs,"j",tab,true);
-        if(((Number)call(pager,"getCurrentItem")).intValue()!=n)call(pager,"setCurrentItem",n,false);
+    }
+    private static int snappedPage(View pager){
+        try{
+            if(((Number)call(pager,"getScrollState")).intValue()!=0)return -1;
+            Object lm=f(pager,"x"),snap=f(pager,"B");Object displayed=call(snap,"d",lm);
+            return displayed instanceof View?((Number)call(lm,"Z",displayed)).intValue():-1;
+        }catch(Throwable ignored){return -1;}
+    }
+    private static boolean wrongPage(View pager,int n)throws Exception{
+        int physical=snappedPage(pager);
+        return ((Number)call(pager,"getCurrentItem")).intValue()!=n||(physical>=0&&physical!=n);
     }
     private static ViewGroup.MarginLayoutParams overlayParams(ViewGroup host,int w,int h,int gravity,int bottom)throws Exception{
         ViewGroup.MarginLayoutParams p;
@@ -263,7 +278,7 @@ public final class Downloads65 {
                 Integer requested=activity==null?null:RETURN.remove(activity);
                 if(requested!=null){log("Stage67 return tab="+requested);select(requested);return;}
                 if(capsule.getVisibility()!=View.VISIBLE)capsule.setVisibility(View.VISIBLE);
-                if(current<2&&(((Number)call(pager,"getCurrentItem")).intValue()!=current||
+                if(current<2&&(wrongPage(pager,current)||
                     ((Number)call(tabs,"getSelectedTabPosition")).intValue()!=current)){
                     long now=android.os.SystemClock.uptimeMillis();
                     if(repairs<8&&now-lastRepair>=100){lastRepair=now;repairs++;applySelection();root.postDelayed(()->root.invalidate(),180);}
@@ -367,12 +382,33 @@ public final class Downloads65 {
         View anchor=groupAnchor(root,group);if(!attached(anchor))return false;
         popup(anchor,new String[]{tr(anchor,"إعادة تسمية","Rename"),tr(anchor,"حذف","Delete")},i->nativeAction(anchor,i==0?"cw0":"bw0",fragment,group));return true;
     }catch(Throwable e){log("Stage66 group menu "+e.getClass().getSimpleName());return false;}}
+    private static View itemAnchor(View v,String id){
+        Object tag=v.getTag(ROW);
+        if(tag instanceof ItemRow&&id.equals(str(((ItemRow)tag).model,"id")))return ((ItemRow)tag).button;
+        if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){View anchor=itemAnchor(g.getChildAt(i),id);if(anchor!=null)return anchor;}}
+        return null;
+    }
+    // Only the native paused-download sheet gx0; preserve native actions and portrait.
+    public static boolean pausedMenu(Object worker){try{
+        Object fragment=f(worker,"v"),record=f(worker,"w");View root=(View)call(fragment,"getView");
+        if(root==null||!enabled(root))return false;
+        View anchor=itemAnchor(root,str(record,"id"));if(!attached(anchor))return false;
+        popup(anchor,new String[]{tr(anchor,"استئناف","Resume"),tr(anchor,"حذف التنزيل","Delete download")},i->{
+            if(i==0){if(!SeasonDownload.resume67(str(record,"id")))nativeAction(anchor,"kx0",fragment,record);}
+            else nativeAction(anchor,"lx0",fragment,record);
+        });return true;
+    }catch(Throwable e){log("Stage67b paused menu "+e.getClass().getSimpleName());return false;}}
     private static void popup(View anchor,String[] names,java.util.function.IntConsumer action){
         LinearLayout body=new LinearLayout(anchor.getContext());body.setOrientation(LinearLayout.VERTICAL);body.setLayoutDirection(rtl(anchor)?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);body.setPadding(dp(anchor,6),dp(anchor,6),dp(anchor,6),dp(anchor,6));
         GradientDrawable bg=rounded(PANEL,dp(anchor,14));bg.setStroke(dp(anchor,1),0xff344a57);
         PopupWindow window=new PopupWindow(body,dp(anchor,230),-2,true);window.setBackgroundDrawable(bg);window.setOutsideTouchable(true);window.setElevation(dp(anchor,12));
         for(int i=0;i<names.length;i++){final int n=i;String name=names[i];String icon=name.equals(tr(anchor,"حذف","Delete"))||name.equals(tr(anchor,"حذف التنزيل","Delete download"))?"×":name.equals(tr(anchor,"إعادة تسمية","Rename"))?"✎":name.equals(tr(anchor,"عرض التفاصيل","View details"))?"ⓘ":name.equals(tr(anchor,"إزالة من المجموعة","Remove from collection"))?"−":"+";
-            TextView row=label(anchor,icon+"   "+name,15,FG);row.setPadding(dp(anchor,12),0,dp(anchor,12),0);row.setOnClickListener(v->{window.dismiss();action.accept(n);});body.addView(row,new LinearLayout.LayoutParams(-1,dp(anchor,44)));}
+            if(name.equals(tr(anchor,"استئناف","Resume")))icon="▶";
+            LinearLayout row=new LinearLayout(anchor.getContext());row.setOrientation(LinearLayout.HORIZONTAL);row.setLayoutDirection(rtl(anchor)?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(anchor,10),0,dp(anchor,10),0);
+            TextView glyph=label(anchor,icon,18,FG);glyph.setGravity(Gravity.CENTER);row.addView(glyph,new LinearLayout.LayoutParams(dp(anchor,32),-1));
+            TextView caption=label(anchor,name,15,FG);caption.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);caption.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            row.addView(caption,new LinearLayout.LayoutParams(0,-1,1));row.setOnClickListener(v->{window.dismiss();action.accept(n);});body.addView(row,new LinearLayout.LayoutParams(-1,dp(anchor,44)));}
         window.showAsDropDown(anchor,0,0,Gravity.START);
     }
     private static void chooseGroup(View root,Object record){Context c=root.getContext();String movieId=str(record,"id");IO.execute(()->{try{
@@ -382,16 +418,54 @@ public final class Downloads65 {
             new AlertDialog.Builder(c).setTitle(tr(root,"\u0627\u062e\u062a\u0631 \u0645\u062c\u0645\u0648\u0639\u0629","Choose collection")).setItems(names,(d,i)->move(root,Collections.singletonList(movieId),num(groups.get(i),"r"))).show();
         });
     }catch(Throwable e){log("groups query "+e.getClass().getSimpleName());failure(root);}});}
+    private static final Set<String> CANCELLING67=new HashSet<>();
+    private static long removalVersion67;
+    private static final Map<String,Long> REMOVED67=new LinkedHashMap<String,Long>(32,.75f,true){
+        @Override protected boolean removeEldestEntry(Map.Entry<String,Long> e){return size()>256;}
+    };
+    static void noteNativeGone67(String id){REMOVED67.put(id,++removalVersion67);}
+    private static boolean stale67(String id,long snapshot){Long removed=REMOVED67.get(id);return removed!=null&&removed>snapshot;}
+    static boolean cancelling67(String id){return CANCELLING67.contains(id);}
+    static void deleteNative67(Context context,String id,int expectedTask,java.util.function.Consumer<Boolean> done){
+        if(id.isEmpty()||!CANCELLING67.add(id)){done.accept(false);return;}
+        Context c=context.getApplicationContext();
+        IO.execute(()->{boolean success=false;try{
+            Object nativeDao=manager(),records=dao(c);
+            Object record=suspended(nativeDao,"e",id),combined=suspended(records,"n",id);
+            if(record!=null){
+                int task=num(record,"r");String path=str(record,"x");
+                if(task==0||path.isEmpty()||(expectedTask!=0&&task!=expectedTask))throw new IllegalStateException("download identity changed");
+                Object service=stat(P+"vy0","c");
+                if(!cls(P+"ey0").isInstance(service))throw new IllegalStateException("native service unavailable");
+                // bx0.h2 -> i44.j -> ey0.k is the original delete route.
+                // Await native clearing instead of deleting arbitrary paths ourselves.
+                suspended(cls(P+"ey0"),"k",service,task,path);
+                if(suspended(nativeDao,"e",id)!=null)throw new IllegalStateException("native task still present");
+            }else if(expectedTask==0&&combined!=null)throw new IllegalStateException("registration pending");
+            if(combined!=null){
+                Object service=stat(P+"vy0","c");
+                for(Object subtitle:list(f(combined,"subtitles"))){
+                    int subTask=num(subtitle,"downloadTaskId");String subPath=str(subtitle,"file");
+                    if(subTask!=0&&!subPath.isEmpty())suspended(cls(P+"ey0"),"k",service,subTask,subPath);
+                }
+            }
+            // by0.l -> qx0.c -> jw0.h, exactly the native item removal.
+            if(suspended(nativeDao,"e",id)!=null)throw new IllegalStateException("download reappeared");
+            if(combined!=null)suspended(records,"h",id);
+            success=true;log("Stage67b native cancellation confirmed");
+        }catch(Throwable e){log("Stage67b cancel "+e.getClass().getSimpleName()+" "+e.getMessage());}
+        final boolean ok=success;MAIN.post(()->{CANCELLING67.remove(id);if(ok)noteNativeGone67(id);done.accept(ok);if(!ok)Toast.makeText(c,"تعذر إلغاء التنزيل / Could not cancel download",Toast.LENGTH_SHORT).show();});});
+    }
     // Live queue view uses the current scheduler, not a second queue.
     private static final class QueueAdapter extends BaseAdapter {
-        final View base; List<SeasonDownload.Queue65> jobs=Collections.emptyList(),nativeJobs=Collections.emptyList();boolean polling;String stamp="";
+        final View base; List<SeasonDownload.Queue65> jobs=Collections.emptyList(),nativeJobs=Collections.emptyList();boolean polling;String stamp="";long nativeSnapshot;
         QueueAdapter(View v){base=v;}
         void refresh(){
             List<SeasonDownload.Queue65> current=SeasonDownload.queue65();Set<String> ids=new HashSet<>();
             for(SeasonDownload.Queue65 j:current)ids.add(j.id);
-            for(SeasonDownload.Queue65 j:nativeJobs)if(!ids.contains(j.id))current.add(j);
-            jobs=current;StringBuilder hash=new StringBuilder();for(SeasonDownload.Queue65 j:jobs)hash.append(j.id).append(j.paused).append(j.cancelable).append(j.percent).append(j.description(rtl(base))).append("|");String fingerprint=hash.toString();if(!fingerprint.equals(stamp)){stamp=fingerprint;notifyDataSetChanged();}
-            if(polling)return;polling=true;Context c=base.getContext().getApplicationContext();
+            for(SeasonDownload.Queue65 j:nativeJobs)if(!ids.contains(j.id)&&!stale67(j.id,nativeSnapshot))current.add(j);
+            jobs=current;StringBuilder hash=new StringBuilder();for(SeasonDownload.Queue65 j:jobs)hash.append(j.id).append(j.paused).append(j.cancelable).append(j.cancelling).append(cancelling67(j.id)).append(j.percent).append(j.description(rtl(base))).append("|");String fingerprint=hash.toString();if(!fingerprint.equals(stamp)){stamp=fingerprint;notifyDataSetChanged();}
+            if(polling)return;polling=true;final long snapshot=removalVersion67;Context c=base.getContext().getApplicationContext();
             IO.execute(()->{List<SeasonDownload.Queue65> next=new ArrayList<>();try{
                 Map<String,Object> records=new HashMap<>();for(Object row:list(call(dao(c),"j"))){Object m=item(row);records.put(str(m,"id"),m);}
                 for(Object raw:list(suspended(manager(),"f"))){String id=str(raw,"s"),state=str(raw,"z");Object m=records.get(id);if(m==null||"COMPLETED".equals(state))continue;
@@ -399,7 +473,7 @@ public final class Downloads65 {
                     long bytes=longNum(raw,"t"),total=longNum(raw,"y");next.add(new SeasonDownload.Queue65(id,str(m,"title"),str(m,"season"),str(m,"episodeNumber"),state,task,bytes,total));
                 }
             }catch(Throwable e){log("native queue "+e.getClass().getSimpleName());}
-            MAIN.post(()->{nativeJobs=next;polling=false;});});
+            MAIN.post(()->{nativeJobs=next;nativeSnapshot=snapshot;polling=false;});});
         }
         void toggleAll(){boolean pause=false;for(SeasonDownload.Queue65 j:jobs)if(!j.paused){pause=true;break;}for(SeasonDownload.Queue65 j:jobs)if(j.paused==pause)j.toggle();refresh();}
         @Override public int getCount(){return jobs.isEmpty()?1:jobs.size()+1;}
@@ -411,8 +485,8 @@ public final class Downloads65 {
             SeasonDownload.Queue65 j=jobs.get(position-1);LinearLayout row=new LinearLayout(base.getContext());row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(base,8),dp(base,8),dp(base,8),dp(base,8));
             LinearLayout details=new LinearLayout(base.getContext());details.setOrientation(LinearLayout.VERTICAL);TextView title=label(base,j.title+(j.episode.isEmpty()||"0".equals(j.episode)?"":"  •  S"+j.season+" E"+j.episode),16,FG);title.setMaxLines(1);title.setEllipsize(TextUtils.TruncateAt.END);details.addView(title);
             details.addView(label(base,j.description(rtl(base)),13,SUB));ProgressBar progress=new ProgressBar(base.getContext(),null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);progress.setProgress(j.percent);details.addView(progress,new LinearLayout.LayoutParams(-1,dp(base,5)));row.addView(details,new LinearLayout.LayoutParams(0,-2,1));
-            TextView toggle=label(base,j.paused?"▶":"Ⅱ",21,FG);toggle.setGravity(Gravity.CENTER);toggle.setContentDescription(j.paused?tr(base,"\u0627\u0633\u062a\u0626\u0646\u0627\u0641","Resume"):tr(base,"\u0625\u064a\u0642\u0627\u0641 \u0645\u0624\u0642\u062a","Pause"));toggle.setOnClickListener(v->{j.toggle();refresh();});row.addView(toggle,new LinearLayout.LayoutParams(dp(base,44),dp(base,44)));
-            if(j.cancelable){TextView cancel=label(base,"×",24,SUB);cancel.setGravity(Gravity.CENTER);cancel.setOnClickListener(v->new AlertDialog.Builder(base.getContext()).setMessage(tr(base,"\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u062d\u0644\u0642\u0629 \u0627\u0644\u0645\u0646\u062a\u0638\u0631\u0629\u061f","Cancel waiting episode?")).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,i)->{j.cancel();refresh();}).show());row.addView(cancel,new LinearLayout.LayoutParams(dp(base,44),dp(base,44)));}
+            TextView toggle=label(base,j.paused?"▶":"Ⅱ",21,FG);toggle.setGravity(Gravity.CENTER);toggle.setContentDescription(j.paused?tr(base,"\u0627\u0633\u062a\u0626\u0646\u0627\u0641","Resume"):tr(base,"\u0625\u064a\u0642\u0627\u0641 \u0645\u0624\u0642\u062a","Pause"));toggle.setEnabled(!cancelling67(j.id)&&!j.cancelling);toggle.setOnClickListener(v->{if(!cancelling67(j.id))j.toggle();refresh();});row.addView(toggle,new LinearLayout.LayoutParams(dp(base,44),dp(base,44)));
+            if(j.cancelable&&!cancelling67(j.id)){TextView cancel=label(base,"×",24,SUB);cancel.setGravity(Gravity.CENTER);cancel.setOnClickListener(v->new AlertDialog.Builder(base.getContext()).setMessage(tr(base,"إلغاء التنزيل وحذف الجزء المحمّل؟","Cancel download and delete downloaded data?")).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,i)->{j.cancel(base.getContext(),()->{List<SeasonDownload.Queue65> remaining=new ArrayList<>(nativeJobs);remaining.removeIf(x->x.id.equals(j.id));nativeJobs=remaining;refresh();});refresh();}).show());row.addView(cancel,new LinearLayout.LayoutParams(dp(base,44),dp(base,44)));}
             return row;
         }
     }

@@ -1087,3 +1087,40 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Rename the private value type to DurationEntry and explicitly qualify it in
   removeEldestEntry's generic signature. No UI or runtime behavior change.
 - Local Java stub compile and shell apply checks only; rerun CI and device tests.
+
+### Stage 67b: native tab restore, RTL menus/metadata and queue cancellation
+- Stage 67a built and user tested. Queue capsule now visible. Remaining:
+  after group -> Items the highlight switches but collections content remains,
+  the View details action reverses its icon, episode metadata order is LTR in
+  Arabic, and native deletion of a paused episode leaves a ghost in the queue.
+- APK ViewPager2 has setCurrentItem(I), but the non-animated setter is c(IZ);
+  old reflective setCurrentItem(IZ) never existed. Invoke c first and then
+  sync TabLayout.j. When idle, use the APK snap helper B and layout manager x/Z
+  to detect a mismatched physical page and resync e before calling c. Keep
+  Stage67 bounded restore check for lifecycle races.
+- Popup uses a direction-aware horizontal row, distinct fixed-width icon and
+  text views, including View details. Episode metadata uses separate LTR runs
+  inside RTL paragraph, S/E at right then duration; normal LTR in English.
+- Native pause menu is gx0.t (verified original bx0.j2); hook only that
+  completed coroutine action, preserve native lx0 confirmation and kx0 resume
+  for untracked jobs; for tracked requests resume through the shared scheduler.
+- Cancel is offered for waiting, preparing, registering, active and paused
+  season jobs, and manual registered downloads. Confirm deletion first.
+  Unstarted jobs cancel locally; registration-in-flight waits for native
+  task identity. Native cleanup uses az0.e, jw0.n, ey0.k (same as i44.j;
+  FileDownloader.clear pauses the task), subtitle task IDs/paths and jw0.h
+  (native qx0.c deletion). Verify identity and native record absence before
+  releasing slot. No independent file deletion or original cache changes.
+- Previously seen native records missing on successful polls for >=3s and
+  with no running engine are terminal cancellations, not fresh requests.
+  Failed DB queries are not deletions. In-flight registration cancellation
+  with no observed record expires after 45s, without retrying; an exceptionally
+  late native record may appear as a manual job and should be cancelled there.
+  Avoid stale cached native snapshots after confirmed deletion.
+- Device test: direct Items/Collections/Queue destinations from inside two
+  kinds of collections; RTL/LTR menu and duration; queue cancellation waiting,
+  active, paused, and manual; delete paused via Items then verify queue empties;
+  cancel while registering, confirm next episode starts and no orphan subtitle.
+  Send Stage67b logs (native cancellation, native record removed, cancel
+  requested/expired, tab) if any fail. Java mock/Termux script checks only;
+  actual APK/CI/device not locally verified.

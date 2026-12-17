@@ -42,7 +42,13 @@ final class DownloadDuration67 {
     private static void show(TextView v,Binding b,String duration){
         String text=line(b.prefix,duration);
         // Keep the season/episode first even with an Arabic layout direction.
-        if(!text.isEmpty())text="\u200e"+text+"\u200e";
+        if(!text.isEmpty()){
+            if(v.getTextDirection()==View.TEXT_DIRECTION_RTL){
+                // RTL paragraph, each Latin token isolated in its own LTR run.
+                text="\u200f"+(b.prefix.isEmpty()?"":("\u202a"+b.prefix+"\u202c"+(duration.isEmpty()?"":"  •  ")))+
+                    (duration.isEmpty()?"":"\u202a"+duration+"\u202c")+"\u200f";
+            }else text="\u200e"+text+"\u200e";
+        }
         if(!text.contentEquals(v.getText()))v.setText(text);
         v.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE);
     }
