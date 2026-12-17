@@ -1,3 +1,9 @@
+## [1.30.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.30.2...v1.30.3) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **tmdb:** generic identity resolver without per-title mappings ([40b79f4](https://github.com/iSoFe/cinemana-morphe-patches/commit/40b79f44a52fda0339f3dcc425957030f57f6e16))
+
 ## [1.30.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.30.1...v1.30.2) (2026-12-17)
 
 ### 🐛 Bug Fixes
