@@ -1,3 +1,18 @@
+# Stage 65 — native Downloads redesign and collection actions
+Stage 64 real device log confirmed eight native DB COMPLETED records across two
+series, with queue empty at the end. Stage 65 changes only Downloads plus small
+persistent episode artwork and a read/control snapshot of the existing scheduler.
+Native adapters, DAO, playback and manager are retained; portrait rows remain native.
+The tablet page uses a three-icon floating vertical capsule, wider episode stills
+and square collection thumbnails. Completed movies can be added/moved/removed
+without deleting video files. Empty collections can open; return restores group tab.
+Waiting season jobs can be cancelled; manual tasks use existing native controls.
+Independent artwork directory: files/morphe_download_art65, JPEG <=48 KiB,
+TMDb w300 actual still only, 64 MiB bounded; no change to original cache.
+Check real device in Arabic/English and airplane mode; see STATUS Stage 65 for
+testing and limitations. Local tests do NOT establish APK build or runtime success.
+Send rolling Download/Cinemana-Morphe/Cinemana-Morphe-live.txt for diagnosis.
+
 # Stage 64 — global season queue and headless native download preparation
 Separate season batches with a shared three-slot scheduler, exact/lower native
 qualities and a five-second gap after actual bytes. No matching details screen

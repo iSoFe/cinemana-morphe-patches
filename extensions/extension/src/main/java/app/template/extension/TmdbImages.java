@@ -444,6 +444,21 @@ final class TmdbImages {
         return p.isEmpty()?null:image(c,CDN+"w780"+p,780);
     }
 
+    // Downloads artwork must be a real low-resolution still, never a backdrop.
+    static byte[] downloadStill65(Context c,Media m,int season,int episode)throws Exception {
+        JSONObject id=resolve(c,m);
+        if(id==null||!"tv".equals(id.optString("type"))||season<0||episode<=0)return null;
+        JSONObject data=request(c,"/tv/"+id.optLong("id")+"/season/"+season+"?language=en-US",3*HOUR);
+        JSONArray rows=data==null?null:data.optJSONArray("episodes");
+        if(rows!=null)for(int i=0;i<rows.length();i++){
+            JSONObject row=rows.optJSONObject(i);
+            if(row!=null&&row.optInt("episode_number",-1)==episode){
+                String p=path(row,"still_path");return p.isEmpty()?null:bytes(CDN+"w300"+p,512*1024);
+            }
+        }
+        return null;
+    }
+
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS,0); }
     private static JSONObject read(Context c,String key,long age) {
         try {

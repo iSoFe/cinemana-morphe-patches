@@ -994,3 +994,48 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   video playback/subtitles after completion and pause/resume. Wait at least
   five seconds after failure then send the live file, without force stopping.
   No edits to original cache/categories/navigation/player or Stage 63 lists.
+
+## Stage 65: Downloads redesign and collection management
+- Stage 64 device log (17 Dec) confirmed all 8 episodes from two batches native
+  DB COMPLETED and shared queue empty. Keep its queue and permission path.
+- Native APK 5.3.3 inspection: pz0 creates ViewPager2 and two TabLayout tabs;
+  bx0/ew0 own items/collections; o42/q42 bind the native rows. Root binding
+  field is ViewDataBinding.v (no getRoot method in this obfuscated build).
+  ew0.w1 prevents opening an empty group; the same native destination 7102
+  with COLLECTION_ARG can accept the empty Parcelable. Restore real pager
+  selection and the selected tab together after coming back.
+- Tablet landscape (>=600dp): smaller bounded native rows with larger 192x108dp
+  image, compact text/size/quality, rounded card, central white outlined play
+  icon forwarding to native poster click; series group art 104x104dp, native
+  four-image mosaic for custom groups, empty folder glyph. Three-icon vertical
+  floating capsule at bottom start (RTL right / LTR left); native recycler
+  can scroll beyond overlay. Original global capsule/system bars unchanged.
+- Use native creation/rename/delete with original collections, and a new multi-
+  select Add files in an open custom group. Query kw0.j / J off UI thread and
+  verify native manager completed state before membership writes. J returns
+  d50.a collection + d50.b actual items; exclude groups containing episodes.
+  Update ONLY collectionID through existing kw0.r coroutine, remove sets zero;
+  no video deletion except original explicit native delete command. Native
+  collection membership currently supports one group per download, so adding
+  an already-grouped movie moves it.
+- Third tab lists the same Stage64 batches plus noncompleted individual native
+  downloads (deduplicated by native episode ID), progress and pause/resume,
+  cancel only not-yet-started Stage64 waiting jobs. Native individual deletion
+  remains in original item menu. No change to scheduling limits for manual
+  downloads. Queue is still process-memory for not-yet-registered season jobs.
+- Register exact episode metadata from native qx0.h and fetch its actual TMDb
+  season still at w300, asynchronously; older rows use existing conservative
+  identity resolution. Store compressed <=48 KiB JPEG in separate files directory,
+  capped near 64 MiB, bounded background queue and memory; no high-quality
+  image download, no backdrop substitute, fallback to native poster when
+  missing/offline. No change to original Cinemana cache. Artwork arriving after
+  a recycled row is ignored by identity. A low-resolution preview may take
+  time to arrive; files evicted under the cap may need refetching.
+- Local: shell syntax, isolated main apply/commit/push/idempotent rerun; Java
+  mock Android API compilation and Stage64 scheduler regression test; APK
+  inspection. Not a real Gradle/Morphe patch build, not Android rendering or
+  a device test. Verify CI build, then Items/Groups/Queue, empty group open and
+  back, add/move/remove multiple films, file still plays after remove, group
+  square images, tap episode still to play, offline still after restart,
+  active and queued pause/resume, RTL/LTR and rotation. Send rolling live log;
+  Downloads65 records bounded errors and membership/result events.

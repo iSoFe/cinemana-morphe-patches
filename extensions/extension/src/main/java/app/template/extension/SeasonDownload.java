@@ -476,6 +476,36 @@ public final class SeasonDownload {
         Hydration hydration; Object model,scope; boolean constructing;
         Launch(Batch b,Job j){batch=b;job=j;id=j.id;}
     }
+    // Read/control existing Stage 64 jobs on the main thread only; no second scheduler.
+    static List<Queue65> queue65(){
+        List<Queue65> out=new ArrayList<>();
+        for(Batch b:BATCHES.values())for(Job j:b.jobs)if(!j.terminal())out.add(new Queue65(b,j));
+        return out;
+    }
+    static final class Queue65 {
+        final Batch batch; final Job job; final String id,title,episode; final int season,percent; final int task; final String nativeState; final long bytes,total;
+        final boolean paused,cancelable;
+        Queue65(Batch b,Job j){batch=b;job=j;id=j.id;task=0;nativeState="";bytes=j.bytes;total=j.total;title=b.title;episode=j.number;season=b.season;percent=j.percent();paused=j.hold;cancelable=j.state==State.WAITING;}
+        Queue65(String id,String title,String season,String episode,String state,int task,long bytes,long total){
+            batch=null;job=null;this.id=id;this.title=title;this.episode=episode;this.season=integer(season);this.task=task;nativeState=state;this.bytes=bytes;this.total=total;
+            percent=total>0?(int)Math.min(99,Math.max(0,100.0*bytes/total)):0;paused="PAUSED".equals(state)||"ERROR".equals(state)||"WARN".equals(state);cancelable=false;
+        }
+        private static int integer(String s){try{return Integer.parseInt(s);}catch(Exception e){return 0;}}
+        String description(boolean ar){
+            if(paused)return ar?"متوقفة مؤقتاً":"Paused";
+            if(job==null)return "PROGRESS".equals(nativeState)?percent+"%  •  "+Batch.mb(bytes)+" / "+Batch.mb(total):nativeState;
+            switch(job.state){
+                case ACTIVE:return percent+"%  •  "+Batch.mb(job.bytes)+" / "+Batch.mb(job.total);
+                case CHECKING:case PREPARING:return ar?"جارٍ التجهيز":"Preparing";
+                case REGISTERING:return ar?"جارٍ التسجيل":"Registering";
+                case RETRYABLE:return ar?"تحتاج إعادة محاولة":"Retry needed";
+                default:return ar?"في الانتظار":"Waiting";
+            }
+        }
+        void toggle(){if(job!=null){if(enrolled(batch)&&!job.terminal())batch.toggle(job);}else if(!queued(id))try{intCall(nativeManager(),paused?"i":"d",task);event("manual native queue control");}catch(Throwable e){trace("manual queue control",e);}}
+        void cancel(){if(job!=null&&enrolled(batch)&&job.state==State.WAITING){job.state=State.CANCELLED;batch.releaseGap(job,false);batch.release(job);batch.refresh();event(batch.tag(job)+" cancelled waiting from downloads");}}
+    }
+
     private enum State { WAITING, CHECKING, PREPARING, REGISTERING, ACTIVE, PAUSED, RETRYABLE, DONE, ERROR, CANCELLED }
     private static final class Job {
         final Object episode; final String id,number;
