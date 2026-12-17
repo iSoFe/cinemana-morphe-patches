@@ -1,3 +1,10 @@
+## [1.42.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.1...v1.42.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **downloads:** disambiguate duration cache entry type (stage 67a) ([81614cc](https://github.com/iSoFe/cinemana-morphe-patches/commit/81614cc5e0eee936575e686a7acfbe5243e3e7d8))
+* **downloads:** restore queue capsule and collection tabs, show local duration (stage 67) ([414f56a](https://github.com/iSoFe/cinemana-morphe-patches/commit/414f56ad242ee2bdec7321e070af122bb536893d))
+
 ## [1.42.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.0...v1.42.1) (2026-12-17)
 
 ### 🐛 Bug Fixes
