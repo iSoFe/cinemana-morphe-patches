@@ -82,6 +82,7 @@ public final class ProcessLog {
             .append(Build.VERSION.SDK_INT).append("\n").append(status)
             .append("\n\nRecent extension events:\n").append(CrashLog.snapshot())
             .append("\nSeason download queue diagnostics (bounded):\n").append(SeasonDownload.diagnostics())
+            .append("\nDownloads UI diagnostics (stage 67c, bounded):\n").append(Downloads65.uiDiagnostics())
             .append("\nRecent application logcat (bounded):\n");
         synchronized (LINES) { for (String line : LINES) body.append(line).append('\n'); }
         return body.toString();

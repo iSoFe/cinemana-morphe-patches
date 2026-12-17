@@ -26,6 +26,15 @@ public final class Downloads65 {
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private static final Map<Object,Integer> RETURN=new WeakHashMap<>();
+    private static final ArrayDeque<String> UI67C=new ArrayDeque<>();
+    private static void ui67c(String line){
+        synchronized(UI67C){UI67C.addLast(android.os.SystemClock.uptimeMillis()+"ms "+line);while(UI67C.size()>120)UI67C.removeFirst();}
+    }
+    static String uiDiagnostics(){synchronized(UI67C){StringBuilder s=new StringBuilder();for(String line:UI67C)s.append(line).append('\n');return s.toString();}}
+    private static String identity(Object o){return o==null?"null":Integer.toHexString(System.identityHashCode(o));}
+    private static int adapterCount(View recycler){try{Object a=call(recycler,"getAdapter");return a==null?-1:((Number)call(a,"getItemCount")).intValue();}catch(Throwable e){return -1;}}
+    private static String dimensions(View v){return v.getWidth()+"x"+v.getHeight();}
+    private static boolean sizeIs(View v,int w,int h){ViewGroup.LayoutParams p=v.getLayoutParams();return p!=null&&p.width==w&&p.height==h;}
     private static final int FG=0xffedf4f8,SUB=0xffa0b3be,BG=0xff06131b,PANEL=0xff172b36;
     private Downloads65(){}
     static void log(String s){CrashLog.note("Downloads65: "+s);}
@@ -158,11 +167,17 @@ public final class Downloads65 {
     public static void bindGroup(Object binding){try{
         ViewGroup root=(ViewGroup)f(binding,"v");if(root.getResources().getConfiguration().smallestScreenWidthDp<600)return;
         GroupRow r=(GroupRow)root.getTag(ROW);if(r==null){r=new GroupRow(root,binding);root.setTag(ROW,r);final GroupRow state=r;root.addOnLayoutChangeListener((v,l,t,rr,b,ol,ot,or,ob)->state.update());}
-        r.group=f(binding,"S");r.update();if(r.active)r.content();
+        Object group=f(binding,"S");if(group!=r.group){r.group=group;r.repairAttempts=0;r.artRetry=false;r.metadataRetry=false;}r.update();if(r.active)r.content();
+        if(attached(root)){r.scheduleRepair();}
     }catch(Throwable e){log("collection bind "+e.getClass().getSimpleName());}}
     private static final class GroupRow extends Row {
-        final View art,images,empty,menu;final TextView title,count,size;final View folder;Object group;boolean observingTiles;
-        GroupRow(ViewGroup root,Object binding)throws Exception{super(root);art=find(root,"cardView");images=find(root,"collection_images_recycler");empty=(View)f(binding,"W");menu=find(root,"imageView10");title=(TextView)find(root,"collection_title");count=(TextView)find(root,"collection_count");size=(TextView)find(root,"collection_size");save(art,images,empty,menu,title,count,size);folder=new Glyph(root.getContext(),4);}
+        final View art,images,empty,menu;final TextView title,count,size;final View folder;Object group;boolean observingTiles,repairPosted,artRetry,metadataRetry;int repairAttempts;
+        GroupRow(ViewGroup root,Object binding)throws Exception{super(root);art=find(root,"cardView");images=find(root,"collection_images_recycler");empty=(View)f(binding,"W");menu=find(root,"imageView10");title=(TextView)find(root,"collection_title");count=(TextView)find(root,"collection_count");size=(TextView)find(root,"collection_size");save(art,images,empty,menu,title,count,size);folder=new Glyph(root.getContext(),4);
+            root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                public void onViewAttachedToWindow(View v){repairAttempts=0;artRetry=false;metadataRetry=false;scheduleRepair();}
+                public void onViewDetachedFromWindow(View v){}
+            });
+        }
         @Override void apply()throws Exception{
             int square=dp(root,104),gap=dp(root,12);
             constrain(art,square,square,0,-1,0,0,gap,dp(root,6));
@@ -181,7 +196,46 @@ public final class Downloads65 {
             int h=dp(root,one?104:52);
             for(int i=0;i<tiles.getChildCount();i++){View child=tiles.getChildAt(i);ViewGroup.LayoutParams lp=child.getLayoutParams();if(lp!=null&&lp.height!=h){lp.height=h;child.setLayoutParams(lp);}}
         }
-        void content(){boolean none;try{none=list(f(group,"u")).isEmpty();}catch(Exception e){none=true;}folder.setVisibility(none?View.VISIBLE:View.GONE);if(none)empty.setVisibility(View.INVISIBLE);if(images instanceof ViewGroup)images.post(()->resizeTiles((ViewGroup)images));}
+        void content(){
+            if(group==null)return;
+            int n=groupCount();if(n<0)return;boolean none=n==0;
+            folder.setVisibility(none?View.VISIBLE:View.GONE);
+            empty.setVisibility(View.INVISIBLE);
+            images.setVisibility(none?View.GONE:View.VISIBLE);
+            if(n>0){
+                // Native bind normally populates these. Recover a partially restored binding only.
+                try{
+                    if(TextUtils.isEmpty(count.getText()))count.setText(root.getResources().getQuantityString(0x7f100009,n,n));
+                    if(TextUtils.isEmpty(size.getText()))size.setText(String.valueOf(call(group,"a")));
+                }catch(Throwable e){ui67c("group metadata "+e.getClass().getSimpleName());}
+            }
+            if(images instanceof ViewGroup)images.post(()->resizeTiles((ViewGroup)images));
+        }
+        int groupCount(){try{return list(f(group,"u")).size();}catch(Throwable e){return -1;}}
+        String diagnostic(){return "row="+identity(root)+" bounds="+dimensions(root)+" art="+dimensions(art)+" modelCount="+groupCount()+" tiles="+adapterCount(images)+" imagesVis="+images.getVisibility()+" countText="+!TextUtils.isEmpty(count.getText())+" sizeText="+!TextUtils.isEmpty(size.getText())+" active="+active+" failed="+failed;}
+        boolean needsGeometry(){
+            int square=dp(root,104);return !sizeIs(art,square,square)||(images.getLayoutParams()==null||images.getLayoutParams().height!=square)
+                ||(art.getWidth()>0&&Math.abs(art.getWidth()-square)>2)||(art.getHeight()>0&&Math.abs(art.getHeight()-square)>2);
+        }
+        void scheduleRepair(){
+            if(repairPosted||!active||!attached(root)||!enabled(root))return;
+            repairPosted=true;root.post(()->{repairPosted=false;repairVisible();});
+        }
+        void repairVisible(){
+            if(!active||!enabled(root)||!attached(root)||!root.isShown()||group==null)return;
+            try{
+                if(needsGeometry()&&repairAttempts<2){repairAttempts++;ui67c("group geometry repair "+diagnostic());apply();root.requestLayout();}
+                int n=groupCount();
+                if(n>0&&!metadataRetry&&(images.getVisibility()!=View.VISIBLE||TextUtils.isEmpty(count.getText())||TextUtils.isEmpty(size.getText()))){metadataRetry=true;ui67c("group content recover "+diagnostic());content();}
+                // Native fo3.a submits the group's artwork items after an adapter is installed.
+                // Do not replace the adapter or blindly notify on every frame.
+                if(n>0&&adapterCount(images)==0&&!artRetry){
+                    artRetry=true;ui67c("group tiles recover "+diagnostic());
+                    stat(P+"fo3","a",images,list(f(group,"u")),Integer.valueOf(4),null);
+                    images.post(()->{if(images instanceof ViewGroup)resizeTiles((ViewGroup)images);});
+                }
+            }catch(Throwable e){ui67c("group repair "+e.getClass().getSimpleName());}
+        }
         @Override void restore(){super.restore();folder.setVisibility(View.GONE);try{empty.setVisibility(list(f(group,"u")).isEmpty()?View.VISIBLE:View.GONE);}catch(Exception ignored){}}
     }
 
@@ -258,7 +312,7 @@ public final class Downloads65 {
     }
     private static void highlight(LinearLayout capsule,int selected){for(int i=0;i<3;i++){View g=capsule.getChildAt(i);g.setSelected(i==selected);g.setBackground(i==selected?rounded(0xff344a57,dp(g,24)):null);g.invalidate();}}
     private static final class Nav {
-        final Object fragment;final ViewGroup root;final View pager,tabs,create,toolbar;final int toolbarHeight;final LinearLayout capsule;final ListView queue;final QueueAdapter adapter;int current=-1;boolean active=true;long lastRepair,lastCheck;int repairs;
+        final Object fragment;final ViewGroup root;final View pager,tabs,create,toolbar;final int toolbarHeight;final LinearLayout capsule;final ListView queue;final QueueAdapter adapter;int current=-1,lastSettled=-1;boolean active=true;long lastRepair,lastCheck;int repairs;
         final Runnable refresh=new Runnable(){public void run(){if(!attached(root)||!active||current!=2)return;adapter.refresh();MAIN.postDelayed(this,1000);}};
         Nav(Object f,ViewGroup r,View p,View t,View c)throws Exception{fragment=f;root=r;pager=p;tabs=t;create=c;toolbar=find(root,"toolBar");toolbarHeight=toolbar==null?0:toolbar.getLayoutParams().height;root.setLayoutDirection(rtl(root)?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
             queue=new ListView(root.getContext());queue.setBackgroundColor(0);queue.setTag(CLEARANCE,Boolean.TRUE);queue.setClipToPadding(false);queue.setPadding(dp(root,12),dp(root,8),dp(root,12),dp(root,174));queue.setDivider(null);adapter=new QueueAdapter(root);queue.setAdapter(adapter);
@@ -281,17 +335,18 @@ public final class Downloads65 {
                 if(current<2&&(wrongPage(pager,current)||
                     ((Number)call(tabs,"getSelectedTabPosition")).intValue()!=current)){
                     long now=android.os.SystemClock.uptimeMillis();
-                    if(repairs<8&&now-lastRepair>=100){lastRepair=now;repairs++;applySelection();root.postDelayed(()->root.invalidate(),180);}
-                }else repairs=0;
+                    if(repairs<8&&now-lastRepair>=100){lastRepair=now;repairs++;ui67c("pager reconcile attempt="+repairs+" wanted="+current+" physical="+snappedPage(pager));applySelection();root.postDelayed(()->root.invalidate(),180);}
+                }else {repairs=0;if(lastSettled!=current){lastSettled=current;ui67c("selection settled="+current+" pager="+call(pager,"getCurrentItem")+" physical="+snappedPage(pager)+" tab="+call(tabs,"getSelectedTabPosition"));}}
             }catch(Throwable e){if(repairs++==0)log("Stage67 reconcile "+e.getClass().getSimpleName());}
         }
-        void select(int n){current=Math.max(0,Math.min(n,active?2:1));repairs=0;lastRepair=0;lastCheck=0;applySelection();if(active)root.postDelayed(()->{reconcile();root.invalidate();},150);}
+        void select(int n){ui67c("select request="+n+" old="+current+" root="+identity(root));lastSettled=-1;current=Math.max(0,Math.min(n,active?2:1));repairs=0;lastRepair=0;lastCheck=0;applySelection();if(active)root.postDelayed(()->{reconcile();root.invalidate();},150);}
         void applySelection(){int n=current;try{MAIN.removeCallbacks(refresh);
             if(active){capsule.setVisibility(View.VISIBLE);tabs.setVisibility(View.INVISIBLE);}
             highlight(capsule,n);
             if(toolbar!=null){ViewGroup.LayoutParams bar=toolbar.getLayoutParams();int height=active?(n==1?dp(root,40):0):toolbarHeight;if(bar.height!=height){bar.height=height;toolbar.setLayoutParams(bar);}}
             if(n<2){queue.setVisibility(View.GONE);pager.setVisibility(View.VISIBLE);selectNative(pager,tabs,n);create.animate().cancel();create.setVisibility(n==1?View.VISIBLE:View.INVISIBLE);create.setAlpha(n==1?1f:0f);}
             else{pager.setVisibility(View.INVISIBLE);create.setVisibility(View.INVISIBLE);queue.setVisibility(View.VISIBLE);adapter.refresh();MAIN.postDelayed(refresh,1000);}
+            ui67c("selection wanted="+n+" pager="+call(pager,"getCurrentItem")+" physical="+snappedPage(pager)+" tab="+call(tabs,"getSelectedTabPosition")+" root="+identity(root));
         }catch(Throwable e){log("Stage67 tab "+n+" "+e.getClass().getSimpleName()+" "+e.getMessage());
             // Do not discard the only way out of this tab on a transient native restore.
             if(active){capsule.setVisibility(View.VISIBLE);tabs.setVisibility(View.INVISIBLE);}}
@@ -308,22 +363,101 @@ public final class Downloads65 {
     }
     // Native recyclers stay native. Only the group span and scroll-end clearance are changed.
     public static void listPage(Object fragment){try{View root=(View)call(fragment,"getView");if(root!=null)listView(fragment,root);}catch(Throwable e){log("list lifecycle "+e.getClass().getSimpleName());}}
-    private static void listView(Object fragment,View root){root.post(()->{try{
-        if(!attached(root))return;View recycler=find(root,"collections_recycler");boolean groups=recycler!=null;if(recycler==null)recycler=find(root,"downloads_recycler");if(recycler==null)return;
-        final View r=recycler;r.setTag(CLEARANCE,Boolean.TRUE);int bottom=r.getPaddingBottom(),originalTop=r.getPaddingTop();Object lm=call(r,"getLayoutManager");int spans=groups?num(lm,"X"):0;
-        if(root.getTag(LIST)==null){root.setTag(LIST,Boolean.TRUE);Runnable apply=()->{try{boolean wanted=enabled(root);int pad=wanted?Math.max(bottom,dp(root,174)):bottom;int top=wanted?dp(root,groups?8:16):originalTop;if(Boolean.TRUE.equals(root.getTag(INSIDE))&&wanted)top=Math.max(top,r.getPaddingTop());if(r.getPaddingBottom()!=pad||r.getPaddingTop()!=top)r.setPadding(r.getPaddingLeft(),top,r.getPaddingRight(),pad);if(r instanceof ViewGroup)((ViewGroup)r).setClipToPadding(false);if(groups&&lm!=null&&spans>0){int target=wanted?1:spans;if(num(lm,"X")!=target)call(lm,"P1",target);}}catch(Throwable e){log("list "+e.getClass().getSimpleName());}};
-            apply.run();root.addOnLayoutChangeListener((v,l,t,rr,b,ol,ot,or,ob)->apply.run());}
-        if(groups||!enabled(root)||!(root instanceof ViewGroup)||root.getTag(PAGE)!=null)return;
+    private static final class ListLayout {
+        final View root,r;final boolean groups;final int bottom,originalTop;int originalSpans=2;Object manager;
+        String lastReport="";long lastCheck;boolean posted;
+        final ViewTreeObserver.OnPreDrawListener preDraw=()->{try{check(false);}catch(Throwable e){ui67c("list draw "+e.getClass().getSimpleName());}return true;};
+        ListLayout(View root,View recycler,boolean groups){
+            this.root=root;r=recycler;this.groups=groups;bottom=r.getPaddingBottom();originalTop=r.getPaddingTop();
+            r.setTag(CLEARANCE,Boolean.TRUE);
+            root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                public void onViewAttachedToWindow(View v){
+                    lastReport="";lastCheck=0;root.getViewTreeObserver().addOnPreDrawListener(preDraw);
+                    ui67c("list attach "+identity(root)+" groups="+groups);apply();
+                }
+                public void onViewDetachedFromWindow(View v){
+                    if(root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnPreDrawListener(preDraw);
+                    ui67c("list detach "+identity(root)+" groups="+groups);
+                }
+            });
+            if(attached(root))root.getViewTreeObserver().addOnPreDrawListener(preDraw);
+            root.addOnLayoutChangeListener((v,l,t,rr,b,ol,ot,or,ob)->schedule());
+            apply();
+            ui67c("list install "+identity(root)+" groups="+groups+" attached="+attached(root));
+        }
+        void schedule(){if(posted)return;posted=true;root.post(()->{posted=false;apply();});}
+        void apply(){
+            try{
+                boolean wanted=enabled(root);int pad=wanted?Math.max(bottom,dp(root,174)):bottom;
+                int top=wanted?dp(root,groups?8:16):originalTop;
+                if(Boolean.TRUE.equals(root.getTag(INSIDE))&&wanted)top=Math.max(top,r.getPaddingTop());
+                // APK 5.3.3 RecyclerView.X() is isComputingLayout (W > 0).
+                if(Boolean.TRUE.equals(call(r,"X"))){schedule();return;}
+                if(r.getPaddingBottom()!=pad||r.getPaddingTop()!=top)r.setPadding(r.getPaddingLeft(),top,r.getPaddingRight(),pad);
+                if(r instanceof ViewGroup&&((ViewGroup)r).getClipToPadding())((ViewGroup)r).setClipToPadding(false);
+                if(groups){
+                    Object lm=call(r,"getLayoutManager");
+                    if(lm==null)return;
+                    int spans=num(lm,"X");
+                    if(lm!=manager){manager=lm;if(spans>1)originalSpans=spans;ui67c("list manager "+identity(root)+" lm="+identity(lm)+" spans="+spans);}
+                    int target=wanted?1:originalSpans;
+                    if(spans>0&&spans!=target){call(lm,"P1",target);ui67c("list spans "+identity(root)+" "+spans+"->"+target);}
+                }
+            }catch(Throwable e){ui67c("list apply "+e.getClass().getSimpleName());}
+        }
+        void check(boolean force){
+            if(!attached(root)||!root.isShown())return;
+            long now=android.os.SystemClock.uptimeMillis();if(!force&&now-lastCheck<180)return;lastCheck=now;
+            apply();
+            if(!(r instanceof ViewGroup)||!enabled(root))return;
+            ViewGroup rows=(ViewGroup)r;String first="";
+            for(int i=0;i<rows.getChildCount();i++){
+                View child=rows.getChildAt(i);Object tag=child.getTag(ROW);
+                if(groups&&tag instanceof GroupRow){
+                    GroupRow row=(GroupRow)tag;if(first.isEmpty())first=row.diagnostic();
+                    boolean geometry=row.needsGeometry();if(!geometry)row.repairAttempts=0;
+                    int tiles=adapterCount(row.images);if(tiles>0)row.artRetry=false;
+                    boolean metadataMissing=row.images.getVisibility()!=View.VISIBLE||TextUtils.isEmpty(row.count.getText());
+                    if(!metadataMissing)row.metadataRetry=false;
+                    if(row.active&&((row.repairAttempts<2&&geometry)||row.groupCount()>0&&((!row.artRetry&&tiles==0)||(!row.metadataRetry&&metadataMissing))))row.scheduleRepair();
+                }
+            }
+            String report="list "+identity(root)+" groups="+groups+" inside="+Boolean.TRUE.equals(root.getTag(INSIDE))+" adapter="+adapterCount(r)+" spans="+(manager==null?-1:num(manager,"X"))+" children="+rows.getChildCount()+" bounds="+dimensions(r)+" "+first;
+            if(!report.equals(lastReport)){lastReport=report;ui67c(report);}
+        }
+    }
+    private static void listView(Object fragment,View root){
+        // onViewCreated may run while the ViewPager2 child is detached. Install once
+        // immediately, and re-read the real manager on every attach/visible layout.
+        try{
+            View recycler=find(root,"collections_recycler");boolean groups=recycler!=null;
+            if(recycler==null)recycler=find(root,"downloads_recycler");if(recycler==null)return;
+            final View r=recycler;
+            Object installed=root.getTag(LIST);
+            if(installed instanceof ListLayout)((ListLayout)installed).apply();
+            else root.setTag(LIST,new ListLayout(root,r,groups));
+            if(groups)return;
+            root.post(()->finishItemList(fragment,root,r));
+        }catch(Throwable e){ui67c("list install "+e.getClass().getSimpleName());}
+    }
+    private static void finishItemList(Object fragment,View root,View r){try{
+        if(!attached(root)){
+            root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                public void onViewAttachedToWindow(View v){v.removeOnAttachStateChangeListener(this);v.post(()->finishItemList(fragment,v,r));}
+                public void onViewDetachedFromWindow(View v){}
+            });return;
+        }
+        if(!enabled(root)||!(root instanceof ViewGroup)||root.getTag(PAGE)!=null)return;
         Object vm=call(fragment,"c2");Object g=f(vm,"g");if(g==null)return;root.setTag(INSIDE,Boolean.TRUE);
         ViewGroup host=(ViewGroup)root;
-        LinearLayout nav=capsule(host,n->{try{Object activity=call(fragment,"getActivity");RETURN.put(activity,n);if(!Boolean.TRUE.equals(call(navController(fragment),"l")))RETURN.remove(activity);}catch(Throwable e){log("collection back "+e.getClass().getSimpleName());}});
+        LinearLayout nav=capsule(host,n->{try{Object activity=call(fragment,"getActivity");RETURN.put(activity,n);ui67c("inside collection destination="+n+" root="+identity(root));if(!Boolean.TRUE.equals(call(navController(fragment),"l")))RETURN.remove(activity);}catch(Throwable e){log("collection back "+e.getClass().getSimpleName());}});
         highlight(nav,1);root.setTag(PAGE,nav);root.addOnLayoutChangeListener((v,l,t,rr,b,ol,ot,or,ob)->nav.setVisibility(enabled(root)?View.VISIBLE:View.GONE));
         if(custom(g)){
             TextView add=label(root,tr(root,"+ \u0625\u0636\u0627\u0641\u0629 \u0645\u0644\u0641\u0627\u062a","+ Add files"),15,FG);add.setGravity(Gravity.CENTER);add.setBackground(rounded(PANEL,dp(root,12)));add.setOnClickListener(v->addFiles(root,g));
             host.addView(add,overlayParams(host,dp(root,126),dp(root,40),Gravity.END|Gravity.TOP,0));
             final int before=r.getPaddingTop();r.setPadding(r.getPaddingLeft(),Math.max(before,dp(root,48)),r.getPaddingRight(),r.getPaddingBottom());root.addOnLayoutChangeListener((v,l,t,rr,b,ol,ot,or,ob)->{boolean on=enabled(root);add.setVisibility(on?View.VISIBLE:View.GONE);int top=on?Math.max(before,dp(root,48)):before;if(r.getPaddingTop()!=top)r.setPadding(r.getPaddingLeft(),top,r.getPaddingRight(),r.getPaddingBottom());});
         }
-    }catch(Throwable e){log("list page "+e.getClass().getSimpleName());}});}
+    }catch(Throwable e){log("list page "+e.getClass().getSimpleName());}}
     private static Object navController(Object fragment)throws Exception{return stat("androidx.navigation.fragment.NavHostFragment","X1",fragment);}
     // Called before the original empty-collection guard. Nonempty collections keep the native route.
     public static boolean openGroup(Object fragment,Object group){

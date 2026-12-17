@@ -1,3 +1,13 @@
+# Stage 67c — Collection lifecycle and UI diagnostics
+Device v1.42.3 showed two-column blank collection cards after group -> Items ->
+Collections. Inspected original and actual modified APK: native grid is two
+columns; listPage and bindGroup hooks really are present. Install list state
+even detached, re-read actual manager at attach/visible layout, repair measured
+group geometry and missing native metadata/artwork submission without replacing
+the adapter. Keep prior tab/queue/playback design and original cache.
+Independent bounded Downloads UI events in automatic Cinemana-Morphe-live.txt.
+See STATUS Stage 67c; local mock/script tests are not actual APK/device proof.
+
 # Stage 67b — Downloads tab restore, RTL and cancellation
 User confirmed Stage 67a device install; queue capsule visible, but group ->
 Items still selected wrong content. APK confirms ViewPager2.c(IZ) is the

@@ -1124,3 +1124,37 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   Send Stage67b logs (native cancellation, native record removed, cancel
   requested/expired, tab) if any fail. Java mock/Termux script checks only;
   actual APK/CI/device not locally verified.
+
+### Stage 67c: collection view lifecycle and independent UI diagnostics
+- Device v1.42.3: Downloads -> Collections -> any collection -> capsule Items
+  -> capsule Collections shows original two-column geometry with new backgrounds,
+  missing images/count/size. Actual modified APK confirms ew0.onViewCreated
+  invokes listPage and q42.i invokes bindGroup. Both native collections layouts
+  specify GridLayoutManager spanCount=2, while listView previously discarded
+  detached roots and captured the manager only once. This is a plausible
+  lifecycle cause, not proof of the device's exact failure.
+- Install list state on onViewCreated even before attach, recheck on attach,
+  layout and throttled visible pre-draw (no periodic background polling). Read
+  live layout manager each time, preserve original spans/padding in portrait.
+  Exact APK methods: RecyclerView.X() tests W > 0 (computing layout),
+  GridLayoutManager.X is span count, P1(I) changes span count. Defer mutation
+  during layout. Item/inside group capsule setup retries on attach.
+- Restore group row constraints if measured/declared square geometry drifts;
+  bounded repair attempts until stable. Native data stays authoritative: if a
+  nonempty bound group has missing count/size, reuse the original quantity
+  resource 0x7f100009 and gz0.a(). Restore visibility of artwork for nonempty
+  groups; if native artwork adapter is present but empty, use the original
+  fo3.a(recycler, group.u, 4, null) submission once until populated/reattached.
+  No new image fetching, forced reload, database/cache changes or queue changes.
+- Independent 120-line Downloads UI section in the existing automatic
+  Download/Cinemana-Morphe/Cinemana-Morphe-live.txt: timestamp, requested/native/
+  physical/settled tab, list attachment and identity, manager span changes,
+  item counts, row and artwork dimensions, model/thumbnail counts, visibility
+  and presence of metadata. No titles, paths, URLs or account data in new events.
+- Test real device: repeat Collections -> group -> Items -> Collections (both
+  series and custom movie group), then back, scroll, switch Queue, check portrait
+  and RTL/LTR. If issue persists, keep app open at broken screen ~6 seconds and
+  send live log plus screenshot (the dedicated Downloads UI section survives
+  ordinary capsule/logcat noise). Local Java mock tests for detached initialization,
+  replaced manager, span correction, portrait restore, geometry/metadata repair,
+  diagnostic limit and Stage67/67b regression; actual APK build/device unverified.
