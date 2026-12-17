@@ -14,7 +14,7 @@ import android.view.WindowManager;
 
 import java.util.WeakHashMap;
 
-/** Transparent status bar across the app. Only image-led redesigned pages use the top inset as artwork space. */
+/** Transparent system bars across the app. Only image-led redesigned pages use the top inset as artwork space. */
 public final class TransparentStatusBar {
     private static boolean installed;
     private static final WeakHashMap<Activity, Boolean> observed = new WeakHashMap<>();
@@ -88,15 +88,25 @@ public final class TransparentStatusBar {
         int flags = w.getAttributes().flags;
         if ((flags & WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS) != 0)
             w.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+        if ((flags & WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION) != 0)
+            w.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
         if ((flags & WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS) == 0)
             w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         if (w.getStatusBarColor() != Color.TRANSPARENT) w.setStatusBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= 29 && w.isStatusBarContrastEnforced())
             w.setStatusBarContrastEnforced(false);
+        // Change the system navigation bar appearance only. Keep native insets,
+        // keyboard handling, player immersion and the floating app capsule intact.
+        if (w.getNavigationBarColor() != Color.TRANSPARENT)
+            w.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 28 && w.getNavigationBarDividerColor() != Color.TRANSPARENT)
+            w.setNavigationBarDividerColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 29 && w.isNavigationBarContrastEnforced())
+            w.setNavigationBarContrastEnforced(false);
         if (layout) {
             int current = decor.getSystemUiVisibility();
             int wanted = current | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
-            // The existing app is dark; never change status icon color, visibility or nav bar flags.
+            // The existing app is dark; never change system icon colors or bar visibility/layout flags.
             if (wanted != current) decor.setSystemUiVisibility(wanted);
         }
     }

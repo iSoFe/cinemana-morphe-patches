@@ -859,3 +859,13 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Stage 53 category cards, floating capsule, and automatic log remain in place.
 - Java stub tests for Stage 53 and Stage 59 passed. APK signatures checked.
   Full APK build and actual tablet layout remain to be verified.
+
+## Stage 60: transparent system navigation bar
+- Extend the existing Stage 40 system-bar lifecycle hook; no new hook or patch.
+- Clear navigation bar color, legacy translucent navigation flag, divider
+  (API 28+) and contrast enforcement (API 29+). Preserve system visibility and
+  icon appearance. Do not force new edge-to-edge layout flags or change native
+  insets, keyboard behavior, app floating capsule, categories or scrolling.
+- Stage 59 categories and search are accepted by the user. Full device visual
+  checks remain necessary: native window background may be visible through the
+  transparent bar where the app does not already draw content behind it.

@@ -1,3 +1,9 @@
+# Stage 60 — transparent Android navigation bar
+The existing Transparent status bar patch also clears the native Android
+navigation bar color, divider (API 28+) and contrast scrim (API 29+).
+Native navigation layout/insets, app capsule, scrolling and immersive player
+behavior are unchanged. Confirm both system navigation modes on the tablet.
+
 # Stage 59 — five native work columns in landscape categories
 Only category movie/TV results use five columns on landscape tablets. The
 original category grid, native category-detail page, poster design, filtering,
