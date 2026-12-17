@@ -52,3 +52,24 @@ test("two devices reuse shared identity, artwork and season; no repeated upstrea
     assert.equal(r.status,429);assert.equal(count,3);
   }finally{globalThis.fetch=original;}
 });
+
+test("failure diagnostics expose only fixed categories, not credentials",async()=>{
+  const original=globalThis.fetch, ctx={waitUntil(){}};
+  const req=()=>new Request("https://test.workers.dev/v1/lookup?route="+encodeURIComponent("/tv/999?language=en-US"));
+  try{
+    for(const [fetcher,reason] of [
+      [async()=>new Response("secret", {status:401}),"upstream_auth"],
+      [async()=>{throw new DOMException("secret","TimeoutError");},"upstream_timeout"],
+      [async()=>{throw new Error("secret");},"upstream_connection"],
+      [async()=>new Response("secret",{status:502}),"upstream_http_502"],
+      [async()=>new Response("secret"),"upstream_response"]
+    ]){
+      globalThis.fetch=fetcher;
+      const r=await worker.fetch(req(),{DB:fakeDB(),TMDB_TOKEN:"secret"},ctx);
+      assert.equal(r.status,503);
+      assert.deepEqual(await r.json(),{error:"request unavailable",reason});
+    }
+    const r=await worker.fetch(req(),{DB:{prepare(){throw new Error("secret");}},TMDB_TOKEN:"secret"},ctx);
+    assert.deepEqual(await r.json(),{error:"request unavailable",reason:"database"});
+  }finally{globalThis.fetch=original;}
+});

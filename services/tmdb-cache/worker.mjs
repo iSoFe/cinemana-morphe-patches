@@ -17,6 +17,8 @@ const norm = x => str(x).normalize("NFKD").replace(/\p{M}+/gu,"").toLowerCase().
 const pick = (x,keys) => Object.fromEntries(keys.filter(k=>x && Object.hasOwn(x,k)).map(k=>[k,x[k]]));
 const language = s => /[\u0600-\u08ff]/.test(s)?"ar":"en-US";
 class Limit extends Error {}
+// Stable diagnostic categories only: never return credentials, URLs or raw exceptions.
+class Unavailable extends Error {}
 // Only routes that the existing Cinemana matching/artwork resolver uses. Canonicalize
 // parameters; never accept a URL, API key, arbitrary endpoint or arbitrary headers.
 export function parseRoute(input) {
@@ -105,11 +107,18 @@ async function lookup(env,p,fetcher=fetch){
   if(flight.has(key))return flight.get(key);
   if(flight.size>=32)throw new Limit("busy");
   const task=(async()=>{
-    await reserve(env);
-    if(!env.TMDB_TOKEN)throw new Error("missing server secret");
-    const r=await fetcher(TMDB+p.route,{headers:{accept:"application/json",authorization:"Bearer "+env.TMDB_TOKEN},signal:AbortSignal.timeout(4000),redirect:"error"});
-    if(!r.ok){if(r.status===429)throw new Limit("upstream quota");throw new Error("upstream unavailable");}
-    const data=project(p.kind,await limitedBody(r));
+    try{await reserve(env);}catch(e){if(e instanceof Limit)throw e;throw new Unavailable("database");}
+    if(!env.TMDB_TOKEN)throw new Unavailable("configuration");
+    let r;
+    try{
+      r=await fetcher(TMDB+p.route,{headers:{accept:"application/json",authorization:"Bearer "+env.TMDB_TOKEN},signal:AbortSignal.timeout(4000),redirect:"error"});
+    }catch(e){throw new Unavailable(e?.name==="TimeoutError"||e?.name==="AbortError"?"upstream_timeout":"upstream_connection");}
+    if(!r.ok){
+      if(r.status===429)throw new Limit("upstream quota");
+      throw new Unavailable(r.status===401||r.status===403?"upstream_auth":"upstream_http_"+r.status);
+    }
+    let data;
+    try{data=project(p.kind,await limitedBody(r));}catch(e){throw new Unavailable(e?.name==="TimeoutError"||e?.name==="AbortError"?"upstream_timeout":"upstream_response");}
     await save(env,key,data,p.ttl);return data;
   })();
   flight.set(key,task);
@@ -188,7 +197,7 @@ export default {
       }
       if(u.pathname==="/v1/bundle")return json(await bundle(env,parseBundle(u.searchParams.get("q"))));
       return json({error:"not found"},404);
-    }catch(e){return json({error:e instanceof Limit?"temporarily limited":"request unavailable"},e instanceof Limit?429:503);}
+    }catch(e){return json({error:e instanceof Limit?"temporarily limited":"request unavailable",reason:e instanceof Unavailable?e.message:e instanceof Limit?"limit":"request"},e instanceof Limit?429:503);}
   },
   async scheduled(_event,env,ctx){
     // Indexed, bounded cleanup: no full-table scans or perpetual maintenance from a device.
