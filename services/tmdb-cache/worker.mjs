@@ -114,7 +114,9 @@ async function lookup(env,p){
     try{
       signal=AbortSignal.timeout(4000);
       // Workers' native fetch must retain its global receiver.
-      r=await globalThis.fetch(TMDB+p.route,{headers:{accept:"application/json",authorization:"Bearer "+token},signal,redirect:"error"});
+      // Live Worker probe: "error" rejects immediately; manual returns the real HTTP status.
+      // Never follow redirects or forward the authorization header to another host.
+      r=await globalThis.fetch(TMDB+p.route,{headers:{accept:"application/json",authorization:"Bearer "+token},signal,redirect:"manual"});
     }catch(e){
       const msg=typeof e?.message==="string"?e.message:"";
       const reason=signal?.aborted||e?.name==="TimeoutError"||e?.name==="AbortError"?"upstream_timeout":

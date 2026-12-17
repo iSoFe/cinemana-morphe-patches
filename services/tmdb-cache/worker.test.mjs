@@ -92,3 +92,29 @@ test("Workers receiver and secret whitespace",async()=>{
     assert.equal((await invalid.json()).reason,"configuration");
   }finally{globalThis.fetch=original;}
 });
+
+test("Cloudflare manual redirect mode serves normal responses and never follows redirects",async()=>{
+  const original=globalThis.fetch,ctx={waitUntil(){}};
+  try{
+    let calls=0;
+    globalThis.fetch=async (url,options)=>{
+      calls++;
+      assert.equal(options.redirect,"manual");
+      assert.equal(new URL(url).hostname,"api.themoviedb.org");
+      return new Response(null,{status:302,headers:{location:"https://example.com/untrusted"}});
+    };
+    const req=()=>new Request("https://test.workers.dev/v1/lookup?route="+encodeURIComponent("/movie/550?language=en-US"));
+    const env={DB:fakeDB(),TMDB_TOKEN:"fixture"};
+    const r=await worker.fetch(req(),env,ctx);
+    assert.equal(r.status,503);
+    assert.equal((await r.json()).reason,"upstream_http_302");
+    assert.equal(calls,1);
+    globalThis.fetch=async (url,options)=>{
+      assert.equal(options.redirect,"manual");
+      return Response.json({id:550});
+    };
+    const good=await worker.fetch(req(),env,ctx);
+    assert.equal(good.status,200);
+    assert.deepEqual(await good.json(),{id:550});
+  }finally{globalThis.fetch=original;}
+});
