@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T03:37:58",
-  "description": "## [1.30.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.30.2...v1.30.3) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **tmdb:** generic identity resolver without per-title mappings ([40b79f4](https://github.com/iSoFe/cinemana-morphe-patches/commit/40b79f44a52fda0339f3dcc425957030f57f6e16))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.30.3/patches-1.30.3.mpp",
+  "created_at": "2026-12-17T04:00:21",
+  "description": "## [1.31.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.30.3...v1.31.0) (2026-12-17)\n\n### ✨ New Features\n\n* **details:** sequential season download picker ([7ca7b2e](https://github.com/iSoFe/cinemana-morphe-patches/commit/7ca7b2e479283e01566f9ec9216a165782379f84))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.31.0/patches-1.31.0.mpp",
   "signature_download_url": "",
-  "version": "1.30.3"
+  "version": "1.31.0"
 }
