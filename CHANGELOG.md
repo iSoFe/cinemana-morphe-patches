@@ -1,3 +1,13 @@
+## [1.36.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.35.0...v1.36.0) (2026-12-17)
+
+### ✨ New Features
+
+* **categories:** native filter sidebar and portrait poster grid ([02e38ac](https://github.com/iSoFe/cinemana-morphe-patches/commit/02e38ac33bef4f851062be80771d1463911880b6))
+
+### 🐛 Bug Fixes
+
+* **build:** escape TabLayout nested class descriptor ([5e92a20](https://github.com/iSoFe/cinemana-morphe-patches/commit/5e92a202b488e20e781730f6015fa022d26519ec))
+
 ## [1.35.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.34.0...v1.35.0) (2026-12-17)
 
 ### ✨ New Features
