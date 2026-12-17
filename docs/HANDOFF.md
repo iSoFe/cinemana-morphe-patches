@@ -1,3 +1,11 @@
+# UPDATE v24 (17 December 2026) - READ FIRST
+Stage 50 starts the 5-second gap on observed file bytes, reconciles stale
+native DB errors with actual FileDownloader state, and adds native same-task
+pause/resume per episode and all selected jobs. First launch is immediate;
+three-slot cap retained. Test actual device pause/resume after all paused,
+including native Downloads, notifications and progress recovery.
+New starts still need the matching details screen; future settings deferred.
+
 # UPDATE v23 (17 December 2026) - READ FIRST
 Apply after Stage 48. Compact centered progress dialog uses actual native
 download records, three batch slots and a minimum 3 s native-start interval.

@@ -758,3 +758,29 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   three occupied slots, real byte fields, aggregate, hide/reopen, detached
   resume, stopping remaining, and completion. Device rendering and actual
   concurrent transfer remain to be verified.
+
+## Stage 50: start gap on file progress and native pause/resume
+- First episode invokes the Stage 48 native handler immediately. Start the
+  configurable-in-future 5000 ms gap only after observing actual downloaded
+  bytes (or new bytes after a resume), not the quality callback. Three batch
+  transfer slots remain; registration/preparation is serialized.
+- Device screenshots showed a transient DB ERROR while native download
+  continued. Read FileDownloadList / FileDownloadServiceProxy running state
+  and byte counters for the same native task ID. Continue polling on ERROR,
+  WARN, UNKNOWN and DB polling errors. A sustained non-running error becomes
+  retryable, not terminal. Confirm completion only from native COMPLETED.
+- Row pause/resume and batch pause/resume buttons use the original
+  ey0.d(int) pause and ey0.i(int) retry/resume on the existing pw0.r task ID.
+  APK disassembly verifies native PauseDownloadBR uses that manager; ey0.i
+  rejects running tasks and recreates the transfer with the original saved
+  URL/path/task ID. Resolve the injected manager as in PauseDownloadBR, with
+  vy0.a fallback. No clearing or deletion of downloaded files.
+- Pause waiting jobs locally; a preparing/registration job pauses after the
+  native ID appears. Resume waits for a free slot. Native pause confirmation
+  is observed before claiming paused. Keep the progress dialog and original
+  download list. Device testing still needed for native service behavior and
+  tablet rendering; navigation restriction from Stage 49 remains.
+- Virtual-clock native/Android mock test checks immediate first request,
+  no second launch before actual bytes + 5s, three slots, persistent stale
+  error overridden by live engine, same-ID single/all pause/resume, and no
+  duplicate native request. Installer verified on Stage 49.

@@ -29,7 +29,7 @@ public final class SeasonDownload {
     static final String CIRCLE_TAG = "morphe_season_download_circle";
     private static final Map<View,WeakReference<SeasonIcon>> OVERLAYS = new WeakHashMap<>();
     private static final int MAX_PARALLEL=3;
-    private static final long START_GAP_MS=3000, TICK_MS=500, POLL_MS=1500;
+    private static final long START_GAP_MS=5000, TICK_MS=500, POLL_MS=1500;
     private static Batch active;
     private static Launch pending;
     private SeasonDownload() {}
@@ -322,7 +322,7 @@ public final class SeasonDownload {
                     quality=lower==null?available.first():lower;
                 }
                 choose.setText(quality+"p  ▾");
-                DebugLog.log(ctx,"Season49: real qualities "+available);
+                DebugLog.log(ctx,"Season50: real qualities "+available);
             }
             updateEnabled();
         }
@@ -341,18 +341,21 @@ public final class SeasonDownload {
         final Batch batch; final Job job; final Object owner; final String id; boolean handled;
         Launch(Batch b,Job j){batch=b;job=j;owner=b.fragment;id=j.id;}
     }
-    private enum State { WAITING, CHECKING, PREPARING, REGISTERING, ACTIVE, DONE, ERROR, CANCELLED }
+    private enum State { WAITING, CHECKING, PREPARING, REGISTERING, ACTIVE, PAUSED, RETRYABLE, DONE, ERROR, CANCELLED }
     private static final class Job {
         final Object episode; final String id,number;
         State state=State.WAITING;
-        boolean querying,seen; long lastPoll,missingSince,prepareSince;
+        boolean querying,seen,hold,pausePending,resumeRequested,resumePending;
+        long lastPoll,missingSince,prepareSince,commandAt,badSince;
+        Integer taskId;
+        String controlError="";
         long bytes,total; int actual;
-        String error="",nativeState="";
+        String error="",nativeState="",lastDbState="";
         Object scope,scopeOwner;
-        TextView detail; Meter meter;
+        TextView detail,control; Meter meter;
         Job(Object ep){episode=ep;id=str(ep,"nb");number=str(ep,"episodeNummer");}
         boolean terminal(){return state==State.DONE||state==State.ERROR||state==State.CANCELLED;}
-        boolean occupied(){return state!=State.WAITING&&!terminal();}
+        boolean occupied(){return state!=State.WAITING&&state!=State.PAUSED&&state!=State.RETRYABLE&&!terminal();}
         int percent(){return state==State.DONE?100:total>0?(int)Math.min(99,Math.max(0,100.0*bytes/total)):0;}
     }
 
@@ -379,9 +382,9 @@ public final class SeasonDownload {
                     invoke(callback,"a",picked);
                     l.job.actual=actual;l.job.state=State.REGISTERING;
                     l.job.missingSince=now();l.job.lastPoll=0;
-                    l.batch.nextStart=now()+START_GAP_MS;
+                    l.batch.armGap(l.job,0);
                     pending=null;
-                    DebugLog.log(l.batch.ctx,"Season49: original download callback "+l.job.number+" "+actual+"p");
+                    DebugLog.log(l.batch.ctx,"Season50: original download callback "+l.job.number+" "+actual+"p");
                     l.batch.refresh();
                 }catch(Throwable e){pending=null;l.batch.error(l.job,"تعذر بدء التنزيل",e);}
             });
@@ -417,6 +420,66 @@ public final class SeasonDownload {
     private static long now(){return android.os.SystemClock.elapsedRealtime();}
     private static long nonnegative(Object o){return o instanceof Number?Math.max(0,((Number)o).longValue()):0;}
 
+    /** Consult the same FileDownloader task used by the native notifications.
+     * A stale DB ERROR does not override a running task. Never mark completion
+     * from inferred bytes: the original DB COMPLETED remains authoritative. */
+    private static final class Live {
+        boolean running,known;
+        long bytes,total;
+    }
+    private static Object intCall(Object target,String name,int id)throws Exception{
+        if(target==null)throw new IllegalStateException("native download manager unavailable");
+        try{Method m=target.getClass().getMethod(name,int.class);m.setAccessible(true);return m.invoke(target,id);}
+        catch(NoSuchMethodException ignored){
+            for(Class<?> c=target.getClass();c!=null;c=c.getSuperclass())try{
+                Method m=c.getDeclaredMethod(name,int.class);m.setAccessible(true);return m.invoke(target,id);
+            }catch(NoSuchMethodException e){}
+            throw new NoSuchMethodException(name);
+        }
+    }
+    private static Live liveTask(int id,boolean checkService){
+        Live out=new Live();
+        try{
+            Object list=invokeStatic("com.liulishuo.filedownloader.FileDownloadList","getImpl");
+            Object running=intCall(list,"get",id);
+            if(running!=null){
+                Object task=invoke(running,"getOrigin");
+                out.running=Boolean.TRUE.equals(invoke(task,"isRunning"));
+                out.known=out.running;
+                if(out.running){
+                    out.bytes=nonnegative(invoke(task,"getLargeFileSoFarBytes"));
+                    out.total=nonnegative(invoke(task,"getLargeFileTotalBytes"));
+                }
+            }
+        }catch(Throwable ignored){}
+        if(!out.running&&checkService)try{
+            Object proxy=invokeStatic("com.liulishuo.filedownloader.FileDownloadServiceProxy","getImpl");
+            Object raw=intCall(proxy,"getStatus",id);
+            if(raw instanceof Number){
+                int status=((Number)raw).intValue();
+                out.known=status!=0||Boolean.TRUE.equals(invoke(proxy,"isConnected"));
+                out.running=status>0;
+                if(out.running){
+                    out.bytes=nonnegative(intCall(proxy,"getSofar",id));
+                    out.total=nonnegative(intCall(proxy,"getTotal",id));
+                }
+            }
+        }catch(Throwable ignored){}
+        return out;
+    }
+    private static Object nativeManager()throws Exception{
+        // The original PauseDownloadBR obtains this injected manager from
+        // xk0.a -> wk0.k -> Provider.get(), including when all tasks are paused.
+        try{
+            Object graph=staticField(P+"xk0","a");
+            Object manager=invoke(field(graph,"k"),"get");
+            if(cls(P+"ey0").isInstance(manager))return manager;
+        }catch(Throwable ignored){}
+        Object manager=invokeStatic(P+"vy0","a");
+        if(!cls(P+"ey0").isInstance(manager))throw new IllegalStateException("native manager unavailable");
+        return manager;
+    }
+
     /** Real progress, drawn without animation or a second download manager. */
     private static final class Meter extends View {
         final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -434,7 +497,7 @@ public final class SeasonDownload {
     private static final class Batch {
         View root,nativeButton; final Context ctx; Object fragment; final List<Job> jobs=new ArrayList<>();
         final int wanted; final String seriesId;
-        long nextStart; boolean stopped,finished;
+        long nextStart,gapBase; Job gapJob; boolean stopped,finished;
         Dialog dialog; TextView summary,percentage,stopAction; Meter overall;
         Batch(View r,View button,Object f,List<Object> s,int q){
             root=r;nativeButton=button;ctx=r.getContext();fragment=f;wanted=q;seriesId=str(s.get(0),"rootSeries");
@@ -467,19 +530,24 @@ public final class SeasonDownload {
                 LinearLayout line=row(context);
                 TextView titleEp=label(context,"الحلقة "+j.number,14,Color.WHITE);
                 line.addView(titleEp,new LinearLayout.LayoutParams(0,-2,1));j.detail=label(context,"",12,0xFFABBBC5);line.addView(j.detail);
+                j.control=action(context,"Ⅱ",false);
+                j.control.setContentDescription("إيقاف أو استئناف الحلقة "+j.number);
+                j.control.setOnClickListener(v->toggle(j));
+                LinearLayout.LayoutParams controlLp=new LinearLayout.LayoutParams(dp(context,38),dp(context,32));
+                controlLp.setMargins(dp(context,6),0,dp(context,6),0);line.addView(j.control,controlLp);
                 group.addView(line);j.meter=new Meter(context);group.addView(j.meter,new LinearLayout.LayoutParams(-1,dp(context,4)));
                 View gap=new View(context);group.addView(gap,new LinearLayout.LayoutParams(-1,dp(context,7)));
-                list.addView(group,new LinearLayout.LayoutParams(-1,dp(context,49)));
+                list.addView(group,new LinearLayout.LayoutParams(-1,dp(context,54)));
             }
-            LinearLayout.LayoutParams listLp=new LinearLayout.LayoutParams(-1,listHeight(context,jobs.size(),49,215));listLp.setMargins(0,dp(context,10),0,dp(context,8));p.addView(scroll,listLp);
+            LinearLayout.LayoutParams listLp=new LinearLayout.LayoutParams(-1,listHeight(context,jobs.size(),54,215));listLp.setMargins(0,dp(context,10),0,dp(context,8));p.addView(scroll,listLp);
             LinearLayout actions=row(context);
             TextView close=action(context,"إخفاء",false);close.setOnClickListener(v->dialog.dismiss());
             actions.addView(close,new LinearLayout.LayoutParams(0,dp(context,44),1));
-            stopAction=action(context,"إيقاف المتبقي",false);stopAction.setTextColor(0xFFE1AAA7);
-            stopAction.setOnClickListener(v->stopRemaining());
+            stopAction=action(context,"إيقاف الكل",false);
+            stopAction.setOnClickListener(v->toggleAll());
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(context,44),1);lp.setMargins(dp(context,8),0,0,0);actions.addView(stopAction,lp);p.addView(actions);
             Dialog shown=dialog;
-            shown.setOnDismissListener(d->{if(dialog==shown){dialog=null;summary=null;percentage=null;overall=null;stopAction=null;for(Job j:jobs){j.detail=null;j.meter=null;}}});
+            shown.setOnDismissListener(d->{if(dialog==shown){dialog=null;summary=null;percentage=null;overall=null;stopAction=null;for(Job j:jobs){j.detail=null;j.meter=null;j.control=null;}}});
             refresh();display(shown,p,context);
         }
         void next(){tick();}
@@ -490,14 +558,22 @@ public final class SeasonDownload {
                 if(j.state==State.PREPARING&&t-j.prepareSince>=45000){
                     if(pending!=null&&pending.job==j)pending=null;error(j,"انتهت مهلة تجهيز الحلقة",null);
                 }
-                if((j.state==State.ACTIVE||j.state==State.REGISTERING)&&!j.querying&&(j.lastPoll==0||t-j.lastPoll>=POLL_MS))poll(j);
+                if((j.state==State.ACTIVE||j.state==State.REGISTERING||j.state==State.PAUSED||j.state==State.RETRYABLE)&&!j.querying&&(j.lastPoll==0||t-j.lastPoll>=POLL_MS))poll(j);
             }
             // A single native details/quality pipeline at a time; wait for its real
             // registration before launching another. Native transfers can overlap.
             int slots=0;boolean preparing=false;
             for(Job j:jobs){if(j.occupied())slots++;if(j.state==State.CHECKING||j.state==State.PREPARING||j.state==State.REGISTERING)preparing=true;}
-            if(!stopped&&!preparing&&pending==null&&slots<MAX_PARALLEL&&t>=nextStart&&root.isAttachedToWindow()){
-                for(Job j:jobs)if(j.state==State.WAITING){j.state=State.CHECKING;poll(j);break;}
+            if(!stopped&&!preparing&&pending==null&&slots<MAX_PARALLEL&&gapJob==null&&t>=nextStart){
+                for(Job j:jobs){
+                    if(j.hold)continue;
+                    if(j.resumeRequested&&(j.state==State.PAUSED||j.state==State.RETRYABLE)){
+                        resumeNative(j);break;
+                    }
+                    if(j.state==State.WAITING&&root.isAttachedToWindow()){
+                        j.state=State.CHECKING;poll(j);break;
+                    }
+                }
             }
             refresh();
             if(allTerminal()){finish();return;}
@@ -514,7 +590,7 @@ public final class SeasonDownload {
                         if(active!=this||j.terminal())return;
                         j.querying=false;
                         try{if(o!=null)invokeStatic(P+"j96","i",o);handle(j,o);}
-                        catch(Throwable e){error(j,"تعذر التحقق من التنزيل",e);}
+                        catch(Throwable e){pollFailure(j,e);}
                     });
                 };
                 Object continuation=Proxy.newProxyInstance(cls(P+"ud0").getClassLoader(),new Class[]{cls(P+"ud0")},(proxy,m,args)->{
@@ -524,28 +600,127 @@ public final class SeasonDownload {
                 });
                 Object returned=invoke(dao,"e",j.id,continuation);
                 if(returned!=staticField(P+"te0","r"))result.accept(returned);
-                MAIN.postDelayed(()->{if(active==this&&delivered.compareAndSet(false,true)){j.querying=false;stopRemaining();error(j,"انتهت مهلة التحقق",null);}},20000);
-            }catch(Throwable e){j.querying=false;stopRemaining();error(j,"تعذر التحقق من التنزيل",e);}
+                MAIN.postDelayed(()->{if(active==this&&delivered.compareAndSet(false,true)){j.querying=false;pollFailure(j,null);}},20000);
+            }catch(Throwable e){j.querying=false;pollFailure(j,e);}
+        }
+        void armGap(Job j,long baseline){gapJob=j;gapBase=baseline;nextStart=Long.MAX_VALUE;}
+        void releaseGap(Job j,boolean delay){
+            if(gapJob==j){gapJob=null;nextStart=now()+(delay?START_GAP_MS:0);}
+        }
+        void updateGap(Job j){
+            // Count the interval after the first observed actual file bytes,
+            // not when the native metadata/quality callback fires.
+            if(gapJob==j&&j.bytes>gapBase&&!j.hold)releaseGap(j,true);
+        }
+        void pollFailure(Job j,Throwable e){
+            if(e!=null)log(ctx,"poll "+j.number,e);
+            j.controlError="تعذر التحقق مؤقتاً";
+            if(j.state==State.CHECKING)j.state=State.WAITING;
+            refresh();
         }
         void handle(Job j,Object record){
             if(record==null){
-                if(j.state==State.CHECKING){if(stopped){j.state=State.CANCELLED;return;}requestNative(j);return;}
+                if(j.state==State.CHECKING){if(stopped||j.hold){j.state=State.WAITING;return;}requestNative(j);return;}
                 if(j.missingSince==0)j.missingSince=now();
-                if(now()-j.missingSince>=30000){stopRemaining();error(j,j.seen?"اختفى سجل التنزيل":"لم يسجّل التطبيق التنزيل",null);}
+                if(now()-j.missingSince>=30000)j.controlError="بانتظار تأكيد سجل التنزيل";
                 return;
             }
-            if(!clsUnchecked(P+"pw0",record)){error(j,"سجل تنزيل غير معروف",null);return;}
+            if(!clsUnchecked(P+"pw0",record)){pollFailure(j,null);return;}
             Object s=field(record,"z");String nativeState=s instanceof Enum?((Enum<?>)s).name():"UNKNOWN";
-            if(!j.seen)DebugLog.log(ctx,"Season49: native record "+j.number+" "+nativeState);
-            j.seen=true;j.missingSince=0;j.nativeState=nativeState;
-            j.bytes=nonnegative(field(record,"t"));j.total=nonnegative(field(record,"y"));
-            if("COMPLETED".equals(nativeState)){j.state=State.DONE;release(j);}
-            else if(SeasonDownloadPolicy.status(nativeState,true)==SeasonDownloadPolicy.Action.WAIT){j.state=State.ACTIVE;}
-            else{error(j,"توقف التنزيل ("+nativeState+")",null);}
+            if(!j.seen||!nativeState.equals(j.lastDbState))DebugLog.log(ctx,"Season50: native record "+j.number+" "+nativeState);
+            j.seen=true;j.missingSince=0;j.nativeState=nativeState;j.lastDbState=nativeState;j.controlError="";
+            Object taskId=field(record,"r");if(taskId instanceof Number && ((Number)taskId).intValue()!=0)j.taskId=((Number)taskId).intValue();
+            long before=j.bytes;
+            long dbBytes=nonnegative(field(record,"t")),dbTotal=nonnegative(field(record,"y"));
+            boolean activeDb=SeasonDownloadPolicy.status(nativeState,true)==SeasonDownloadPolicy.Action.WAIT;
+            Live engine=j.taskId==null?new Live():liveTask(j.taskId,!activeDb||dbBytes==0);
+            j.bytes=Math.max(j.bytes,Math.max(dbBytes,engine.bytes));
+            j.total=dbTotal>0?dbTotal:engine.total>0?engine.total:j.total;
+            if("COMPLETED".equals(nativeState)){
+                j.state=State.DONE;j.pausePending=false;j.resumeRequested=false;j.resumePending=false;releaseGap(j,false);release(j);refresh();return;
+            }
+            boolean advancing=j.bytes>before;
+            State previous=j.state;
+            if(engine.running||activeDb||advancing){
+                j.state=State.ACTIVE;j.badSince=0;
+                if(engine.running||advancing)j.nativeState="PROGRESS";
+                if(previous==State.PAUSED||previous==State.RETRYABLE){
+                    // An external native resume is authoritative unless our
+                    // pause command is still awaiting confirmation.
+                    if(!j.pausePending){j.hold=false;j.resumeRequested=false;}
+                }
+                if(j.hold&&j.pausePending)issuePause(j);
+                else if(!j.hold){if(previous==State.REGISTERING){j.resumePending=false;j.resumeRequested=false;}updateGap(j);}
+            }else if("PAUSED".equals(nativeState)){
+                if(j.state==State.REGISTERING&&j.resumePending&&now()-j.commandAt<12000&&!j.hold){
+                    if(j.hold&&j.pausePending)issuePause(j);
+                }else{
+                    boolean wantsResume=j.resumeRequested&&!j.hold;
+                    j.state=State.PAUSED;j.hold=!wantsResume;j.pausePending=false;j.resumePending=false;j.resumeRequested=wantsResume;j.badSince=0;
+                    releaseGap(j,false);
+                }
+            }else{
+                // ERROR/WARN/UNKNOWN can be intermediate snapshots while the
+                // native network task recovers. Do not stop polling or free a
+                // slot on a single DB status. Leave the item retryable only
+                // after an observed non-running grace period.
+                if(j.badSince==0)j.badSince=now();
+                if(j.state==State.PAUSED||j.state==State.RETRYABLE){
+                    j.state=State.RETRYABLE;
+                }else if(now()-j.badSince>=12000&&engine.known&&!engine.running&&!advancing){
+                    j.state=State.RETRYABLE;j.hold=true;j.pausePending=false;j.resumeRequested=false;j.resumePending=false;releaseGap(j,false);
+                }else{
+                    j.state=State.ACTIVE;j.nativeState="VERIFYING";
+                    if(j.hold&&j.pausePending)issuePause(j);
+                }
+            }
+            refresh();
+        }
+        void issuePause(Job j){
+            if(j.taskId==null||!j.pausePending)return;
+            if(j.commandAt!=0&&now()-j.commandAt<10000)return;
+            try{
+                intCall(nativeManager(),"d",j.taskId);
+                j.commandAt=now();j.controlError="";
+                DebugLog.log(ctx,"Season50: native pause "+j.number);
+            }catch(Throwable e){j.commandAt=now();j.controlError="تعذر الإيقاف مؤقتاً";log(ctx,"pause",e);}
+        }
+        void resumeNative(Job j){
+            if(j.taskId==null){j.controlError="معرّف التنزيل غير متاح";j.hold=true;j.resumeRequested=false;return;}
+            try{
+                intCall(nativeManager(),"i",j.taskId);
+                j.commandAt=now();j.state=State.REGISTERING;j.controlError="";j.pausePending=false;j.resumeRequested=false;j.resumePending=true;
+                armGap(j,j.bytes);
+                DebugLog.log(ctx,"Season50: native resume "+j.number);
+            }catch(Throwable e){j.controlError="تعذر الاستئناف";j.resumeRequested=false;j.hold=true;log(ctx,"resume",e);}
+        }
+        boolean canPause(Job j){return !j.terminal()&&!j.hold;}
+        void pause(Job j){
+            if(j.terminal()||j.hold)return;
+            j.hold=true;j.resumeRequested=false;j.resumePending=false;j.controlError="";
+            if(j.state!=State.WAITING&&j.state!=State.CHECKING&&j.state!=State.PAUSED&&j.state!=State.RETRYABLE){
+                j.pausePending=true;j.commandAt=0;issuePause(j);
+            }
+            if(j.state==State.WAITING||j.state==State.CHECKING)releaseGap(j,false);
+        }
+        void resume(Job j){
+            if(j.terminal()||!j.hold)return;
+            j.hold=false;j.controlError="";j.pausePending=false;j.commandAt=0;
+            if(j.state==State.PAUSED||j.state==State.RETRYABLE)j.resumeRequested=true;
+            // If pause has not yet been confirmed, remember user intent and
+            // let the next real PAUSED snapshot trigger a native resume.
+            else if(j.state==State.ACTIVE||j.state==State.REGISTERING)j.resumeRequested=true;
+        }
+        void toggle(Job j){if(j.hold){boolean busy=false;for(Job x:jobs)if(x.occupied())busy=true;if(!busy){gapJob=null;nextStart=0;}resume(j);}else pause(j);refresh();}
+        void toggleAll(){
+            boolean pause=false;for(Job j:jobs)if(canPause(j)){pause=true;break;}
+            if(!pause){boolean busy=false;for(Job j:jobs)if(j.occupied())busy=true;if(!busy){gapJob=null;nextStart=0;}}
+            for(Job j:jobs)if(pause)pause(j);else resume(j);
             refresh();
         }
         void requestNative(Job j){
             if(active!=this||stopped){j.state=State.CANCELLED;return;}
+            if(j.hold){j.state=State.WAITING;return;}
             if(!root.isAttachedToWindow()){j.state=State.WAITING;return;}
             if(pending!=null){j.state=State.WAITING;return;}
             Launch l=new Launch(this,j);pending=l;j.state=State.PREPARING;j.prepareSince=now();
@@ -559,17 +734,14 @@ public final class SeasonDownload {
             if(j.terminal())return;
             if(e!=null)log(ctx,"episode "+j.number,e);
             if(pending!=null&&pending.job==j)pending=null;
-            j.state=State.ERROR;j.error=reason;release(j);refresh();
-            DebugLog.log(ctx,"Season49: episode "+j.number+" "+reason);
-        }
-        void stopRemaining(){
-            stopped=true;for(Job j:jobs)if(j.state==State.WAITING)j.state=State.CANCELLED;refresh();
+            j.state=State.ERROR;j.error=reason;releaseGap(j,false);release(j);refresh();
+            DebugLog.log(ctx,"Season50: episode "+j.number+" "+reason);
         }
         void refresh(){
             if(summary==null)return;
             int done=0,sum=0,waiting=0,failed=0,running=0;
             Job firstWaiting=null;
-            for(Job j:jobs){if(j.state==State.WAITING){waiting++;if(firstWaiting==null)firstWaiting=j;}if(j.occupied())running++;}
+            for(Job j:jobs){if(j.state==State.WAITING&&!j.hold){waiting++;if(firstWaiting==null)firstWaiting=j;}if(j.occupied())running++;}
             for(Job j:jobs){
                 if(j.state==State.DONE)done++;if(j.state==State.ERROR)failed++;sum+=j.percent();
                 String message;
@@ -578,21 +750,30 @@ public final class SeasonDownload {
                     case ERROR:message=j.error;break;
                     case CANCELLED:message="أُلغيت";break;
                     case CHECKING:case PREPARING:message="جارٍ التجهيز";break;
-                    case REGISTERING:message="بانتظار تسجيل التنزيل";break;
+                    case REGISTERING:message=j.hold?"جارٍ الإيقاف…":j.resumePending?"جارٍ الاستئناف…":"بانتظار تسجيل التنزيل";break;
+                    case PAUSED:message=j.resumeRequested?"بانتظار الاستئناف":"متوقفة مؤقتاً"+(j.total>0?"  •  "+j.percent()+"%":"");break;
+                    case RETRYABLE:message=j.resumeRequested?"بانتظار الاستئناف":"تحتاج إعادة محاولة";break;
                     case ACTIVE:
+                        if(j.pausePending){message="جارٍ الإيقاف…";break;}
+                        if("VERIFYING".equals(j.nativeState)){message="التحقق من الاتصال…";break;}
                         if("PENDING".equals(j.nativeState))message="في طابور التطبيق";
                         else if("RETRY".equals(j.nativeState))message="إعادة المحاولة";
                         else message=j.total>0?j.percent()+"%  •  "+mb(j.bytes)+" / "+mb(j.total):"جارٍ التنزيل  •  "+mb(j.bytes);
                         break;
                     default:
+                        if(j.hold){message="متوقفة مؤقتاً";break;}
+                        if(gapJob!=null&&j==firstWaiting){message="بانتظار بدء بيانات الحلقة السابقة";break;}
                         message=!root.isAttachedToWindow()?"بانتظار العودة للصفحة":j==firstWaiting&&running<MAX_PARALLEL&&nextStart>now()?"تبدأ خلال "+((nextStart-now()+999)/1000)+" ث":"في الانتظار";
                 }
+                if(!j.controlError.isEmpty())message=j.controlError;
+                if(j.control!=null){setText(j.control,j.hold?"▶":"Ⅱ");j.control.setEnabled(!j.terminal());j.control.setAlpha(j.terminal()?.35f:1f);}
                 if(j.detail!=null){setText(j.detail,message);j.detail.setTextColor(j.state==State.DONE?0xFF9AD7B6:j.state==State.ERROR?0xFFE1AAA7:0xFFABBBC5);}
                 if(j.meter!=null)j.meter.update(j.percent());
             }
             int pct=sum/jobs.size();setText(summary,done+" من "+jobs.size()+" مكتملة"+(failed>0?"  •  تعذر "+failed:""));
             setText(percentage,pct+"%");overall.update(pct);
-            stopAction.setEnabled(waiting>0&&!stopped);stopAction.setAlpha(waiting>0&&!stopped?1f:.45f);
+            boolean any=false,canPause=false;for(Job j:jobs)if(!j.terminal()){any=true;if(!j.hold)canPause=true;}
+            setText(stopAction,canPause?"إيقاف الكل":"استئناف الكل");stopAction.setEnabled(any);stopAction.setAlpha(any?1f:.45f);
         }
         void finish(){
             if(active!=this)return;
@@ -611,7 +792,7 @@ public final class SeasonDownload {
     private static Object objectMethod(Object p,Method m,Object[] a){
         if(m.getName().equals("hashCode"))return System.identityHashCode(p);
         if(m.getName().equals("equals"))return p==a[0];
-        if(m.getName().equals("toString"))return "Season49 callback";
+        if(m.getName().equals("toString"))return "Season50 callback";
         return null;
     }
     private static Class<?> cls(String n)throws Exception{return Class.forName(n,false,SeasonDownload.class.getClassLoader());}
@@ -648,6 +829,6 @@ public final class SeasonDownload {
         String detail=cause.getClass().getSimpleName();
         if(cause instanceof NoSuchMethodException && cause.getMessage()!=null
                 && cause.getMessage().matches("[A-Za-z0-9_.$]+")) detail+=" "+cause.getMessage();
-        DebugLog.log(c,"Season49: "+where+" "+detail);
+        DebugLog.log(c,"Season50: "+where+" "+detail);
     }
 }
