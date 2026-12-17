@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T13:50:30",
-  "description": "## [1.41.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.40.0...v1.41.0) (2026-12-17)\n\n### ✨ New Features\n\n* **account:** native lists overview and gesture edge ([23a01dd](https://github.com/iSoFe/cinemana-morphe-patches/commit/23a01ddee49a1911b32215713171d9d5a1ef1ed1))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.41.0/patches-1.41.0.mpp",
+  "created_at": "2026-12-17T14:04:04",
+  "description": "## [1.41.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.41.0...v1.41.1) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **account:** list direction, memory previews and capsule insets ([748f32f](https://github.com/iSoFe/cinemana-morphe-patches/commit/748f32f2fc93c68a76bf2a0c6934f042e1ebb5b4))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.41.1/patches-1.41.1.mpp",
   "signature_download_url": "",
-  "version": "1.41.0"
+  "version": "1.41.1"
 }
