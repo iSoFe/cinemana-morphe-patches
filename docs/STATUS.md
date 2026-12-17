@@ -541,3 +541,35 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   immersive preservation, normal inset -> artwork -> normal; Stage 38/39 regression
   fixtures. Script tested against isolated Stage 39 clone. Full Android/Gradle build and
   device sign-in/list confirmation still needed. External cache remains deferred.
+
+## Stage 41: View All episodes (model 4)
+- Landscape tablets only (smallest width >=600dp). The native f91 external-season
+  bottom sheet keeps its original dialog navigation and adapter (d41), with 2-column
+  vertical GridLayoutManager, native season label restyled as rounded dropdown, back
+  control, series name, compact 16:9 stills, title and duration stacked, original
+  download view, selection ring, native watched overlay and progress bar.
+- c32.k captures the unfiltered u15.v -> tj.b list before the existing native season
+  filter. The snapshot is short-lived, matched by episode ID and not stored to disk.
+  f91.onViewCreated captures it and posts UI setup after native adapter creation.
+  The dropdown changes m91.j; lj1.i observes that LiveData and fo3.a updates the
+  native adapter. Season selection in this dialog does not start playback or dismiss.
+- Reuses native x52 binding views and click listeners, not synthesized play actions.
+  f91.a sends jt3(1,model) and closes the sheet; b32.onChanged routes to c32.a
+  (information). f91.y0 sends jt3(2,model); b32 routes to d15.l2 (playback).
+  f91 download callbacks are unchanged. Information result synchronizes the existing
+  season pager without invoking play. TMDb stills retain the existing bounded image
+  resolver, with series context copied from the details view.
+- No new touch interception, cache persistence, or changes to phones/portrait.
+  External cache proposal remains deferred. No changes to the Stage 40 banner.
+- Static APK verification: both external-season layout variants, GridLayoutManager
+  constructor / RecyclerView.setLayoutManager and t0, native result and adapter callbacks
+  checked. Java fixture compiled modified card, selector and sheet implementation;
+  fixture passed two columns, season switching, original download listener identity,
+  tablet portrait and phone guard. Installer dry-run applies and repeat run is idempotent.
+  Real tablet APK build and interactive test remain required; Gradle download blocked
+  in authoring environment.
+- Tablet checks: open View All on several seasons; check both columns scroll, tap
+  episode text/time (return to details with correct episode, no playback), tap picture
+  (player), try download, change season without leaving dialog, then select an episode
+  from that season; verify selection frame, watched/progress and native back. Compare
+  phone and portrait with Stage 40. Capture AllEpisodes41 debug lines if a problem occurs.

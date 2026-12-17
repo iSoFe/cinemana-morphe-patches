@@ -80,6 +80,18 @@ public final class SeasonSelector {
         return s != null && s.restore();
     }
 
+    /** Native external-season information result already selected the model. Move only the pager. */
+    static void syncPage(View root, int season) {
+        try {
+            State s = state(root, false);
+            if (s == null || s.pager == null || !root.isAttachedToWindow()
+                    || s.unsupported || !s.seasons.containsKey(season)) return;
+            s.pager.getClass().getMethod("c", int.class, boolean.class).invoke(s.pager, season - 1, false);
+            s.selected = season;
+            s.anchor.setText(s.label(season));
+        } catch (Throwable e) { log(root, "external page", e); }
+    }
+
     private static final class State {
         final View root;
         final TextView anchor;

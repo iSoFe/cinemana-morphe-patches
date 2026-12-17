@@ -68,6 +68,11 @@ final class TmdbImages {
         return next;
     }
 
+    static void copyPage(View source, View target) {
+        Media media = PAGES.get(source);
+        if (media != null && media.tv) PAGES.put(target, media);
+    }
+
     static Media forItem(View item, Object model) {
         ViewParent p = item.getParent();
         while (p instanceof View) {

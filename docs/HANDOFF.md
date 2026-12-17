@@ -1,3 +1,10 @@
+# UPDATE v15 (16 December 2026) - READ FIRST
+Stage 41: landscape tablet View All episodes uses a compact two-column native
+RecyclerView with a season dropdown. The original information, playback and download
+actions are preserved. Phone/portrait and the details-page horizontal row remain native
+to their previous stages. External TMDb cache remains deferred.
+See STATUS.md for APK verification and real-device test checklist.
+
 # UPDATE v14 (16 December 2026) - READ FIRST
 Stage 40: transparent status bar across app activities, fixed native Watch Now banner
 navigation, and circular tablet-banner watch-later +/check button using the real native

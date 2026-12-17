@@ -161,6 +161,11 @@ public final class EpisodesRow {
     // ---------- one episode item ----------
 
     private static void restructure(Context ctx, View child) {
+        restructure(ctx, child, 0);
+    }
+
+    static void restructure(Context ctx, View child, int gridWidth) {
+        boolean grid = gridWidth > 0;
         if (!(child instanceof ViewGroup)) return;
         ViewGroup item = (ViewGroup) child;
         int key = idOf(ctx, "video_info_episode_poster");
@@ -186,8 +191,8 @@ public final class EpisodesRow {
             }
         }
 
-        int cardW = dp(ctx, CARD_W_DP);
-        int imgH = dp(ctx, CARD_H_DP);
+        int cardW = grid ? gridWidth : dp(ctx, CARD_W_DP);
+        int imgH = grid ? Math.round((cardW-dp(ctx,6))*9f/16f)+dp(ctx,6) : dp(ctx, CARD_H_DP);
 
         // Stage 32: an outer box holds the white selection frame (OUTSIDE the picture) and the rounded picture card.
         final int ring = dp(ctx, 3);
@@ -227,7 +232,7 @@ public final class EpisodesRow {
         FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         slp.setMargins(inset, inset, inset, inset);
-        still.setElevation(dp(ctx, 9));
+        still.setElevation(grid ? 0 : dp(ctx, 9));
         card.addView(still, slp);
         item.setTag(idOf(ctx, "video_info_episode_number"), still);
         for (int i = 0; i < overlays.size(); i++) {
@@ -255,7 +260,8 @@ public final class EpisodesRow {
         }
 
         LinearLayout col = new LinearLayout(ctx);
-        col.setOrientation(LinearLayout.VERTICAL);
+        col.setOrientation(grid ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        if (grid) col.setGravity(Gravity.CENTER_VERTICAL);
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         clp.setMargins(ring, ring, ring, ring);
@@ -264,6 +270,12 @@ public final class EpisodesRow {
 
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout labels = grid ? new LinearLayout(ctx) : row;
+        if (grid) {
+            labels.setOrientation(LinearLayout.VERTICAL);
+            labels.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
         row.setGravity(Gravity.CENTER_VERTICAL);
         if (number != null) {
             detach(number); // the series name, repeated on every card: dropped
@@ -279,7 +291,7 @@ public final class EpisodesRow {
                 main.setEllipsize(TextUtils.TruncateAt.END);
                 main.setMaxWidth(dp(ctx, 150));
             }
-            row.addView(title, new LinearLayout.LayoutParams(
+            labels.addView(title, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         if (duration != null) {
@@ -294,28 +306,31 @@ public final class EpisodesRow {
                 dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
                 dot.setColor(0xFFB8BECF);
                 dot.setSize(dp(ctx, 4), dp(ctx, 4));
-                d.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null);
+                if (!grid) d.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null);
                 d.setCompoundDrawablePadding(dp(ctx, 6));
             }
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            dlp.setMarginStart(dp(ctx, 8));
-            row.addView(duration, dlp);
+            if (grid) dlp.topMargin = dp(ctx, 5); else dlp.setMarginStart(dp(ctx, 8));
+            labels.addView(duration, dlp);
         }
-        row.addView(new View(ctx), new LinearLayout.LayoutParams(0, 1, 1f)); // pushes the download button to the end
+        if (!grid) row.addView(new View(ctx), new LinearLayout.LayoutParams(0, 1, 1f)); // pushes the download button to the end
         if (download != null) {
             detach(download);
             row.addView(download, new LinearLayout.LayoutParams(dp(ctx, 26), dp(ctx, 26)));
         }
         LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rowLp.topMargin = dp(ctx, 8);
+        if (grid) {
+            rowLp = new LinearLayout.LayoutParams(0, -2, 1f);
+            rowLp.setMarginStart(dp(ctx, 12));
+        } else rowLp.topMargin = dp(ctx, 8);
         col.addView(row, rowLp);
 
-        item.addView(col, new ViewGroup.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT));
+        item.addView(col, new ViewGroup.LayoutParams(grid ? -1 : cardW, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ViewGroup.LayoutParams ilp = item.getLayoutParams();
         if (ilp != null) {
-            ilp.width = cardW;
+            ilp.width = grid ? -1 : cardW;
             ilp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
             if (ilp instanceof ViewGroup.MarginLayoutParams) {
                 ((ViewGroup.MarginLayoutParams) ilp).setMargins(dp(ctx, 6), dp(ctx, 8), dp(ctx, 6), dp(ctx, 8));
