@@ -1,3 +1,9 @@
+## [1.32.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.32.0...v1.32.1) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **details:** reconcile native download state and add pause resume ([f8f9b06](https://github.com/iSoFe/cinemana-morphe-patches/commit/f8f9b063412eab6a4fb69d92e7f587cf53f29a33))
+
 ## [1.32.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.31.3...v1.32.0) (2026-12-17)
 
 ### ✨ New Features
