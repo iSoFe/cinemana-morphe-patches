@@ -17,13 +17,13 @@ final class DownloadDuration67 {
     private static final int TOKEN=0x7e670002;
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private static final ThreadPoolExecutor IO=new ThreadPoolExecutor(1,1,30,TimeUnit.SECONDS,new ArrayBlockingQueue<>(64));
-    private static final Map<String,Entry> CACHE=new LinkedHashMap<String,Entry>(64,.75f,true){
-        @Override protected boolean removeEldestEntry(Map.Entry<String,Entry> e){return size()>512;}
+    private static final Map<String,DurationEntry> CACHE=new LinkedHashMap<String,DurationEntry>(64,.75f,true){
+        @Override protected boolean removeEldestEntry(Map.Entry<String,DownloadDuration67.DurationEntry> e){return size()>512;}
     };
     private static final Map<String,List<WeakReference<TextView>>> WAITERS=new HashMap<>();
-    private static final class Entry {
+    private static final class DurationEntry {
         final String duration;final long expires;
-        Entry(String d){duration=d;expires=System.currentTimeMillis()+(d.isEmpty()?30000L:900000L);}
+        DurationEntry(String d){duration=d;expires=System.currentTimeMillis()+(d.isEmpty()?30000L:900000L);}
     }
     private static final class Binding {
         final String key,prefix;
@@ -49,7 +49,7 @@ final class DownloadDuration67 {
     static void bind(TextView v,String prefix,String id,String path,int size){
         String key=id+"\n"+path+"\n"+size;
         Binding b=new Binding(key,prefix);v.setTag(TOKEN,b);
-        Entry cached=CACHE.get(key);
+        DurationEntry cached=CACHE.get(key);
         if(cached!=null&&cached.expires>System.currentTimeMillis()){show(v,b,cached.duration);return;}
         show(v,b,"");
         if(path.isEmpty())return;
@@ -70,7 +70,7 @@ final class DownloadDuration67 {
         });}catch(RejectedExecutionException e){WAITERS.remove(key);}
     }
     private static void finish(String key,String duration){
-        CACHE.put(key,new Entry(duration));
+        CACHE.put(key,new DurationEntry(duration));
         List<WeakReference<TextView>> views=WAITERS.remove(key);if(views==null)return;
         for(WeakReference<TextView> ref:views){
             TextView v=ref.get();if(v==null)continue;

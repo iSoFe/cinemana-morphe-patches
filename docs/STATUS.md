@@ -1079,3 +1079,11 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   duration offline incl. recycled rows, rotation and RTL/LTR. Send Stage67
   capsule/tab/reconcile/duration or Navigation56 log lines if a problem persists.
   Local script + mocked Java checks only, not evidence of actual APK build/device.
+
+### Stage 67a: Java build correction
+- Stage 67 GitHub Actions failed before release at compileReleaseJavaWithJavac:
+  DownloadDuration67 line 21 resolved the unqualified Entry in an anonymous
+  LinkedHashMap subclass as java.util.Map.Entry, causing a name clash.
+- Rename the private value type to DurationEntry and explicitly qualify it in
+  removeEldestEntry's generic signature. No UI or runtime behavior change.
+- Local Java stub compile and shell apply checks only; rerun CI and device tests.

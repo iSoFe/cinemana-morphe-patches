@@ -1,4 +1,7 @@
 # Stage 67 — Downloads queue, tab return and duration
+Stage 67a: CI reported a Java nested Entry type clash in DownloadDuration67;
+renamed to DurationEntry and explicitly qualified the generic override.
+No runtime/feature change; CI and device test still required.
 Stage 66 device showed queue-only solid band/capsule clipping, disappearing
 capsule after collection -> Items, and reversed desired item margins. Stage 67
 uses explicit Downloads clearance ownership instead of host fallback padding,
