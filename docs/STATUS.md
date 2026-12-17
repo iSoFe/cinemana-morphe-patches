@@ -937,3 +937,60 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Verify on tablet in Arabic and English, first/repeated visit, list changes
   after View All, account switch, rotation, gesture/three-button mode and
   keyboard. No changes to the category layout, original cache, download or player.
+
+## Stage 64: shared season queue independent of the details page
+- User reproduced two Stage 50 restrictions: starting Gift while Sacred Jewel
+  was downloading opened the first show's progress dialog, and waiting jobs
+  required returning to its page. The old static active Batch and d15.n2
+  details-fragment route were the causes.
+- Replace the single active batch with insertion-ordered batches keyed by native
+  series identity + season. Each season keeps its own selection, quality,
+  dialog and pause/resume actions. A repeated tap on a queued season opens
+  only that season's progress. Deduplicate episode IDs and check the original
+  download DAO before submitting. A pending job holds no page/fragment/view.
+- A single process-wide scheduler for season-batch jobs admits up to three
+  occupied slots total; serialize preparation and native registration, preserve
+  the five-second interval after actual bytes, fill freed slots in enqueue
+  order across seasons without waiting for all earlier transfers to finish.
+  Manual individual downloads are not scheduled by this cap. No redesign of
+  the native Downloads screen or original downloader.
+- APK: native q15.b (metadata) and q15.a (transcodes) return native f74 sources;
+  use the same original service/auth mapping on a worker and f74.o combine.
+  Verify native VideoModel.nb; convert TranscodeFile to Quality using its native
+  constructor, and fill native Arabic subtitle links like u15.t. Use exact or
+  lower quality. The native IdleDownloadScope constructor accepts a null
+  Fragment; scope registration is intercepted only while constructing the
+  exact queued model. Override f() only for those weakly tracked scopes with
+  application context, call wx1.a after construction. Native m()/dv0.t still
+  handles collection, metadata, subtitles and calls the original manager.
+  Keep the native battery-optimization permission gate; request it via wt2.l
+  from the picker if necessary, never bypass it. Recheck account/permission
+  before a queued start. No synthetic URL downloader or new network endpoint.
+- Wait for real native DB registration and completion; if the native callback
+  returns but no record appears after 30 seconds, show uncertainty and retain
+  the slot, rather than duplicate a possibly late transfer. Native pause/resume,
+  real bytes and live task reconciliation retained. In-memory waiting queue
+  survives leaving details and switching screens, NOT app process death/force
+  stop. System background execution remains subject to Android.
+- Diagnostics: 300-event dedicated Season64 ring in existing rolling
+  Download/Cinemana-Morphe/Cinemana-Morphe-live.txt (updated every five seconds
+  on the existing export worker). Includes batch ordinal, episode, states,
+  slots, permission/account gate, metadata/quality result, scope construction,
+  native dv0 coroutine step, ey0.c entry, native failure stack class/method,
+  DB registration/state and first bytes, pause/resume, gap and missing-record
+  warning. No IDs, download links, titles or account data in new events.
+  Send the live file while the app is still running after reproduction.
+- Java compilation using JVM Android/native fixtures (not Android SDK), actual
+  SeasonDownload code tested for two/three independent batches, no manual
+  interception, actual quality, global cap, byte-based delay, FIFO refill
+  before first season completes, existing completed record, native context,
+  native pause/resume same record, permission gate, completion and diagnostic
+  privacy. APK hook signatures/registers inspected. Installer applied and
+  repeated on isolated Stage 63 Git clone. No actual APK build or device test.
+- Device test: add 4 episodes of one show at 240p, hide the dialog and leave
+  its page; add several episodes of another show at a different quality,
+  verify the correct picker/progress and three shared slots. Browse Home and
+  Account > Downloads while new records arrive; check actual native list,
+  video playback/subtitles after completion and pause/resume. Wait at least
+  five seconds after failure then send the live file, without force stopping.
+  No edits to original cache/categories/navigation/player or Stage 63 lists.

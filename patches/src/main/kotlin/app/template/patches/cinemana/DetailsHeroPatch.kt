@@ -38,6 +38,24 @@ private object SeasonDownloadQualityFingerprint : Fingerprint(
     name = "invoke",
 )
 
+private object Season64ScopeContext : Fingerprint(
+    definingClass = "Lcom/shabakaty/cinemana/utils/download/IdleDownloadScope;",
+    name = "f",
+)
+private object Season64NativeRequest : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/ey0;",
+    name = "c",
+)
+
+private object Season64NativeCoroutine : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/dv0;",
+    name = "t",
+)
+private object Season64NativeFailure : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/mc4;",
+    name = "error",
+)
+
 @Suppress("unused")
 val detailsHeroPatch = patch(
     name = "Details page hero image",
@@ -50,6 +68,26 @@ val detailsHeroPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        // Return application context only for the explicitly queue-owned native scope.
+        // Ordinary scopes keep the original Fragment context and permission path.
+        Season64ScopeContext.method.addInstructions(0, """
+            invoke-static/range { p0 .. p0 }, Lapp/template/extension/SeasonDownload;->headlessContext(Ljava/lang/Object;)Landroid/content/Context;
+            move-result-object v0
+            if-eqz v0, :stage64_original_context
+            return-object v0
+            :stage64_original_context
+            nop
+        """.trimIndent())
+        // Native manager entry, log only queued episode IDs (never the URL or ID itself).
+        Season64NativeRequest.method.addInstructions(0, """
+            invoke-static/range { p5 .. p5 }, Lapp/template/extension/SeasonDownload;->nativeRequest(Ljava/lang/String;)V
+        """.trimIndent())
+
+        Season64NativeCoroutine.method.addInstruction(0,
+            "invoke-static/range { p0 .. p0 }, Lapp/template/extension/SeasonDownload;->nativeCoroutine(Ljava/lang/Object;)V")
+        Season64NativeFailure.method.addInstruction(0,
+            "invoke-static/range { p1 .. p2 }, Lapp/template/extension/SeasonDownload;->nativeFailure(Ljava/lang/Object;Ljava/lang/Throwable;)V")
+
         // Batch selection takes precedence; otherwise offer the compact manual episode quality menu.
         SeasonDownloadQualityFingerprint.method.addInstructions(0, """
             invoke-static/range { p0 .. p0 }, Lapp/template/extension/SeasonDownload;->autoQuality(Ljava/lang/Object;)Z

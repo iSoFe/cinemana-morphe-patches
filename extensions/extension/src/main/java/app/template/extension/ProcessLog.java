@@ -81,6 +81,7 @@ public final class ProcessLog {
             .append("PID: ").append(android.os.Process.myPid()).append("  API: ")
             .append(Build.VERSION.SDK_INT).append("\n").append(status)
             .append("\n\nRecent extension events:\n").append(CrashLog.snapshot())
+            .append("\nSeason download queue diagnostics (bounded):\n").append(SeasonDownload.diagnostics())
             .append("\nRecent application logcat (bounded):\n");
         synchronized (LINES) { for (String line : LINES) body.append(line).append('\n'); }
         return body.toString();

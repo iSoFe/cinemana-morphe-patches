@@ -30,8 +30,124 @@ public final class SeasonDownload {
     private static final Map<View,WeakReference<SeasonIcon>> OVERLAYS = new WeakHashMap<>();
     private static final int MAX_PARALLEL=3;
     private static final long START_GAP_MS=5000, TICK_MS=500, POLL_MS=1500;
-    private static Batch active;
+    // Main-thread-only controller. No Activity, Fragment, or View belongs to a queued batch.
+    private static final LinkedHashMap<String,Batch> BATCHES=new LinkedHashMap<>();
+    private static final Map<Object,Context> HEADLESS=Collections.synchronizedMap(new WeakHashMap<>());
+    private static final ArrayDeque<String> EVENTS=new ArrayDeque<>();
     private static Launch pending;
+    private static boolean ticking;
+    private static int serial;
+    private static long nextStart,gapBase;
+    private static Job gapJob;
+    private static String schedulerState="";
+    static String diagnostics(){
+        synchronized(EVENTS){StringBuilder out=new StringBuilder();for(String line:EVENTS)out.append(line).append('\n');return out.toString();}
+    }
+    private static void event(String line){
+        String safe=CrashLog.redact(line);
+        synchronized(EVENTS){
+            EVENTS.addLast("["+now()+"ms] Season64 "+safe);
+            while(EVENTS.size()>300)EVENTS.removeFirst();
+        }
+    }
+    private static String key(Object current,int season,List<Object> episodes){
+        String root=str(current,"rootSeries");
+        if(root.isEmpty()||"0".equals(root))root=str(episodes.get(0),"rootSeries");
+        if(root.isEmpty()||"0".equals(root))root="episode:"+str(episodes.get(0),"nb");
+        return root+":"+season;
+    }
+    private static boolean enrolled(Batch b){return BATCHES.get(b.key)==b&&!b.finished;}
+    private static boolean queued(String id){
+        for(Batch b:BATCHES.values())for(Job j:b.jobs)if(j.id.equals(id)&&!j.terminal())return true;
+        return false;
+    }
+    private static int occupied(){
+        int n=0;for(Batch b:BATCHES.values())for(Job j:b.jobs)if(j.occupied())n++;return n;
+    }
+    private static boolean preparing(){
+        for(Batch b:BATCHES.values())for(Job j:b.jobs)
+            if(j.state==State.CHECKING||j.state==State.PREPARING||j.state==State.REGISTERING)return true;
+        return false;
+    }
+    private static void startScheduler(){
+        if(!ticking){ticking=true;MAIN.post(SeasonDownload::tick);}
+    }
+    private static void tick(){
+        if(!ticking)return;
+        try {
+            for(Batch b:new ArrayList<>(BATCHES.values())){
+                b.pollDue();
+                if(b.allTerminal())b.finish();
+            }
+            int slots=occupied();
+            boolean prep=preparing();
+            String state="batches="+BATCHES.size()+" slots="+slots+" preparing="+prep+" gap="+(gapJob!=null?"bytes":now()<nextStart?"delay":"ready");
+            if(!state.equals(schedulerState)){schedulerState=state;event(state);}
+            if(!prep&&pending==null&&slots<MAX_PARALLEL&&gapJob==null&&now()>=nextStart){
+                outer: for(Batch b:BATCHES.values()){
+                    if(!b.canStart())continue;
+                    for(Job j:b.jobs){
+                        if(j.hold)continue;
+                        if(j.resumeRequested&&(j.state==State.PAUSED||j.state==State.RETRYABLE)){
+                            b.resumeNative(j);break outer;
+                        }
+                        if(j.state==State.WAITING){
+                            j.state=State.CHECKING;event(b.tag(j)+" checking native record");b.poll(j);break outer;
+                        }
+                    }
+                }
+            }
+            for(Batch b:BATCHES.values())b.refresh();
+        } catch(Throwable e){trace("scheduler",e);}
+        finally{
+            if(BATCHES.isEmpty()){ticking=false;gapJob=null;pending=null;schedulerState="";event("queue empty");}
+            else MAIN.postDelayed(SeasonDownload::tick,TICK_MS);
+        }
+    }
+    public static Context headlessContext(Object scope){
+        try{return HEADLESS.get(scope);}catch(Throwable ignored){return null;}
+    }
+    public static void nativeRequest(String id){
+        try{MAIN.post(()->{
+            for(Batch b:BATCHES.values())for(Job j:b.jobs)
+                if(!j.terminal()&&j.id.equals(id))event(b.tag(j)+" native ey0.c entered");
+        });}catch(Throwable ignored){}
+    }
+    public static void nativeCoroutine(Object worker){
+        try{
+            Object scope=field(worker,"w");
+            if(headlessContext(scope)==null)return;
+            String id=str(field(scope,"r"),"nb");
+            Object step=field(worker,"v");
+            MAIN.post(()->{
+                for(Batch b:BATCHES.values())for(Job j:b.jobs)
+                    if(j.id.equals(id)&&!j.terminal())event(b.tag(j)+" native dv0 coroutine step="+step);
+            });
+        }catch(Throwable ignored){}
+    }
+    public static void nativeFailure(Object task,Throwable failure){
+        try{
+            Object raw=invoke(task,"getId");
+            if(!(raw instanceof Number)||failure==null)return;
+            int id=((Number)raw).intValue();
+            MAIN.post(()->{
+                for(Batch b:BATCHES.values())for(Job j:b.jobs)
+                    if(j.taskId!=null&&j.taskId==id&&!j.terminal()){trace(b.tag(j)+" native transfer failure",failure);return;}
+                if(!BATCHES.isEmpty())trace("unmatched native transfer failure during queue",failure);
+            });
+        }catch(Throwable ignored){}
+    }
+    private static boolean allowed(Context c)throws Exception{
+        return android.os.Build.VERSION.SDK_INT<23||Boolean.TRUE.equals(invokeStatic(P+"wt2","b",c));
+    }
+    private static String user(Object repo)throws Exception{
+        Object manager=field(repo,"f");
+        if(manager==null)throw new IllegalStateException("missing user manager");
+        if(!Boolean.TRUE.equals(invoke(manager,"isLoggedIn")))return "guest";
+        Object value=invoke(manager,"getUserId");
+        if(value==null||String.valueOf(value).trim().isEmpty()||"0".equals(String.valueOf(value)))throw new IllegalStateException("missing user identity");
+        return "user:"+value;
+    }
     private SeasonDownload() {}
 
     static void bind(View root, Object binding, Object model) {
@@ -60,7 +176,6 @@ public final class SeasonDownload {
                 return;
             }
             FrameLayout circle = (FrameLayout)parent;
-            if(active!=null) active.rebind(root,top,model);
             if (current != null && current.getParent() == circle) {
                 if(top.getAlpha()!=0f) top.setAlpha(0f);
                 return;
@@ -109,19 +224,17 @@ public final class SeasonDownload {
     private static void open(View root,View nativeButton) {
         Context ctx=root.getContext();
         if (!tablet(root)) return;
-        if (active != null) {
-            try{
-                Object f=invokeStatic(P+"jl3","b",root);
-                active.rebind(root,nativeButton,invoke(f,"j2"));
-            }catch(Throwable ignored){}
-            active.show(ctx);return;
-        }
         try {
             Object frag=invokeStatic(P+"jl3","b",root);
             if (!cls(P+"d15").isInstance(frag)) return;
             Object current=invoke(frag,"j2");
             if (!"2".equals(str(current,"kind"))) return;
             int season=num(str(current,"season"));
+            String series=str(current,"rootSeries");
+            if(!series.isEmpty()&&!"0".equals(series)){
+                Batch existing=BATCHES.get(series+":"+season);
+                if(existing!=null){event("reopen batch="+existing.serial);existing.show(ctx);return;}
+            }
             Object vm=invoke(frag,"c2");
             Object data=field(invoke(field(vm,"v"),"getValue"),"b");
             if (!(data instanceof Collection) || season<1) { toast(ctx,"الحلقات غير جاهزة بعد"); return; }
@@ -134,7 +247,11 @@ public final class SeasonDownload {
                     ordered.putIfAbsent(n,item);
             }
             if (ordered.isEmpty()) { toast(ctx,"لا توجد حلقات متاحة"); return; }
-            new Picker(root,nativeButton,frag,vm,season,current,new ArrayList<>(ordered.values())).show();
+            List<Object> episodes=new ArrayList<>(ordered.values());
+            String key=key(current,season,episodes);
+            Batch existing=BATCHES.get(key);
+            if(existing!=null){event("reopen batch="+existing.serial);existing.show(ctx);return;}
+            new Picker(root,nativeButton,frag,vm,season,current,episodes).show();
         } catch (Throwable e) { log(ctx,"open",e); toast(ctx,"تعذر فتح قائمة التنزيل"); }
     }
 
@@ -213,12 +330,29 @@ public final class SeasonDownload {
             panel.addView(list,new LinearLayout.LayoutParams(-1,listHeight(ctx,(episodes.size()+1)/2,52,190)));
             download=action(ctx,"",true);
             download.setOnClickListener(v->{
-                if(active!=null || count()==0 || !available.contains(quality)) return;
+                if(count()==0 || !available.contains(quality)) return;
                 List<Object> chosen=new ArrayList<>();
                 for(int i=0;i<checks.size();i++)if(checks.get(i).isChecked())chosen.add(episodes.get(i));
-                dialog.dismiss();
-                active=new Batch(root,nativeButton,fragment,chosen,quality);
-                active.show(ctx);active.next();
+                try{
+                    if(!allowed(ctx)){
+                        event("native battery permission required");
+                        invokeStatic(P+"wt2","l",ctx);
+                        toast(ctx,"اسمح بالتنزيل في الخلفية ثم اضغط تنزيل مرة أخرى");
+                        return;
+                    }
+                    String k=key(current,season,episodes);
+                    Batch existing=BATCHES.get(k);
+                    if(existing!=null){dialog.dismiss();existing.show(ctx);return;}
+                    chosen.removeIf(ep->queued(str(ep,"nb")));
+                    if(chosen.isEmpty()){toast(ctx,"الحلقات مضافة مسبقاً");return;}
+                    Object repo=field(vm,"h");
+                    if(repo==null)throw new IllegalStateException("missing native repository");
+                    String seriesTitle=str(current,"arTitle");if(seriesTitle.isEmpty())seriesTitle=str(current,"enTitle");
+                    Batch batch=new Batch(ctx.getApplicationContext(),repo,k,season,seriesTitle,chosen,quality,user(repo));
+                    BATCHES.put(k,batch);
+                    event("enqueue batch="+batch.serial+" season="+season+" episodes="+chosen.size()+" quality="+quality);
+                    dialog.dismiss();startScheduler();batch.show(ctx);
+                }catch(Throwable e){log(ctx,"enqueue",e);toast(ctx,"تعذر إضافة الموسم");}
             });
             LinearLayout footer=row(ctx);
             LinearLayout.LayoutParams primary=new LinearLayout.LayoutParams(0,dp(ctx,48),1);
@@ -322,7 +456,7 @@ public final class SeasonDownload {
                     quality=lower==null?available.first():lower;
                 }
                 choose.setText(quality+"p  ▾");
-                DebugLog.log(ctx,"Season50: real qualities "+available);
+                event("picker real qualities "+available);
             }
             updateEnabled();
         }
@@ -338,8 +472,9 @@ public final class SeasonDownload {
     }
 
     private static final class Launch {
-        final Batch batch; final Job job; final Object owner; final String id; boolean handled;
-        Launch(Batch b,Job j){batch=b;job=j;owner=b.fragment;id=j.id;}
+        final Batch batch; final Job job; final String id;
+        Hydration hydration; Object model,scope; boolean constructing;
+        Launch(Batch b,Job j){batch=b;job=j;id=j.id;}
     }
     private enum State { WAITING, CHECKING, PREPARING, REGISTERING, ACTIVE, PAUSED, RETRYABLE, DONE, ERROR, CANCELLED }
     private static final class Job {
@@ -351,7 +486,7 @@ public final class SeasonDownload {
         String controlError="";
         long bytes,total; int actual;
         String error="",nativeState="",lastDbState="";
-        Object scope,scopeOwner;
+        Object scope; String lastTrace=""; boolean registrationWarned;
         TextView detail,control; Meter meter;
         Job(Object ep){episode=ep;id=str(ep,"nb");number=str(ep,"episodeNummer");}
         boolean terminal(){return state==State.DONE||state==State.ERROR||state==State.CANCELLED;}
@@ -359,37 +494,103 @@ public final class SeasonDownload {
         int percent(){return state==State.DONE?100:total>0?(int)Math.min(99,Math.max(0,100.0*bytes/total)):0;}
     }
 
-    /** Only intercept the original quality picker for the exact in-flight launch. */
+    /** Suppress the constructor's quality dialog ONLY for the synchronous queue-owned scope. */
     public static boolean autoQuality(Object lambda) {
         Launch l=pending;
-        if(l==null||active!=l.batch||l.job.state!=State.PREPARING)return false;
+        if(l==null||!l.constructing||!enrolled(l.batch))return false;
         try{
-            Object scope=field(lambda,"r"), model=field(scope,"w");
-            if(!l.id.equals(str(model,"nb"))||field(scope,"x")!=l.owner)return false;
-            if(l.handled)return true;l.handled=true;
-            l.job.scope=scope;l.job.scopeOwner=l.owner;
-            Object best=null;int height=-1;Object list=field(model,"qualities");
+            Object scope=field(lambda,"r");
+            if(scope==null||field(scope,"w")!=l.model||field(scope,"x")!=null)return false;
+            HEADLESS.put(scope,l.batch.ctx);
+            l.scope=scope;
+            event(l.batch.tag(l.job)+" headless native scope acquired");
+            return true;
+        }catch(Throwable e){trace("scope hook",e);return false;}
+    }
+
+    /** Fetch the two native, authenticated repository responses, never using the page VM.
+     * Metadata and actual qualities are fetched at execution time and joined by exact ID. */
+    private static void hydrate(Launch l){
+        Hydration request=new Hydration();l.hydration=request;
+        request.worker=new Thread(()->{
+            try{
+                Object meta=invoke(l.batch.repo,"b",l.id);
+                Object qualities=invoke(l.batch.repo,"a",l.id);
+                Object sources=Array.newInstance(cls(P+"h84"),2);
+                Array.set(sources,0,meta);Array.set(sources,1,qualities);
+                Class<?> combiner=cls(P+"in1");
+                Object combine=Proxy.newProxyInstance(combiner.getClassLoader(),new Class[]{combiner},(proxy,m,args)->{
+                    if(m.getName().equals("apply")){
+                        Object[] values=(Object[])args[0];
+                        Object model=field(values[0],"b"),transcodes=field(values[1],"b");
+                        if(!cls(MODEL).isInstance(model)||!l.id.equals(str(model,"nb"))||!"2".equals(str(model,"kind")))
+                            throw new IllegalStateException("metadata identity mismatch");
+                        List<Object> out=new ArrayList<>();
+                        if(transcodes instanceof Collection)for(Object q:(Collection<?>)transcodes){
+                            String resolution=str(q,"resolution"),name=str(q,"name"),url=str(q,"videoUrl");
+                            if(!url.isEmpty())out.add(construct("com.shabakaty.cinemana.domain.models.local.Quality",resolution,name,url));
+                        }
+                        invoke(model,"m",out);
+                        // Native u15.t selects the first Arabic subtitle for srt/vtt.
+                        for(String ext:new String[]{"srt","vtt"}){
+                            String url="";
+                            Object subtitles=field(model,"subtitles");
+                            if(subtitles instanceof Collection)for(Object sub:(Collection<?>)subtitles)
+                                if("ar".equals(str(sub,"type"))&&ext.equals(str(sub,"extention"))){url=str(sub,"file");break;}
+                            invoke(model,"srt".equals(ext)?"g":"i",url);
+                        }
+                        return model;
+                    }
+                    return objectMethod(proxy,m,args);
+                });
+                Object combined=invokeStatic(P+"f74","o",combine,sources);
+                Object success=consumer(model->{if(request.claim())MAIN.post(()->ready(l,model));});
+                Object error=consumer(e->{if(request.claim())MAIN.post(()->{
+                    if(pending==l)l.batch.error(l.job,"تعذر جلب بيانات الحلقة",e instanceof Throwable?(Throwable)e:null);
+                });});
+                if(!request.cancelled.get())request.attach(invoke(combined,"k",success,error));
+            }catch(Throwable e){if(request.claim())MAIN.post(()->{
+                if(pending==l)l.batch.error(l.job,"تعذر تجهيز بيانات الحلقة",e);
+            });}
+        },"Cinemana-season64-prepare");
+        request.worker.setDaemon(true);request.worker.start();
+    }
+    private static void ready(Launch l,Object model){
+        if(pending!=l||!enrolled(l.batch)||l.job.state!=State.PREPARING){if(l.hydration!=null)l.hydration.cancel();return;}
+        Batch b=l.batch;Job j=l.job;
+        try{
+            if(j.hold||!b.canStart()){pending=null;j.state=State.WAITING;return;}
+            if(!l.id.equals(str(model,"nb")))throw new IllegalStateException("metadata identity mismatch");
+            Object best=null;int height=-1;
+            Object list=field(model,"qualities");
             if(list instanceof Collection)for(Object q:(Collection<?>)list){
                 int h=SeasonDownloadPolicy.height(str(q,"resolution"),str(q,"name"));
-                if(!str(q,"url").isEmpty()&&SeasonDownloadPolicy.better(h,height,l.batch.wanted)){height=h;best=q;}
+                if(!str(q,"url").isEmpty()&&SeasonDownloadPolicy.better(h,height,b.wanted)){height=h;best=q;}
             }
-            final Object picked=best;final int actual=height;
-            MAIN.post(()->{
-                if(active!=l.batch||pending!=l||l.job.state!=State.PREPARING)return;
-                if(picked==null){pending=null;l.batch.error(l.job,"لا توجد جودة مناسبة",null);return;}
-                try{
-                    Object callback=construct(P+"wx1",scope);
-                    invoke(callback,"a",picked);
-                    l.job.actual=actual;l.job.state=State.REGISTERING;
-                    l.job.missingSince=now();l.job.lastPoll=0;
-                    l.batch.armGap(l.job,0);
-                    pending=null;
-                    DebugLog.log(l.batch.ctx,"Season50: original download callback "+l.job.number+" "+actual+"p");
-                    l.batch.refresh();
-                }catch(Throwable e){pending=null;l.batch.error(l.job,"تعذر بدء التنزيل",e);}
-            });
-            return true;
-        }catch(Throwable e){pending=null;l.batch.error(l.job,"تعذر تجهيز التنزيل",e);return true;}
+            if(best==null){b.error(j,"لا توجد جودة مناسبة",null);return;}
+            event(b.tag(j)+" hydrated qualities="+((Collection<?>)list).size()+" chosen="+height+"p collection="+(nonnegative(field(model,"downloadCollectionID"))>0)+" subtitles="+(field(model,"subtitles") instanceof Collection?((Collection<?>)field(model,"subtitles")).size():0));
+            l.model=model;l.constructing=true;
+            Object scope;
+            try{scope=construct("com.shabakaty.cinemana.utils.download.IdleDownloadScope",model,null);}
+            finally{l.constructing=false;}
+            if(l.scope!=scope||headlessContext(scope)==null)throw new IllegalStateException("headless scope hook missing");
+            j.scope=scope;
+            if(Boolean.TRUE.equals(invoke(scope,"i"))){
+                pending=null;j.state=State.WAITING;j.scope=null;event(b.tag(j)+" native permission gate");return;
+            }
+            // The original callback retains native collection, subtitle and record registration.
+            // It has no UI listener here; the queue observes the actual native record instead.
+            j.actual=height;j.state=State.REGISTERING;j.missingSince=now();j.lastPoll=0;
+            b.armGap(j,0);pending=null;
+            event(b.tag(j)+" calling wx1.a");
+            try{invoke(construct(P+"wx1",scope),"a",best);}
+            catch(Throwable e){
+                // It may have already submitted the transfer; never retry blindly.
+                trace(b.tag(j)+" callback uncertain",e);j.controlError="التحقق من تسجيل التنزيل";
+            }
+            event(b.tag(j)+" callback returned; awaiting DB registration");b.refresh();
+        }catch(Throwable e){b.error(j,"تعذر بدء التنزيل",e);}
+        finally{if(l.hydration!=null)l.hydration.cancel();}
     }
 
     /** Owns one native metadata subscription, even if it returns after cancellation.
@@ -495,23 +696,24 @@ public final class SeasonDownload {
     }
 
     private static final class Batch {
-        View root,nativeButton; final Context ctx; Object fragment; final List<Job> jobs=new ArrayList<>();
-        final int wanted; final String seriesId;
-        long nextStart,gapBase; Job gapJob; boolean stopped,finished;
+        final Context ctx; final Object repo; final String key,title,owner;
+        final int serial,season,wanted; final List<Job> jobs=new ArrayList<>();
+        boolean stopped,finished;
+        String blocked="";
         Dialog dialog; TextView summary,percentage,stopAction; Meter overall;
-        Batch(View r,View button,Object f,List<Object> s,int q){
-            root=r;nativeButton=button;ctx=r.getContext();fragment=f;wanted=q;seriesId=str(s.get(0),"rootSeries");
-            for(Object ep:s)jobs.add(new Job(ep));
+        Batch(Context c,Object repository,String k,int s,String name,List<Object> items,int q,String account){
+            ctx=c;repo=repository;key=k;season=s;title=name;wanted=q;owner=account;serial=++SeasonDownload.serial;
+            for(Object ep:items)jobs.add(new Job(ep));
         }
-        void rebind(View nextRoot,View button,Object model){
-            boolean same=!seriesId.isEmpty()&&!"0".equals(seriesId)&&seriesId.equals(str(model,"rootSeries"));
-            if(!same)for(Job j:jobs)if(j.id.equals(str(model,"nb"))){same=true;break;}
-            if(!same||!nextRoot.isAttachedToWindow())return;
+        String tag(Job j){return "batch="+serial+" episode="+j.number;}
+        boolean canStart(){
+            String reason="";
             try{
-                Object f=invokeStatic(P+"jl3","b",nextRoot);
-                if(!cls(P+"d15").isInstance(f))return;
-                root=nextRoot;nativeButton=button;fragment=f;
-            }catch(Throwable e){log(ctx,"rebind",e);}
+                if(!owner.equals(user(repo)))reason="بانتظار الحساب الأصلي";
+                else if(!allowed(ctx))reason="بانتظار السماح بالتنزيل في الخلفية";
+            }catch(Throwable e){reason="تعذر التحقق من صلاحية التنزيل";}
+            if(!reason.equals(blocked)){blocked=reason;event("batch="+serial+" gate="+(reason.isEmpty()?"ready":"blocked"));}
+            return !stopped&&reason.isEmpty();
         }
         void show(Context context){
             if(dialog!=null&&dialog.isShowing())return;
@@ -520,7 +722,7 @@ public final class SeasonDownload {
             TextView title=label(context,"تنزيلات الموسم",20,Color.WHITE);title.setTypeface(null,1);
             header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
             TextView hide=action(context,"×",false);hide.setOnClickListener(v->dialog.dismiss());header.addView(hide,new LinearLayout.LayoutParams(dp(context,40),dp(context,40)));
-            p.addView(header);p.addView(label(context,wanted+"p",12,0xFFABBBC5));
+            p.addView(header);p.addView(label(context,this.title+"  •  الموسم "+season+"  •  "+wanted+"p",12,0xFFABBBC5));
             LinearLayout sum=row(context);summary=label(context,"",13,Color.WHITE);percentage=label(context,"",13,Color.WHITE);
             sum.addView(summary,new LinearLayout.LayoutParams(0,-2,1));sum.addView(percentage);
             p.addView(sum);overall=new Meter(context);p.addView(overall,new LinearLayout.LayoutParams(-1,dp(context,5)));
@@ -550,44 +752,25 @@ public final class SeasonDownload {
             shown.setOnDismissListener(d->{if(dialog==shown){dialog=null;summary=null;percentage=null;overall=null;stopAction=null;for(Job j:jobs){j.detail=null;j.meter=null;j.control=null;}}});
             refresh();display(shown,p,context);
         }
-        void next(){tick();}
-        void tick(){
-            if(active!=this||finished)return;
+        void pollDue(){
             long t=now();
             for(Job j:jobs){
-                if(j.state==State.PREPARING&&t-j.prepareSince>=45000){
-                    if(pending!=null&&pending.job==j)pending=null;error(j,"انتهت مهلة تجهيز الحلقة",null);
-                }
+                if(j.state==State.PREPARING&&t-j.prepareSince>=45000)
+                    error(j,"انتهت مهلة تجهيز الحلقة",null);
                 if((j.state==State.ACTIVE||j.state==State.REGISTERING||j.state==State.PAUSED||j.state==State.RETRYABLE)&&!j.querying&&(j.lastPoll==0||t-j.lastPoll>=POLL_MS))poll(j);
+                String state=j.state+" hold="+j.hold;
+                if(!state.equals(j.lastTrace)){j.lastTrace=state;event(tag(j)+" "+state);}
             }
-            // A single native details/quality pipeline at a time; wait for its real
-            // registration before launching another. Native transfers can overlap.
-            int slots=0;boolean preparing=false;
-            for(Job j:jobs){if(j.occupied())slots++;if(j.state==State.CHECKING||j.state==State.PREPARING||j.state==State.REGISTERING)preparing=true;}
-            if(!stopped&&!preparing&&pending==null&&slots<MAX_PARALLEL&&gapJob==null&&t>=nextStart){
-                for(Job j:jobs){
-                    if(j.hold)continue;
-                    if(j.resumeRequested&&(j.state==State.PAUSED||j.state==State.RETRYABLE)){
-                        resumeNative(j);break;
-                    }
-                    if(j.state==State.WAITING&&root.isAttachedToWindow()){
-                        j.state=State.CHECKING;poll(j);break;
-                    }
-                }
-            }
-            refresh();
-            if(allTerminal()){finish();return;}
-            MAIN.postDelayed(this::tick,TICK_MS);
         }
         boolean allTerminal(){for(Job j:jobs)if(!j.terminal())return false;return true;}
         void poll(Job j){
-            if(active!=this||j.querying||j.terminal())return;
+            if(!enrolled(this)||j.querying||j.terminal())return;
             j.querying=true;j.lastPoll=now();
             try{
                 Object dao=invokeStatic(P+"vy0","b");AtomicBoolean delivered=new AtomicBoolean();
                 java.util.function.Consumer<Object> result=o->{
                     if(delivered.compareAndSet(false,true))MAIN.post(()->{
-                        if(active!=this||j.terminal())return;
+                        if(!enrolled(this)||j.terminal())return;
                         j.querying=false;
                         try{if(o!=null)invokeStatic(P+"j96","i",o);handle(j,o);}
                         catch(Throwable e){pollFailure(j,e);}
@@ -600,12 +783,15 @@ public final class SeasonDownload {
                 });
                 Object returned=invoke(dao,"e",j.id,continuation);
                 if(returned!=staticField(P+"te0","r"))result.accept(returned);
-                MAIN.postDelayed(()->{if(active==this&&delivered.compareAndSet(false,true)){j.querying=false;pollFailure(j,null);}},20000);
+                MAIN.postDelayed(()->{if(enrolled(this)&&delivered.compareAndSet(false,true)){j.querying=false;pollFailure(j,null);}},20000);
             }catch(Throwable e){j.querying=false;pollFailure(j,e);}
         }
         void armGap(Job j,long baseline){gapJob=j;gapBase=baseline;nextStart=Long.MAX_VALUE;}
         void releaseGap(Job j,boolean delay){
-            if(gapJob==j){gapJob=null;nextStart=now()+(delay?START_GAP_MS:0);}
+            if(gapJob==j){
+                gapJob=null;nextStart=now()+(delay?START_GAP_MS:0);
+                event(tag(j)+" gap released delay="+delay);
+            }
         }
         void updateGap(Job j){
             // Count the interval after the first observed actual file bytes,
@@ -622,12 +808,15 @@ public final class SeasonDownload {
             if(record==null){
                 if(j.state==State.CHECKING){if(stopped||j.hold){j.state=State.WAITING;return;}requestNative(j);return;}
                 if(j.missingSince==0)j.missingSince=now();
-                if(now()-j.missingSince>=30000)j.controlError="بانتظار تأكيد سجل التنزيل";
+                if(now()-j.missingSince>=30000){
+                    j.controlError="بانتظار تأكيد سجل التنزيل";
+                    if(!j.registrationWarned){j.registrationWarned=true;event(tag(j)+" NO native record after 30s; retaining slot to avoid duplicate");}
+                }
                 return;
             }
             if(!clsUnchecked(P+"pw0",record)){pollFailure(j,null);return;}
             Object s=field(record,"z");String nativeState=s instanceof Enum?((Enum<?>)s).name():"UNKNOWN";
-            if(!j.seen||!nativeState.equals(j.lastDbState))DebugLog.log(ctx,"Season50: native record "+j.number+" "+nativeState);
+            if(!j.seen||!nativeState.equals(j.lastDbState))event(tag(j)+" native DB "+nativeState);
             j.seen=true;j.missingSince=0;j.nativeState=nativeState;j.lastDbState=nativeState;j.controlError="";
             Object taskId=field(record,"r");if(taskId instanceof Number && ((Number)taskId).intValue()!=0)j.taskId=((Number)taskId).intValue();
             long before=j.bytes;
@@ -637,9 +826,10 @@ public final class SeasonDownload {
             j.bytes=Math.max(j.bytes,Math.max(dbBytes,engine.bytes));
             j.total=dbTotal>0?dbTotal:engine.total>0?engine.total:j.total;
             if("COMPLETED".equals(nativeState)){
-                j.state=State.DONE;j.pausePending=false;j.resumeRequested=false;j.resumePending=false;releaseGap(j,false);release(j);refresh();return;
+                j.state=State.DONE;j.pausePending=false;j.resumeRequested=false;j.resumePending=false;releaseGap(j,j.bytes>gapBase);release(j);refresh();return;
             }
             boolean advancing=j.bytes>before;
+            if(before==0&&j.bytes>0)event(tag(j)+" first bytes="+j.bytes+" total="+j.total);
             State previous=j.state;
             if(engine.running||activeDb||advancing){
                 j.state=State.ACTIVE;j.badSince=0;
@@ -682,7 +872,7 @@ public final class SeasonDownload {
             try{
                 intCall(nativeManager(),"d",j.taskId);
                 j.commandAt=now();j.controlError="";
-                DebugLog.log(ctx,"Season50: native pause "+j.number);
+                event(tag(j)+" native pause");
             }catch(Throwable e){j.commandAt=now();j.controlError="تعذر الإيقاف مؤقتاً";log(ctx,"pause",e);}
         }
         void resumeNative(Job j){
@@ -691,13 +881,18 @@ public final class SeasonDownload {
                 intCall(nativeManager(),"i",j.taskId);
                 j.commandAt=now();j.state=State.REGISTERING;j.controlError="";j.pausePending=false;j.resumeRequested=false;j.resumePending=true;
                 armGap(j,j.bytes);
-                DebugLog.log(ctx,"Season50: native resume "+j.number);
+                event(tag(j)+" native resume");
             }catch(Throwable e){j.controlError="تعذر الاستئناف";j.resumeRequested=false;j.hold=true;log(ctx,"resume",e);}
         }
         boolean canPause(Job j){return !j.terminal()&&!j.hold;}
         void pause(Job j){
             if(j.terminal()||j.hold)return;
             j.hold=true;j.resumeRequested=false;j.resumePending=false;j.controlError="";
+            event(tag(j)+" pause requested");
+            if(j.state==State.PREPARING&&pending!=null&&pending.job==j){
+                if(pending.hydration!=null)pending.hydration.cancel();
+                pending=null;j.state=State.WAITING;return;
+            }
             if(j.state!=State.WAITING&&j.state!=State.CHECKING&&j.state!=State.PAUSED&&j.state!=State.RETRYABLE){
                 j.pausePending=true;j.commandAt=0;issuePause(j);
             }
@@ -705,37 +900,32 @@ public final class SeasonDownload {
         }
         void resume(Job j){
             if(j.terminal()||!j.hold)return;
-            j.hold=false;j.controlError="";j.pausePending=false;j.commandAt=0;
+            j.hold=false;j.controlError="";j.pausePending=false;j.commandAt=0;event(tag(j)+" resume requested");
             if(j.state==State.PAUSED||j.state==State.RETRYABLE)j.resumeRequested=true;
             // If pause has not yet been confirmed, remember user intent and
             // let the next real PAUSED snapshot trigger a native resume.
             else if(j.state==State.ACTIVE||j.state==State.REGISTERING)j.resumeRequested=true;
         }
-        void toggle(Job j){if(j.hold){boolean busy=false;for(Job x:jobs)if(x.occupied())busy=true;if(!busy){gapJob=null;nextStart=0;}resume(j);}else pause(j);refresh();}
+        void toggle(Job j){if(j.hold)resume(j);else pause(j);refresh();}
         void toggleAll(){
             boolean pause=false;for(Job j:jobs)if(canPause(j)){pause=true;break;}
-            if(!pause){boolean busy=false;for(Job j:jobs)if(j.occupied())busy=true;if(!busy){gapJob=null;nextStart=0;}}
             for(Job j:jobs)if(pause)pause(j);else resume(j);
             refresh();
         }
         void requestNative(Job j){
-            if(active!=this||stopped){j.state=State.CANCELLED;return;}
-            if(j.hold){j.state=State.WAITING;return;}
-            if(!root.isAttachedToWindow()){j.state=State.WAITING;return;}
-            if(pending!=null){j.state=State.WAITING;return;}
+            if(!enrolled(this)||stopped){j.state=State.CANCELLED;return;}
+            if(j.hold||pending!=null||!canStart()){j.state=State.WAITING;return;}
             Launch l=new Launch(this,j);pending=l;j.state=State.PREPARING;j.prepareSince=now();
-            try{invoke(fragment,"n2",j.episode,nativeButton);}
-            catch(Throwable e){if(pending==l)pending=null;error(j,"تعذر تشغيل زر الحلقة الأصلي",e);}
+            event(tag(j)+" fetching native metadata and qualities");
+            hydrate(l);
         }
-        void release(Job j){
-            if(j.scope!=null){try{invoke(invoke(j.scopeOwner,"getLifecycle"),"c",j.scope);}catch(Throwable ignored){}j.scope=null;j.scopeOwner=null;}
-        }
+        void release(Job j){j.scope=null;}
         void error(Job j,String reason,Throwable e){
             if(j.terminal())return;
             if(e!=null)log(ctx,"episode "+j.number,e);
-            if(pending!=null&&pending.job==j)pending=null;
+            if(pending!=null&&pending.job==j){if(pending.hydration!=null)pending.hydration.cancel();pending=null;}
             j.state=State.ERROR;j.error=reason;releaseGap(j,false);release(j);refresh();
-            DebugLog.log(ctx,"Season50: episode "+j.number+" "+reason);
+            event(tag(j)+" error "+reason);
         }
         void refresh(){
             if(summary==null)return;
@@ -762,8 +952,8 @@ public final class SeasonDownload {
                         break;
                     default:
                         if(j.hold){message="متوقفة مؤقتاً";break;}
-                        if(gapJob!=null&&j==firstWaiting){message="بانتظار بدء بيانات الحلقة السابقة";break;}
-                        message=!root.isAttachedToWindow()?"بانتظار العودة للصفحة":j==firstWaiting&&running<MAX_PARALLEL&&nextStart>now()?"تبدأ خلال "+((nextStart-now()+999)/1000)+" ث":"في الانتظار";
+                        if(gapJob!=null&&j==firstWaiting&&!j.hold){message="بانتظار بدء بيانات الحلقة السابقة";break;}
+                        message=!blocked.isEmpty()?blocked:j==firstWaiting&&occupied()<MAX_PARALLEL&&nextStart>now()?"تبدأ خلال "+((nextStart-now()+999)/1000)+" ث":"في الانتظار";
                 }
                 if(!j.controlError.isEmpty())message=j.controlError;
                 if(j.control!=null){setText(j.control,j.hold?"▶":"Ⅱ");j.control.setEnabled(!j.terminal());j.control.setAlpha(j.terminal()?.35f:1f);}
@@ -776,8 +966,8 @@ public final class SeasonDownload {
             setText(stopAction,canPause?"إيقاف الكل":"استئناف الكل");stopAction.setEnabled(any);stopAction.setAlpha(any?1f:.45f);
         }
         void finish(){
-            if(active!=this)return;
-            finished=true;active=null;int completed=0;for(Job j:jobs){release(j);if(j.state==State.DONE)completed++;}
+            if(!enrolled(this))return;
+            finished=true;BATCHES.remove(key);event("finished batch="+serial);int completed=0;for(Job j:jobs){release(j);if(j.state==State.DONE)completed++;}
             refresh();toast(ctx,"اكتمل "+completed+" من "+jobs.size()+" حلقة");
         }
         static String mb(long size){return String.format(Locale.US,"%.1f MB",size/1048576.0);}
@@ -823,12 +1013,22 @@ public final class SeasonDownload {
     }
     private static void display(Dialog d,LinearLayout p,Context c){d.requestWindowFeature(Window.FEATURE_NO_TITLE);d.setContentView(p);d.show();Window w=d.getWindow();if(w!=null){w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));w.setLayout(Math.min(dp(c,570),(int)(c.getResources().getDisplayMetrics().widthPixels*.86)),-2);}}
     private static void toast(Context c,String s){Toast.makeText(c,s,Toast.LENGTH_LONG).show();}
+    private static void trace(String where,Throwable e){
+        Throwable cause=e;
+        while(cause instanceof InvocationTargetException&&cause.getCause()!=null)cause=cause.getCause();
+        StringBuilder line=new StringBuilder(where).append(" ").append(cause.getClass().getSimpleName());
+        if(cause instanceof NoSuchMethodException&&cause.getMessage()!=null&&cause.getMessage().matches("[A-Za-z0-9_.$]+"))line.append(" ").append(cause.getMessage());
+        StackTraceElement[] stack=cause.getStackTrace();
+        for(int i=0;i<Math.min(5,stack.length);i++)line.append(" | ").append(stack[i].getClassName()).append(".").append(stack[i].getMethodName()).append(":").append(stack[i].getLineNumber());
+        event(line.toString());
+    }
     private static void log(Context c,String where,Throwable e){
+        trace(where,e);
         Throwable cause=e;
         while(cause instanceof InvocationTargetException && cause.getCause()!=null)cause=cause.getCause();
         String detail=cause.getClass().getSimpleName();
         if(cause instanceof NoSuchMethodException && cause.getMessage()!=null
                 && cause.getMessage().matches("[A-Za-z0-9_.$]+")) detail+=" "+cause.getMessage();
-        DebugLog.log(c,"Season50: "+where+" "+detail);
+        android.util.Log.w("Season64",where+" "+detail);
     }
 }

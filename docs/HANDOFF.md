@@ -1,3 +1,14 @@
+# Stage 64 — global season queue and headless native download preparation
+Separate season batches with a shared three-slot scheduler, exact/lower native
+qualities and a five-second gap after actual bytes. No matching details screen
+required. Native q15 metadata/transcode sources and queue-only IdleDownloadScope
+context hook preserve wx1 / original download pipeline and native permission
+gate. Do not claim success before CI and actual device tests. Queue is RAM only,
+not a durable service. See STATUS Stage 64. Send the rolling
+Download/Cinemana-Morphe/Cinemana-Morphe-live.txt while the app remains running;
+the new bounded Season64 section identifies the preparation, coroutine, manager,
+DAO and transfer lifecycle. Native Downloads redesign remains deferred.
+
 # Stage 63 — RTL lists, instant memory preview, capsule padding
 Native localized Favorites label decides row/header direction rather than
 the native container's inherited direction. See All is on the opposite side
