@@ -9,9 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 
-import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.WeakHashMap;
 import java.util.HashSet;
 import java.util.Set;
@@ -31,7 +29,7 @@ public final class FloatingNavigation {
         return smallest >= 600 && orientation == Configuration.ORIENTATION_LANDSCAPE;
     }
     static int widthDp(int available) {
-        // Keep the entire pill clear of the 24% sidebar, with a modest gap.
+        // Keep the centered pill compact on landscape tablets.
         return Math.min(360, Math.round(available * .48f));
     }
     private static boolean enabled(View v) {
@@ -79,33 +77,6 @@ public final class FloatingNavigation {
         return s;
     }
 
-    /** Categories manages its own inset; other pages receive it on their native scroll surface. */
-    public static void categories(View root, boolean active) {
-        if (root == null) return;
-        try {
-            State s = find(root.getRootView());
-            if (s == null) return;
-            if (active) s.category = new WeakReference<>(root);
-            else if (s.category.get() == root) s.category.clear();
-            s.apply();
-        } catch (Throwable e) { log("categories " + e); }
-    }
-
-    /** Stable reserve for scrollable posters, not a margin that shrinks the whole page. */
-    public static int workInset(View root) {
-        if (root == null || !enabled(root)) return 0;
-        try {
-            View nav = named(root.getRootView(), "home_bottom_nav");
-            Object tag = nav == null ? null : nav.getTag(STATE);
-            if (tag instanceof State) {
-                State s = (State)tag;
-                if (s.extended && nav.getVisibility() == View.VISIBLE)
-                    return dp(root, HEIGHT + GAP + SAFE);
-            }
-        } catch (Throwable ignored) {}
-        return 0;
-    }
-
     private static final class State implements ViewTreeObserver.OnGlobalLayoutListener {
         final ViewGroup parent;
         final View host, nav;
@@ -114,12 +85,10 @@ public final class FloatingNavigation {
         final ColorStateList originalTint;
         final float originalElevation;
         final boolean originalClip;
-        WeakReference<View> category = new WeakReference<>(null);
         boolean styled, extended, busy, disabled;
         final WeakHashMap<View, Padding> insets = new WeakHashMap<>();
         long lastScan;
         boolean scanScheduled;
-        boolean wasCategory;
 
         State(ViewGroup parent, View host, View nav) {
             this.parent = parent; this.host = host; this.nav = nav;
@@ -140,9 +109,6 @@ public final class FloatingNavigation {
             busy = true;
             try {
                 boolean wanted = enabled(nav);
-                View categoryRoot = category.get();
-                boolean categoryShown = categoryRoot != null &&
-                    categoryRoot.isAttachedToWindow() && categoryRoot.isShown();
                 boolean overlay = wanted && nav.getVisibility() == View.VISIBLE;
                 if (wanted) {
                     if (!styled) {
@@ -171,15 +137,9 @@ public final class FloatingNavigation {
                 }
                 if (extended != overlay) {
                     setExtended(overlay);
-                    if (categoryRoot != null) CategoriesSidebar.navigationInsetChanged(categoryRoot);
                     lastScan = 0;
                 }
-                if (wasCategory != categoryShown) {
-                    wasCategory = categoryShown;
-                    if (categoryRoot != null) CategoriesSidebar.navigationInsetChanged(categoryRoot);
-                    lastScan = 0;
-                }
-                if (!overlay || categoryShown) {
+                if (!overlay) {
                     if (!insets.isEmpty()) restoreInsets();
                 } else scheduleSafeInsets();
             } catch (Throwable failure) {
@@ -214,7 +174,7 @@ public final class FloatingNavigation {
             scanScheduled = true;
             host.postDelayed(() -> {
                 scanScheduled = false;
-                if (!extended || wasCategory || !enabled(nav) || nav.getVisibility() != View.VISIBLE) return;
+                if (!extended || !enabled(nav) || nav.getVisibility() != View.VISIBLE) return;
                 lastScan = SystemClock.uptimeMillis();
                 try { applySafeInsets(); }
                 catch (Throwable e) { log("safe inset " + e); }
@@ -301,55 +261,4 @@ public final class FloatingNavigation {
         }
     }
 
-    // The categories NavHost is a child of the native CoordinatorLayout, whose scrolling
-    // behavior still reserves/moves it relative to the old collapsing app bar.
-    static final class FixedCategoryViewport {
-        View host;
-        Object behavior;
-        Method setter;
-        boolean attempted;
-
-        void attach(View root) {
-            if (host != null || attempted) return;
-            attempted = true;
-            try {
-                root.setNestedScrollingEnabled(false);
-                for (Object p = root.getParent(); p instanceof View; p = ((View)p).getParent()) {
-                    View v = (View)p;
-                    ViewGroup.LayoutParams lp = v.getLayoutParams();
-                    if (lp == null || !lp.getClass().getName().equals("androidx.coordinatorlayout.widget.CoordinatorLayout$f")) continue;
-                    Field f = lp.getClass().getDeclaredField("a");
-                    f.setAccessible(true);
-                    Object old = f.get(lp);
-                    if (old == null) continue;
-                    String behaviorName = old.getClass().getName();
-                    log("category ancestor behavior " + behaviorName);
-                    if (!behaviorName.contains("AppBarLayout") && !behaviorName.contains("ScrollingViewBehavior")) continue;
-                    Method m = lp.getClass().getMethod("b", f.getType());
-                    m.setAccessible(true);
-                    m.invoke(lp, new Object[]{null});
-                    host = v;
-                    behavior = old;
-                    setter = m;
-                    v.setLayoutParams(lp);
-                    log("category viewport no longer follows collapsing toolbar");
-                    return;
-                }
-                log("category viewport no active appbar behavior; nested scroll disabled");
-            } catch (Throwable e) { log("viewport attach " + e); restore(); }
-        }
-
-        void restore() {
-            View v = host;
-            host = null;
-            attempted = false;
-            if (v == null) return;
-            try {
-                ViewGroup.LayoutParams lp = v.getLayoutParams();
-                setter.invoke(lp, behavior);
-                v.setLayoutParams(lp);
-            } catch (Throwable e) { log("viewport restore " + e); }
-            finally { setter = null; behavior = null; }
-        }
-    }
 }

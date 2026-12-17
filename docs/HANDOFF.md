@@ -1,65 +1,8 @@
-# Stage 58 — native category scroll stabilization
-Apply after Stage 57 without changing the sidebar design. Test movies and TV in
-action/drama, slow scroll and rapid fling in both directions, loading another
-page, filter changes, and switching categories. Inspect Categories58 measured
-viewport/attached/items, page-request lines and SplineOverScroller jank in the
-automatic live log. Native pager/list scrolling is no longer manually driven.
-Local Java mock and installer tests are not a device frame-rate measurement.
-
-# Stage 57 — categories performance and global floating navigation
-Apply after Stage 56. In landscape, test opening action/drama, switching film/TV,
-changing category/country/sort rapidly, and scrolling to the final filter and
-final result. Both headings should remain fixed. Check all four native navigation
-destinations for a real floating capsule and safe scrolling, then rotate to
-portrait. Share the automatic live process log if lag remains; inspect
-Categories57 viewport/childCount and pager index alongside skipped-frame lines.
-Local mock/installer verification does not substitute for device or CI testing.
-
-# Stage 56 — floating tablet navigation and category viewport
-After Stage 55, apply the Stage 56 installer. The real native bottom bar is
-restyled as a translucent centered capsule in tablet landscape only. Test all
-four navigation actions, account icon, switching to/from details, rotating,
-and opening categories: the last filter should stay above the screen edge.
-Category scrolling receives a bottom inset so the final work remains tappable.
-Other pages keep the original content safety bounds; the capsule itself is
-global to the landscape HomeActivity. No blur. Live process logging from
-Stage 55 is retained. Device/CI verification remains outstanding.
-
-# Stage 55 — categories performance and live diagnostics
-Use the Stage 55 installer after the Stage 54 runtime fix. Test categories in
-landscape, especially rapid category/movie/series switching, scroll smoothness,
-and the bar staying hidden. Native filters must remain category-specific. Card
-grid fills the pane rather than artificially centering. Automatic rolling real
-process log: Download/Cinemana-Morphe/Cinemana-Morphe-live.txt; no tap required.
-If the device restricts logcat, the file states that and contains extension
-events. Crash traces continue to be exported after relaunch. No upload; review
-the file before sharing. Device and full CI verification remain outstanding.
-
-# Stage 54 runtime follow-up
-The native bx/ox/ux onViewCreated bodies overwrite p1 before return. Hooks
-now pass only p0 and resolve the actual Fragment.getView(). Never mount a
-sidebar into a RecyclerView. Ordinary portrait is left untouched.
-On Java crash the pending diagnostic is saved privately, then exported on
-relaunch to Download/Cinemana-Morphe. Long-press the debug overlay for a
-manual debug file. The existing crash handler is chained. Device testing
-is still required; send the exported crash file if the issue persists.
-
-# Stage 54 build follow-up
-CI reported unresolved reference f in CategoriesGridPatch.kt:37.
-The nested TabLayout class descriptor now uses a single Kotlin dollar escape.
-No feature changes. Re-run CI after applying the fix.
-
-# UPDATE v28 (17 December 2026) - READ FIRST
-Stage 54 replaces the landscape tablet categories page with the user's
-right-sidebar design. Real category detail fragment ox is embedded in bx's
-child FragmentManager; its original tabs, filter spinners, request model,
-pagination and poster adapter are retained. Every category gets a fresh
-native ViewModel; never hardcode countries, sort options or works from the
-HTML mock. Four/three portrait poster columns, native image aspect.
-Stage 53 remains a fallback. Phone/portrait unchanged.
-Validate category switches, all real filters, poster navigation/back,
-pagination and rotation on the device. Java mock tests passed; local
-Gradle download was blocked, so full APK build is pending CI.
+# Selective rollback — original categories, floating navigation and logging retained
+Active categories implementation is Stage 53 only. The side-by-side integrated
+browser and its related performance/touch changes are removed. Floating capsule
+and automatic live logging remain enabled separately. Test native categories,
+opening a category, scrolling, navigation and rotation; check the live log.
 
 # UPDATE v27 (17 December 2026) - READ FIRST
 Stage 53 changes only the native categories page on landscape tablets:
