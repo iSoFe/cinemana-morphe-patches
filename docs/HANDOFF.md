@@ -1,3 +1,8 @@
+# UPDATE v16 (17 December 2026) - READ FIRST
+Stage 42 fixes TMDb episode images hidden below the native poster in the Stage 41
+View All dialog. Same TMDb resolver, fallback, cache, input and layout; only the image
+elevation is corrected to match the working horizontal details row.
+
 # UPDATE v15 (16 December 2026) - READ FIRST
 Stage 41: landscape tablet View All episodes uses a compact two-column native
 RecyclerView with a season dropdown. The original information, playback and download

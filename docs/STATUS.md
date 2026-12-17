@@ -573,3 +573,19 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   (player), try download, change season without leaving dialog, then select an episode
   from that season; verify selection frame, watched/progress and native back. Compare
   phone and portrait with Stage 40. Capture AllEpisodes41 debug lines if a problem occurs.
+
+## Stage 42: View All episode image layer fix
+- User confirms Stage 41 opens correctly with two columns and eight seasons, but
+  every card shows the native series poster instead of the TMDb still or backdrop.
+- Verified original item_video_info_episode (res/St1.xml) in Cinemana 5.3.3:
+  poster elevation 8dp, progress 10dp, play and watched overlays 12dp.
+  Stage 41 set the TMDb image elevation to 0dp in the grid. Its image was therefore
+  drawn underneath the native poster even if the resolver returned the correct bitmap.
+- Restore 9dp to the TMDb ImageView for both layouts. The original poster remains
+  beneath as the last fallback, and progress/play/watched views remain above.
+  The existing resolver prioritizes the episode still, then the series backdrop.
+  No new fetching, cache, touch handling, native callbacks or season/layout changes.
+- Verified APK layer ordering and installer application/idempotence in an isolated
+  Stage 41 clone. Device verification: open View All with images, then change season
+  and scroll; confirm distinct stills and backdrop fallback, image tap playback,
+  text information and original download. No device or full Android build here.

@@ -232,7 +232,10 @@ public final class EpisodesRow {
         FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         slp.setMargins(inset, inset, inset, inset);
-        still.setElevation(grid ? 0 : dp(ctx, 9));
+        // Native St1.xml: poster 8dp, progress 10dp, play/watched 12dp.
+        // Both presentations reuse those views; the TMDb still must sit between
+        // the poster and the native overlays, even in the two-column grid.
+        still.setElevation(dp(ctx, 9));
         card.addView(still, slp);
         item.setTag(idOf(ctx, "video_info_episode_number"), still);
         for (int i = 0; i < overlays.size(); i++) {
