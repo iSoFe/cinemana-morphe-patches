@@ -1,3 +1,9 @@
+## [1.37.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.37.1...v1.37.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **tablet:** stabilize native category scroll and pagination ([fb3dea2](https://github.com/iSoFe/cinemana-morphe-patches/commit/fb3dea2e29861dc5acd977d4a1a2b530d449e142))
+
 ## [1.37.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.37.0...v1.37.1) (2026-12-17)
 
 ### 🐛 Bug Fixes
