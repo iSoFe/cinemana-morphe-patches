@@ -1,3 +1,9 @@
+## [1.34.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.33.0...v1.34.0) (2026-12-17)
+
+### ✨ New Features
+
+* **details:** reuse compact download quality menu for movies ([3de9da9](https://github.com/iSoFe/cinemana-morphe-patches/commit/3de9da97a12aa9ea5781e803f8b7a9a0e5c85eed))
+
 ## [1.33.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.32.1...v1.33.0) (2026-12-17)
 
 ### ✨ New Features
