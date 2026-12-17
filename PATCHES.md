@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.41.2** (`main`) · **16 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.42.0** (`main`) · **17 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -16,6 +16,7 @@
 | **Compact notifications for landscape tablets** | Compact native notification rows with small posters and a clear title, episode, season and date. Original notification selection and navigation are preserved. |
 | **Details cast and related rows for tablets** | In tablet landscape, shows the cast and related titles as scrollable rows, with improved actor pictures and compact credits. |
 | **Details page hero image** | On tablets in landscape, makes the top of the video details page taller and shows a cinematic TMDb image there (falls back to the normal poster). |
+| **Downloads redesign for landscape tablets** | Compact native download rows, artwork, floating tabs, collection management and the live season queue. |
 | **Episodes row for tablets** | On tablets in landscape, shows the episodes of a season as a horizontal row of cards on the video details page. |
 | **GmsCore support** | Allows signing in with Google by using MicroG-RE instead of Google Play services. Use only for a normal install, not with root mount. |
 | **Hold for speed** | Press and hold on the player to play at 2x, and release to go back. The long press no longer opens the player settings, use the settings button instead. |

@@ -1,3 +1,9 @@
+## [1.42.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.41.2...v1.42.0) (2026-12-17)
+
+### ✨ New Features
+
+* **downloads:** landscape downloads and collection management (stage 65) ([c437f9f](https://github.com/iSoFe/cinemana-morphe-patches/commit/c437f9f973d18369279f0a715a0770f2057e1dfe))
+
 ## [1.41.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.41.1...v1.41.2) (2026-12-17)
 
 ### 🐛 Bug Fixes
