@@ -797,3 +797,20 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Local Java mock tests: actual options, deferred initialization, selection,
   cancellation, duplicate guard, original fallback, and Stage 50 regression.
   Full Android build and tablet testing still needed.
+
+## Stage 52: shared compact movie and episode quality menu
+- Reuse Stage 51's exact Menu class, dimensions, colors, labels, scrolling,
+  selection and dismissal. For native movie kind 1 and the d15 details
+  fragment, accept only video_info_download; position above its visible
+  DetailsContent circle when attached, otherwise above the native button.
+- APK evidence: d15.u uses j2, constructs d15$b with the original button
+  and calls he0.p; the initializer attaches the button through
+  DownloadActionsHandlerScope.n (field u). The same IdleDownloadScope
+  chooser and original wx1.a(Quality) callback are used.
+- No change to episode menu, movie/episode download engine, batch precedence,
+  portrait/phone behavior or other quality controls. Original fallback if
+  anchor/qualities unavailable. Logs now use DownloadQuality52.
+- Mock tests passed: movie and episode identical menu dimensions, native
+  quality identity and immediate callback, 4K, full-circle anchor, cancellation,
+  non-target and portrait fallback, Stage 51 and Stage 50 regression.
+  Android APK build and real tablet UI/download verification remain necessary.

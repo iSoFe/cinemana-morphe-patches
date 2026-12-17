@@ -1,3 +1,10 @@
+# UPDATE v26 (17 December 2026) - READ FIRST
+Stage 52 extends the Stage 51 compact quality popup to the movie hero
+download button on landscape tablets, using the same Menu and native
+callback. The TV hero/season download remains separate. Test one movie
+and one episode, real quality choices, selection/dismissal, native Downloads,
+and the Stage 50 season batch. Phone and portrait retain original behavior.
+
 # UPDATE v25 (17 December 2026) - READ FIRST
 Stage 51 replaces only the manual individual episode quality chooser in
 landscape tablet details and all-episodes pages with a small anchored menu.

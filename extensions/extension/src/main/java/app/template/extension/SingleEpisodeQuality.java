@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-/** Stage 51: replace the manual episode chooser, never the native transfer. */
+/** Stage 52: shared manual movie/episode chooser, never the native transfer. */
 public final class SingleEpisodeQuality {
     private static final String P="com.shabakaty.downloader.";
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
@@ -39,9 +39,13 @@ public final class SingleEpisodeQuality {
         if(lambda==bypass || lambda==null || builder==null)return false;
         try{
             Object scope=field(lambda,"r"), model=field(scope,"w"), owner=field(scope,"x");
-            if(!"2".equals(str(model,"kind"))||owner==null)return false;
+            String kind=str(model,"kind");
+            if(owner==null)return false;
             Class<?> details=cls(P+"d15"), all=cls(P+"f91");
-            if(!details.isInstance(owner)&&!all.isInstance(owner))return false;
+            boolean movie="1".equals(kind);
+            if(movie){
+                if(!details.isInstance(owner))return false;
+            }else if(!"2".equals(kind)||(!details.isInstance(owner)&&!all.isInstance(owner)))return false;
             Object root=invoke(owner,"getView");
             if(!(root instanceof View)||!tablet((View)root))return false;
             List<Option> options=new ArrayList<>();
@@ -54,7 +58,7 @@ public final class SingleEpisodeQuality {
                 options.add(new Option(label,q));
             }
             if(options.isEmpty())return false;
-            return MAIN.post(()->show(lambda,builder,scope,owner,options));
+            return MAIN.post(()->show(lambda,builder,scope,owner,options,movie));
         }catch(Throwable ignored){return false;}
     }
 
@@ -67,7 +71,7 @@ public final class SingleEpisodeQuality {
         Option(String text,Object value){label=text;quality=value;}
     }
 
-    private static void show(Object lambda,Object builder,Object scope,Object owner,List<Option> options){
+    private static void show(Object lambda,Object builder,Object scope,Object owner,List<Option> options,boolean movie){
         Object rootValue=null;
         try{
             rootValue=invoke(owner,"getView");
@@ -76,19 +80,27 @@ public final class SingleEpisodeQuality {
             Object raw=field(scope,"u");
             if(!(raw instanceof View)){fallback(lambda,builder,scope);return;}
             View anchor=(View)raw;
-            int wanted=anchor.getResources().getIdentifier("episode_download","id",anchor.getContext().getPackageName());
-            // Only the genuine per-episode button; movie/top/other native menus retain their original behavior.
+            int wanted=anchor.getResources().getIdentifier(movie?"video_info_download":"episode_download","id",anchor.getContext().getPackageName());
+            // Only the genuine movie hero arrow or individual episode arrow.
+            // The TV hero/season button and unrelated native menus remain untouched.
             if(wanted==0||anchor.getId()!=wanted||!anchor.isAttachedToWindow()||!anchor.isShown()
                     ||anchor.getWidth()<=0||anchor.getHeight()<=0){
                 fallback(lambda,builder,scope);return;
+            }
+            // The movie arrow sits in DetailsContent's 48dp circle; anchor to
+            // that entire visible control rather than the inner 26dp icon.
+            if(movie&&anchor.getParent() instanceof View){
+                View circle=(View)anchor.getParent();
+                if(SeasonDownload.CIRCLE_TAG.equals(circle.getTag())&&circle.isAttachedToWindow()
+                        &&circle.isShown()&&circle.getWidth()>0&&circle.getHeight()>0)anchor=circle;
             }
             if(current!=null)current.dismiss();
             Menu next=new Menu(anchor,scope,options);
             next.show();
             current=next;
-            DebugLog.log(anchor.getContext(),"EpisodeQuality51: compact menu "+options.size()+" actual qualities");
+            DebugLog.log(anchor.getContext(),"DownloadQuality52: compact menu "+options.size()+" actual qualities");
         }catch(Throwable e){
-            if(rootValue instanceof View)DebugLog.log(((View)rootValue).getContext(),"EpisodeQuality51: original fallback "+e.getClass().getSimpleName());
+            if(rootValue instanceof View)DebugLog.log(((View)rootValue).getContext(),"DownloadQuality52: original fallback "+e.getClass().getSimpleName());
             fallback(lambda,builder,scope);
         }
     }
@@ -139,10 +151,10 @@ public final class SingleEpisodeQuality {
                 // wx1.a(Quality) is the very same handler used by the original sheet:
                 // it updates the native button, sets wantedQuality, and requests the transfer.
                 invoke(construct(P+"wx1",scope),"a",option.quality);
-                DebugLog.log(context,"EpisodeQuality51: original download selected "+option.label);
+                DebugLog.log(context,"DownloadQuality52: original download selected "+option.label);
             }catch(Throwable e){
                 cancel(scope);Toast.makeText(context,"تعذر بدء التنزيل",Toast.LENGTH_SHORT).show();
-                DebugLog.log(context,"EpisodeQuality51: native choice "+e.getClass().getSimpleName());
+                DebugLog.log(context,"DownloadQuality52: native choice "+e.getClass().getSimpleName());
             }
         }
         void dismiss(){if(popup!=null)popup.dismiss();}
