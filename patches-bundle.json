@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T10:10:10",
-  "description": "## [1.37.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.37.0...v1.37.1) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **tablet:** bounded category grid and global floating navigation ([5904acf](https://github.com/iSoFe/cinemana-morphe-patches/commit/5904acf7035bd86ca9bd95fa9983447da2415970))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.37.1/patches-1.37.1.mpp",
+  "created_at": "2026-12-17T10:22:14",
+  "description": "## [1.37.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.37.1...v1.37.2) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **tablet:** stabilize native category scroll and pagination ([fb3dea2](https://github.com/iSoFe/cinemana-morphe-patches/commit/fb3dea2e29861dc5acd977d4a1a2b530d449e142))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.37.2/patches-1.37.2.mpp",
   "signature_download_url": "",
-  "version": "1.37.1"
+  "version": "1.37.2"
 }
