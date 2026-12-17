@@ -1,3 +1,9 @@
+## [1.30.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.30.1...v1.30.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **tmdb:** verified series identity and bounded fallback lookup ([841ca94](https://github.com/iSoFe/cinemana-morphe-patches/commit/841ca9449812ee4404c6518a16c59b1a02e6e274))
+
 ## [1.30.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.30.0...v1.30.1) (2026-12-17)
 
 ### 🐛 Bug Fixes
