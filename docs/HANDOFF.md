@@ -1,3 +1,13 @@
+# Stage 63 — RTL lists, instant memory preview, capsule padding
+Native localized Favorites label decides row/header direction rather than
+the native container's inherited direction. See All is on the opposite side
+and localized. At most 30 native models are held in RAM for the current
+user/language, available for immediate reuse for 10 minutes; background
+refresh still uses the native first-page request. No permanent cache.
+The floating capsule removes duplicated vertical inset padding inside its
+56dp frame, while keeping Stage 62's system gesture transparency and native
+portrait padding. See STATUS Stage 63 for device checks.
+
 # Stage 62 — account lists and bottom gesture edge
 Account > Lists has three landscape-tablet preview rows (Favorites, Watch later,
 Watched). Native by4 view models each load only page zero; original routes and

@@ -912,3 +912,28 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   opening all three sections, native View All, long titles, rotation, independent
   horizontal and vertical scrolling, and the real gesture strip on Home,
   Categories, Account, Search and Details. Compare keyboard/player behavior.
+
+## Stage 63: lists direction, memory preview and capsule inset fix
+- Stage 62 device feedback: app language was Arabic but the new list hierarchy
+  inherited LTR; title and See All were next to one another on the right and
+  poster order started on the left. Resolve direction from the localized
+  native Favorites string, explicitly apply it to the header, column, row and
+  horizontal RecyclerView, place the weighted title at START, and use native
+  localized see_all. Arabic starts on the right; English starts on the left.
+- Keep up to three first pages (10 models each), only in process RAM, scoped
+  to the current user ID and localized language. A successful cached page
+  is eligible for immediate display for 10 minutes; always refresh using
+  the original async view model, without hiding a successful preview
+  on transient network errors. Successful empty lists can be cached too.
+  Never save data or image bytes to disk or change the app's existing cache.
+  If user identity cannot be verified, disable the preview cache.
+- The Material navigation inset callback qx2.a in the source APK adds the
+  system navigation inset to the native view padding. Stage 62 already
+  compensates in the floating capsule's bottom margin, so this duplicated
+  inset squeezed the icons and labels upward inside 56dp. Normalize only
+  the styled tablet capsule's vertical padding; retain original horizontal
+  padding, layout, tint, gesture margin and native touch routes. Restore the
+  native vertical padding and request original insets on portrait.
+- Verify on tablet in Arabic and English, first/repeated visit, list changes
+  after View All, account switch, rotation, gesture/three-button mode and
+  keyboard. No changes to the category layout, original cache, download or player.

@@ -87,6 +87,7 @@ public final class FloatingNavigation {
         final ViewGroup parent;
         final View host, nav;
         final int originalWidth, originalHeight, originalMargin;
+        int nativeTopPadding, nativeBottomPadding;
         final Drawable originalBackground;
         final ColorStateList originalTint;
         final float originalElevation;
@@ -102,6 +103,8 @@ public final class FloatingNavigation {
             originalWidth = p.width;
             originalHeight = p.height;
             originalMargin = p.bottomMargin;
+            nativeTopPadding = nav.getPaddingTop();
+            nativeBottomPadding = nav.getPaddingBottom();
             originalBackground = nav.getBackground();
             originalTint = nav.getBackgroundTintList();
             originalElevation = nav.getElevation();
@@ -118,6 +121,8 @@ public final class FloatingNavigation {
                 boolean overlay = wanted && nav.getVisibility() == View.VISIBLE;
                 if (wanted) {
                     if (!styled) {
+                        nativeTopPadding = nav.getPaddingTop();
+                        nativeBottomPadding = nav.getPaddingBottom();
                         GradientDrawable shape = new GradientDrawable();
                         shape.setColor(0xe6192a35);
                         shape.setCornerRadius(dp(nav, 30));
@@ -128,6 +133,12 @@ public final class FloatingNavigation {
                         nav.setClipToOutline(true);
                         nav.setElevation(dp(nav, 8));
                         log("native capsule enabled");
+                    }
+                    // The capsule already sits ABOVE the gesture inset via bottomMargin.
+                    // Material's native inset padding must not push its icons/labels upward
+                    // inside the fixed 56dp frame. Retain the native horizontal padding.
+                    if (nav.getPaddingTop() != 0 || nav.getPaddingBottom() != 0) {
+                        nav.setPadding(nav.getPaddingLeft(), 0, nav.getPaddingRight(), 0);
                     }
                     int width = parent.getWidth() > 0
                         ? Math.round(parent.getWidth() / nav.getResources().getDisplayMetrics().density)
@@ -240,7 +251,11 @@ public final class FloatingNavigation {
             nav.setBackgroundTintList(originalTint);
             nav.setElevation(originalElevation);
             nav.setClipToOutline(originalClip);
+            if (nav.getPaddingTop() != nativeTopPadding || nav.getPaddingBottom() != nativeBottomPadding)
+                nav.setPadding(nav.getPaddingLeft(), nativeTopPadding, nav.getPaddingRight(), nativeBottomPadding);
             styled = false;
+            // Restore the original inset policy for portrait / ordinary navigation.
+            nav.requestApplyInsets();
         }
     }
 

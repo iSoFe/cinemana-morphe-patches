@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -23,6 +24,8 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Native user-list previews, bounded to one server page per kind. */
 public final class ListsOverview {
@@ -30,6 +33,62 @@ public final class ListsOverview {
     private static final String VIDEO = "com.shabakaty.cinemana.domain.models.local.VideoModel";
     private static final int STATE = 0x7e620001, ROW = 0x7e620002;
     private static final int LIMIT = 10;
+    // Memory only, no image bytes, disk files, database, or original app cache changes.
+    private static final PreviewCache CACHE = new PreviewCache();
+    private static final long MAX_AGE_MS = 10 * 60 * 1000L;
+
+    static final class PreviewCache {
+        private String scope;
+        private final Map<String, List<?>> pages = new HashMap<>();
+        private final Map<String, Long> times = new HashMap<>();
+        synchronized void select(String next) {
+            if (!java.util.Objects.equals(scope, next)) {
+                pages.clear(); times.clear(); scope = next;
+            }
+        }
+        synchronized List<?> get(String owner, String kind, long now) {
+            if (owner == null || !owner.equals(scope)) return null;
+            Long time = times.get(kind);
+            if (time == null) return null;
+            if (now < time || now - time >= MAX_AGE_MS) {
+                pages.remove(kind); times.remove(kind); return null;
+            }
+            List<?> page = pages.get(kind);
+            return page == null ? null : new ArrayList<>(page);
+        }
+        synchronized void put(String owner, String kind, List<?> page, long now) {
+            if (owner == null || !owner.equals(scope) ||
+                !("1".equals(kind) || "2".equals(kind) || "3".equals(kind))) return;
+            pages.put(kind, new ArrayList<>(page.subList(0, Math.min(LIMIT, page.size()))));
+            times.put(kind, now);
+        }
+    }
+
+    static boolean rtlLabel(String label) {
+        if (label != null) for (int i = 0; i < label.length();) {
+            int cp = label.codePointAt(i); i += Character.charCount(cp);
+            byte dir = Character.getDirectionality(cp);
+            if (dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT ||
+                dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) return true;
+            if (dir == Character.DIRECTIONALITY_LEFT_TO_RIGHT) return false;
+        }
+        return false;
+    }
+    private static String string(Context c, String name, String fallback) {
+        int id = c.getResources().getIdentifier(name,"string",c.getPackageName());
+        return id == 0 ? fallback : c.getString(id);
+    }
+    private static String accountScope(Object vm, String languageLabel) {
+        try {
+            Object useCases = field(vm,"f").get(vm);
+            Object userManagement = field(useCases,"b").get(useCases);
+            Object raw = call(userManagement,"getUserId");
+            if (raw == null) return null;
+            String id = raw.toString().trim();
+            if (id.isEmpty() || "0".equals(id) || "null".equalsIgnoreCase(id)) return null;
+            return id + "\n" + languageLabel;
+        } catch (Throwable ignored) { return null; }
+    }
     private ListsOverview() {}
 
     static boolean enabled(int smallest, int orientation) {
@@ -160,6 +219,7 @@ public final class ListsOverview {
         final List<Section> sections=new ArrayList<>();
         ScrollView scroll;
         boolean active,failed,changing;
+        boolean rtl; int direction; String cacheScope;
         State(Object fragment,ViewGroup root) {
             this.fragment=fragment;this.root=root;
             nativeCards=new View[]{named(root,"user_lists_favorites_item"),named(root,"user_lists_watch_later_item"),named(root,"user_lists_watched_item")};
@@ -179,13 +239,20 @@ public final class ListsOverview {
             Object factory=call(fragment,"Y1");
             Object owner=call(fragment,"getViewLifecycleOwner");
             Context context=root.getContext();
+            // The surrounding native fragment can be LTR even when its localized strings
+            // are Arabic. Determine direction from the actual visible app language.
+            String localized = string(context,"favorites_txt","Favorites");
+            rtl = rtlLabel(localized);
+            direction = rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR;
             scroll=new ScrollView(context);
-            scroll.setLayoutDirection(root.getLayoutDirection());scroll.setFillViewport(false);scroll.setClipToPadding(false);
-            LinearLayout column=new LinearLayout(context);column.setOrientation(LinearLayout.VERTICAL);column.setLayoutDirection(root.getLayoutDirection());
+            scroll.setLayoutDirection(direction);scroll.setFillViewport(false);scroll.setClipToPadding(false);
+            LinearLayout column=new LinearLayout(context);column.setOrientation(LinearLayout.VERTICAL);column.setLayoutDirection(direction);
             scroll.addView(column,new ScrollView.LayoutParams(-1,-2));
             String[] kinds={"3","1","2"},routes={"S0","p","K1"};
             String[] labels={"favorites_txt","watch_later_txt","watched_txt"};
             for(int i=0;i<3;i++)sections.add(new Section(this,column,factory,owner,kinds[i],routes[i],labels[i]));
+            cacheScope = accountScope(sections.get(0).vm, localized);
+            CACHE.select(cacheScope);
             // Keep the existing fragment/binding intact. Only hide its three tiles.
             for(View card:nativeCards)card.setVisibility(View.GONE);
             root.addView(scroll,new ViewGroup.LayoutParams(-1,-1));
@@ -225,27 +292,29 @@ public final class ListsOverview {
         final Class<?> observerType;
         final String kind,label;
         final View row;final TextView title,status;
-        Object observer; boolean started,closed;
+        Object observer; boolean started,closed,hasPreview;
         Section(State state,LinearLayout column,Object factory,Object owner,String kind,String route,String labelRes)throws Exception {
             this.state=state;this.owner=owner;this.kind=kind;
             Context c=column.getContext();
             int id=c.getResources().getIdentifier(labelRes,"string",c.getPackageName());
             label=c.getString(id);
-            LinearLayout header=new LinearLayout(c);header.setOrientation(LinearLayout.HORIZONTAL);header.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout header=new LinearLayout(c);header.setOrientation(LinearLayout.HORIZONTAL);header.setGravity(Gravity.CENTER_VERTICAL);header.setLayoutDirection(state.direction);
             header.setPadding(dp(column,16),dp(column,12),dp(column,16),dp(column,4));
-            title=new TextView(c);title.setText(label);title.setTextSize(18);title.setTypeface(null,Typeface.BOLD);title.setTextColor(0xffedf3f6);
+            title=new TextView(c);title.setText(label);title.setTextSize(18);title.setTypeface(null,Typeface.BOLD);title.setTextColor(0xffedf3f6);title.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);title.setLayoutDirection(state.direction);
             header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-            TextView all=new TextView(c);all.setText("عرض الكل");all.setTextSize(13);all.setTextColor(0xffc0cdd5);
+            TextView all=new TextView(c);all.setText(string(c,"see_all",state.rtl?"عرض الكل":"See all"));all.setTextSize(13);all.setTextColor(0xffc0cdd5);
             all.setPadding(dp(column,10),dp(column,8),dp(column,10),dp(column,8));
             all.setOnClickListener(v->state.route(route));header.addView(all,new LinearLayout.LayoutParams(-2,-2));
             column.addView(header,new LinearLayout.LayoutParams(-1,-2));
-            status=new TextView(c);status.setText("جارٍ التحميل…");status.setTextColor(0xffa4b3bd);status.setTextSize(14);
+            status=new TextView(c);status.setText(state.rtl?"جارٍ التحميل…":"Loading…");status.setLayoutDirection(state.direction);status.setGravity(Gravity.START);status.setTextColor(0xffa4b3bd);status.setTextSize(14);
             status.setPadding(dp(column,16),dp(column,8),dp(column,16),dp(column,12));column.addView(status,new LinearLayout.LayoutParams(-1,-2));
             int layout=c.getResources().getIdentifier("item_horizontal_scroll_videos","layout",c.getPackageName());
             row=LayoutInflater.from(c).inflate(layout,column,false);
             row.setTag(ROW,kind);
+            row.setLayoutDirection(state.direction);
             View rv=named(row,"videos_recycler");
             if(rv==null)throw new IllegalStateException("native horizontal recycler");
+            rv.setLayoutDirection(state.direction);
             int width=Math.round(c.getResources().getDisplayMetrics().widthPixels/5.5f-dp(row,16));
             ViewGroup.LayoutParams rp=rv.getLayoutParams();
             rp.height=Math.round(width/0.660574f)+dp(row,112);rv.setLayoutParams(rp);rv.setNestedScrollingEnabled(false);
@@ -262,6 +331,13 @@ public final class ListsOverview {
         }
         void load() {
             try {
+                // Paint the last successful first page before the native refresh.
+                // Always refresh so changes made in View All or elsewhere are reflected.
+                List<?> cached = CACHE.get(state.cacheScope,kind,SystemClock.elapsedRealtime());
+                if(cached!=null) {
+                    try { showPreview(cached); }
+                    catch(Throwable e) { CrashLog.note("Lists63 preview fallback: "+e); }
+                }
                 // Exactly one native first-page request. No scroll-to-end callback.
                 call(vm,"l");started=true;
                 observer=proxy(observerType,(p,m,a)->{if(a!=null&&a.length==1)render(a[0]);return null;});
@@ -278,9 +354,14 @@ public final class ListsOverview {
                 Object raw=field(value,"b").get(value);
                 List<?> list=raw instanceof List?(List<?>)raw:Collections.emptyList();
                 List<?> preview=new ArrayList<>(list.subList(0,Math.min(LIMIT,list.size())));
+                CACHE.put(state.cacheScope,kind,preview,SystemClock.elapsedRealtime());
+                showPreview(preview);
+            }catch(Throwable e){error(e);}
+        }
+        void showPreview(List<?> preview) throws Exception {
                 title.setText(label+"  "+(preview.size()==LIMIT?"10+":String.valueOf(preview.size())));
                 if(preview.isEmpty()){
-                    row.setVisibility(View.GONE);status.setText("لا توجد أعمال");status.setVisibility(View.VISIBLE);return;
+                    row.setVisibility(View.GONE);status.setText(state.rtl?"لا توجد أعمال":"No titles");status.setVisibility(View.VISIBLE);hasPreview=true;return;
                 }
                 call(row,"setVideos",new Class<?>[]{List.class},preview);
                 call(row,"u");
@@ -288,9 +369,17 @@ public final class ListsOverview {
                 if(h!=null)h.setVisibility(View.GONE);if(more!=null)more.setVisibility(View.GONE);
                 row.setVisibility(View.VISIBLE);status.setVisibility(View.GONE);
                 HomeLayout.onRow(row);
-            }catch(Throwable e){error(e);}
+                hasPreview=true;
         }
-        void error(Throwable e){row.setVisibility(View.GONE);status.setText("تعذر تحميل القائمة. يمكنك فتح عرض الكل.");status.setVisibility(View.VISIBLE);if(e!=null)CrashLog.note("Lists62 "+kind+": "+e);}
+        void error(Throwable e){
+            // A transient refresh failure must not blank the last successful preview.
+            if(!hasPreview){
+                row.setVisibility(View.GONE);
+                status.setText(state.rtl?"تعذر تحميل القائمة. يمكنك فتح عرض الكل.":"Could not load list. Open See All.");
+                status.setVisibility(View.VISIBLE);
+            }
+            if(e!=null)CrashLog.note("Lists63 "+kind+": "+e);
+        }
         void close(){
             closed=true;
             try{if(observer!=null)call(live,"removeObserver",new Class<?>[]{observerType},observer);}catch(Throwable ignored){}
