@@ -1,3 +1,9 @@
+## [1.30.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.29.0...v1.30.0) (2026-12-17)
+
+### ✨ New Features
+
+* **episodes:** two-column tablet View All with native actions ([79e409e](https://github.com/iSoFe/cinemana-morphe-patches/commit/79e409e2e22e8e36f66123c6c750ee1348366c6d))
+
 ## [1.29.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.28.2...v1.29.0) (2026-12-16)
 
 ### ✨ New Features
