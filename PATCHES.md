@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.39.0** (`main`) · **14 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.40.0** (`main`) · **15 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -12,6 +12,7 @@
 |---|---|
 | **All episodes for tablets** | Two compact columns and season selection in the native View All episodes dialog on landscape tablets. |
 | **Categories grid for landscape tablets** | Shows four category cards per row and two full rows in landscape on tablets; original categories and actions are retained. |
+| **Compact notifications for landscape tablets** | Compact native notification rows with small posters and a clear title, episode, season and date. Original notification selection and navigation are preserved. |
 | **Details cast and related rows for tablets** | In tablet landscape, shows the cast and related titles as scrollable rows, with improved actor pictures and compact credits. |
 | **Details page hero image** | On tablets in landscape, makes the top of the video details page taller and shows a cinematic TMDb image there (falls back to the normal poster). |
 | **Episodes row for tablets** | On tablets in landscape, shows the episodes of a season as a horizontal row of cards on the video details page. |

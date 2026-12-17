@@ -1,3 +1,9 @@
+## [1.40.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.39.0...v1.40.0) (2026-12-17)
+
+### ✨ New Features
+
+* **account:** compact notifications on landscape tablets ([59868d8](https://github.com/iSoFe/cinemana-morphe-patches/commit/59868d8ebec7a5feac0f2694028678dc6bb4b579))
+
 ## [1.39.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.38.0...v1.39.0) (2026-12-17)
 
 ### ✨ New Features
