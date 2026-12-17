@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T19:46:25",
-  "description": "## [1.42.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.3...v1.42.4) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **downloads:** repair collection lifecycle and add UI diagnostics (stage 67c) ([00b5812](https://github.com/iSoFe/cinemana-morphe-patches/commit/00b58127b5f4d52afbe9db8a8e76356bb469d05d))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.42.4/patches-1.42.4.mpp",
+  "created_at": "2026-12-17T21:02:06",
+  "description": "## [1.42.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.4...v1.42.5) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **downloads:** protect completed records on service disconnect (stage 68) ([7ade1ff](https://github.com/iSoFe/cinemana-morphe-patches/commit/7ade1ff7b21c1961552a153e8d5eb9ba648971f3))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.42.5/patches-1.42.5.mpp",
   "signature_download_url": "",
-  "version": "1.42.4"
+  "version": "1.42.5"
 }
