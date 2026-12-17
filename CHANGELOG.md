@@ -1,3 +1,9 @@
+## [1.37.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.36.2...v1.37.0) (2026-12-17)
+
+### ✨ New Features
+
+* **tablet:** floating native navigation and safe categories viewport ([5103ed4](https://github.com/iSoFe/cinemana-morphe-patches/commit/5103ed44ef95a6ca2f72591ee3f1b552e173c41e))
+
 ## [1.36.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.36.1...v1.36.2) (2026-12-17)
 
 ### 🐛 Bug Fixes
