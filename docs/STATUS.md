@@ -901,3 +901,30 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   native root unchanged, native category/filter switching and responsive span,
   throwable persistence, chaining original handler, bounded/redacted events,
   MediaStore export on relaunch. Real crash trace and device test pending.
+
+### Stage 55: integrated category browser stability and automatic process diagnostics
+- Avoid Stage 53's hierarchy/resizing listeners on the original hidden category list.
+  Preserve four-column native landscape fallback; leave phones/portrait untouched.
+- The native shared AppBar was fighting the existing HomeLayout collapse hook.
+  Suppress hj.f2 only for landscape bx and the embedded ox, collapse the bar once
+  and restore its prior geometry on detach/portrait/fallback.
+- Never force poster width to fit two rows; keep native aspect ratio and padding.
+  Use 5 columns at >=720dp of actual content width, 4 at >=530dp, otherwise 3.
+  Scroll normally rather than compressing cards.
+- Keep the real adapters, category arguments, filters and country choices. Update
+  only the selected sidebar row; redundant binding/layout callbacks no longer
+  rebuild the category list. Hide stale results immediately, coalesce rapid
+  taps for 80ms, and instantiate the actual category fragment once per choice.
+- DEX: ViewPager2.d(I,Z) controls smooth switching; turn it off only for the
+  marked pager and disable pager swipe. rx$a calls ox.L() which selects tab 1
+  after a response: suppress that automatic selection in the embedded browser.
+  Actual server-side wrong-type content still requires device logs to diagnose.
+- Automatically capture real own-process logcat (including emitted exceptions
+  and stack traces) plus extension events from application initialization.
+  Update Download/Cinemana-Morphe/Cinemana-Morphe-live.txt every five seconds
+  when changed, in place, using a saved MediaStore URI, with a private backup.
+  Bound to 600 process lines, 100 extension lines; basic credential/URL redaction.
+  No network upload. Device permissions may limit logcat; Java crash reports
+  still export on next launch and include recent process lines.
+- Java stub tests, installer and idempotency checks are local; actual Android
+  rendering, server data and Gradle/APK CI are not verified here.

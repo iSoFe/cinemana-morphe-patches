@@ -33,7 +33,8 @@ public final class CrashLog {
 
     static String redact(String text) {
         if (text == null) return "";
-        return text.replaceAll("(?i)https?://[^\\s]+", "[url]")
+        return text.replaceAll("(?i)authorization\\s*[:=]\\s*(?:bearer\\s+)?[^\\s,;]+", "authorization=[redacted]")
+                .replaceAll("(?i)https?://[^\\s]+", "[url]")
                 .replaceAll("(?i)(authorization|bearer|api[_-]?key|access[_-]?token|token|password|cookie)\\s*[:= ]\\s*[^\\s,;]+", "$1=[redacted]");
     }
     public static void note(String line) {
@@ -62,6 +63,7 @@ public final class CrashLog {
                 own = new Handler(app, current);
                 Thread.setDefaultUncaughtExceptionHandler(own);
             }
+            ProcessLog.install(app);
             exportPending(app);
         } catch (Throwable e) { Log.e("MorpheCrash", "install", e); }
     }
@@ -78,7 +80,7 @@ public final class CrashLog {
                     failure.printStackTrace(new PrintWriter(trace));
                     String body = "Cinemana Morphe crash\nDate: " + new Date() +
                         "\nAndroid API: " + Build.VERSION.SDK_INT + "\nThread: " + thread.getName() +
-                        "\n\n" + redact(trace.toString()) + "\nRecent extension events:\n" + snapshot();
+                        "\n\n" + redact(trace.toString()) + "\n" + ProcessLog.snapshot();
                     byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
                     try (FileOutputStream out = app.openFileOutput(PENDING, Context.MODE_PRIVATE)) {
                         out.write(bytes); out.getFD().sync();

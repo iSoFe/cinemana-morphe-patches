@@ -1,3 +1,13 @@
+# Stage 55 — categories performance and live diagnostics
+Use the Stage 55 installer after the Stage 54 runtime fix. Test categories in
+landscape, especially rapid category/movie/series switching, scroll smoothness,
+and the bar staying hidden. Native filters must remain category-specific. Card
+grid fills the pane rather than artificially centering. Automatic rolling real
+process log: Download/Cinemana-Morphe/Cinemana-Morphe-live.txt; no tap required.
+If the device restricts logcat, the file states that and contains extension
+events. Crash traces continue to be exported after relaunch. No upload; review
+the file before sharing. Device and full CI verification remain outstanding.
+
 # Stage 54 runtime follow-up
 The native bx/ox/ux onViewCreated bodies overwrite p1 before return. Hooks
 now pass only p0 and resolve the actual Fragment.getView(). Never mount a

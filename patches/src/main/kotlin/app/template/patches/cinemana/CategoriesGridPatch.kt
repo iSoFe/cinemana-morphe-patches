@@ -36,6 +36,21 @@ private object CategoryMediaTab54 : Fingerprint(
     name = "j",
     parameters = listOf("Lcom/google/android/material/tabs/TabLayout\$f;", "Z"),
 )
+private object CategoryAppBar55 : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/hj;",
+    name = "f2",
+    parameters = listOf("Z", "Ljava/lang/String;"),
+)
+private object CategoryAutoTab55 : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/ox;",
+    name = "L",
+    parameters = emptyList(),
+)
+private object CategoryPager55 : Fingerprint(
+    definingClass = "Landroidx/viewpager2/widget/ViewPager2;",
+    name = "d",
+    parameters = listOf("I", "Z"),
+)
 private object CategorySpan54 : Fingerprint(
     definingClass = "Lcom/shabakaty/downloader/fo3;",
     name = "c",
@@ -65,7 +80,7 @@ val categoriesGridPatch = patch(
         val registers = call.value as FiveRegisterInstruction
         binding.addInstructions(
             call.index, """
-                invoke-static { v${registers.registerC}, v${registers.registerD} }, Lapp/template/extension/CategoriesGrid;->configure(Landroid/view/View;Ljava/lang/Integer;)Ljava/lang/Integer;
+                invoke-static { v${registers.registerC}, v${registers.registerD} }, $SIDEBAR->nativeCategorySpan(Landroid/view/View;Ljava/lang/Integer;)Ljava/lang/Integer;
                 move-result-object v${registers.registerD}
             """.trimIndent()
         )
@@ -91,6 +106,29 @@ val categoriesGridPatch = patch(
         CategoryMediaTab54.method.addInstructions(
             0, "invoke-static/range { p0 .. p1 }, $SIDEBAR->mediaTab(Ljava/lang/Object;Ljava/lang/Object;)V"
         )
+        CategoryAppBar55.method.addInstructions(0, """
+            invoke-static/range { p0 .. p0 }, $SIDEBAR->suppressBar(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :stage55_native_bar
+            return-void
+            :stage55_native_bar
+            nop
+        """.trimIndent())
+        // rx$a invokes ox.L() after a native movie response. It forcibly selects tab 1.
+        // The integrated browser must never change media type because an earlier response arrived.
+        CategoryAutoTab55.method.addInstructions(0, """
+            invoke-static/range { p0 .. p0 }, $SIDEBAR->suppressBar(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :stage55_native_tab
+            return-void
+            :stage55_native_tab
+            nop
+        """.trimIndent())
+        // d(I,Z) is the original ViewPager2 internal set-current-item implementation.
+        CategoryPager55.method.addInstructions(0, """
+            invoke-static { p0, p2 }, $SIDEBAR->smoothPager(Landroid/view/View;Z)Z
+            move-result p2
+        """.trimIndent())
         // Only the RecyclerView marked by the native ux embedded fragment is affected.
         CategorySpan54.method.addInstructions(
             0, """

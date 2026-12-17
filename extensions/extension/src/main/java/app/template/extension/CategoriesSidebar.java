@@ -19,6 +19,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /** Cinemana 5.3.3: host the real category-detail fragment inside the category tab. */
 public final class CategoriesSidebar {
@@ -29,7 +31,7 @@ public final class CategoriesSidebar {
     private static final String ARG = "CATEGORY_ITEM_ARG";
     private static final String CHILD = "morphe54.category";
     // Stable IDs for Android FragmentManager restoration; keyed tag is not the binding tag.
-    private static final int CONTAINER = 0x00540001, STATE = 0x7e540001, POSTER = 0x7e540002;
+    private static final int CONTAINER = 0x00540001, STATE = 0x7e540001, POSTER = 0x7e540002, PAGER = 0x7e550001;
     private static final int BG = 0xff04101a, PANEL = 0xff07131d, ACTIVE = 0xff12222f;
     private static final int WHITE = 0xffe8eef4, MUTED = 0xff9baab9;
     private CategoriesSidebar() {}
@@ -38,7 +40,7 @@ public final class CategoriesSidebar {
         return smallest >= 600 && orientation == Configuration.ORIENTATION_LANDSCAPE;
     }
     static int posterColumns(int availableDp) {
-        return availableDp >= 530 ? 4 : 3;
+        return availableDp >= 720 ? 5 : availableDp >= 530 ? 4 : 3;
     }
     private static boolean landscape(View v) {
         Configuration c = v.getResources().getConfiguration();
@@ -76,6 +78,7 @@ public final class CategoriesSidebar {
     private static void error(View v, String where, Throwable e) {
         Throwable cause = e.getCause() == null ? e : e.getCause();
         log(v, where + " " + cause.getClass().getSimpleName() + ": " + cause.getMessage());
+        android.util.Log.e("MorpheCategories", where, cause);
     }
     private static State state(View v) {
         while (v != null) {
@@ -90,6 +93,25 @@ public final class CategoriesSidebar {
         if (parent == null || !parent.getClass().getName().equals(PKG + "bx")) return null;
         View root = (View) call(parent, "getView");
         return root == null ? null : state(root);
+    }
+    // Only the integrated landscape browser owns its toolbar. Other screens retain native behavior.
+    public static boolean suppressBar(Object fragment) {
+        try {
+            String n = fragment.getClass().getName();
+            View v = (View) call(fragment, "getView");
+            if (v == null || !landscape(v)) return false;
+            State s = n.equals(PKG + "bx") ? state(v) : n.equals(PKG + "ox") ? owner(fragment) : null;
+            if (n.equals(PKG + "bx")) return s == null || !s.failed;
+            return s != null && !s.failed;
+        } catch (Throwable ignored) { return false; }
+    }
+    // The native mediator still owns selection; remove only its scrolling animation.
+    public static boolean smoothPager(View pager, boolean original) {
+        return pager != null && pager.getTag(PAGER) != null && landscape(pager) ? false : original;
+    }
+    // Stage 53 fallback span without installing expensive global layout listeners.
+    public static Integer nativeCategorySpan(View list, Integer original) {
+        return list != null && landscape(list) ? 4 : original;
     }
     private static GradientDrawable shape(int color, int radius, View v) {
         GradientDrawable d = new GradientDrawable();
@@ -163,7 +185,12 @@ public final class CategoriesSidebar {
             if (!landscape(view)) s.removeRestored();
             s.scheduleRefresh();
             view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-                if (r-l != or-ol || b-t != ob-ot) s.scheduleRefresh();
+                boolean now = landscape(v);
+                if (now != s.wasLandscape) { s.wasLandscape = now; s.scheduleRefresh(); }
+            });
+            view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) { s.scheduleRefresh(); }
+                @Override public void onViewDetachedFromWindow(View v) { s.restoreBar(); }
             });
         } catch (Throwable e) { error(view, "mount", e); }
     }
@@ -205,8 +232,15 @@ public final class CategoriesSidebar {
     public static void mediaTab(Object tabs, Object tab) {
         if (!(tabs instanceof View) || tab == null) return;
         try {
-            State s = state((View) tabs);
-            if (s != null && s.mediaTabs == tabs) s.subtitle.setText((CharSequence) field(tab, "b"));
+            Object marker = ((View)tabs).getTag(PAGER);
+            State s = marker instanceof State ? (State)marker : null;
+            if (s != null && s.mediaTabs == tabs && s.detailsBinding != null && s.pending == null) {
+                CharSequence name = (CharSequence) field(tab, "b");
+                if (!TextUtils.equals(s.subtitle.getText(), name)) {
+                    s.subtitle.setText(name);
+                    log(s.root, "media selected: " + name);
+                }
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -220,7 +254,7 @@ public final class CategoriesSidebar {
             View list = (View) field(field(field(fragment, "t"), "M"), "N");
             list.setTag(POSTER, new int[]{list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), list.getPaddingBottom()});
             list.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
-                if (r-l != or-ol || b-t != ob-ot) v.post(() -> resizeGrid(v));
+                if (r-l != or-ol) v.post(() -> resizeGrid(v));
             });
             list.post(() -> resizeGrid(list));
         } catch (Throwable e) { error(view, "works", e); }
@@ -237,25 +271,12 @@ public final class CategoriesSidebar {
         } catch (Throwable e) { CrashLog.note("Categories54 span: " + e); }
         return original;
     }
-    // Native item_base_video has a 0.66 poster ratio and ~72dp of metadata/margins.
-    // Center the grid if needed so that two rows fit without distorting the posters.
-    static int edgePadding(int width, int height, int columns, int base, int metadata, int minPoster, int margin) {
-        int tile = Math.max(minPoster, Math.round((height / 2f - metadata) * .66f)) + margin;
-        return Math.max(base, (width - columns * tile) / 2);
-    }
     private static void resizeGrid(View list) {
         if (!list.isAttachedToWindow() || !landscape(list)) return;
         try {
             Object manager = call(list, "getLayoutManager");
             if (manager == null || !manager.getClass().getName().equals("androidx.recyclerview.widget.GridLayoutManager")) return;
             int wanted = span(list, 3);
-            int[] padding = (int[]) list.getTag(POSTER);
-            if (padding != null && list.getWidth() > 0 && list.getHeight() > 0) {
-                int edge = edgePadding(list.getWidth(), list.getHeight()-padding[1]-padding[3], wanted,
-                    Math.max(padding[0], padding[2]), dp(list,72), dp(list,100), dp(list,12));
-                if (list.getPaddingLeft() != edge || list.getPaddingRight() != edge)
-                    list.setPadding(edge,padding[1],edge,padding[3]);
-            }
             if (((Number) field(manager, "X")).intValue() != wanted)
                 invoke(manager, "P1", new Class<?>[]{int.class}, wanted);
         } catch (Throwable e) { error(list, "poster grid", e); }
@@ -265,6 +286,20 @@ public final class CategoriesSidebar {
         final Object fragment;
         final ViewGroup root;
         FrameLayout container;
+        TextView loading;
+        View bar;
+        int barHeight, barVisibility;
+        boolean wasLandscape;
+        final Map<String, TextView> rows = new LinkedHashMap<>();
+        Object pending;
+        final Runnable switchTask = this::switchPending;
+        void switchPending() {
+            Object item = pending;
+            pending = null;
+            if (item == null || failed || !root.isAttachedToWindow() || !landscape(root)) return;
+            try { commitSelection(item); }
+            catch (Throwable e) { error(root, "select", e); fallback(); }
+        }
         LinearLayout shell, sidebar, categories, filters, direction;
         TextView title, subtitle;
         View mediaTabs, nativeList;
@@ -276,7 +311,7 @@ public final class CategoriesSidebar {
         int directionIndex = -1;
         boolean posted, failed, removing, hiddenNative;
         int previousNativeVisibility;
-        State(Object fragment, ViewGroup root) { this.fragment = fragment; this.root = root; }
+        State(Object fragment, ViewGroup root) { this.fragment = fragment; this.root = root; this.wasLandscape = landscape(root); }
 
         void build() {
             Context c = root.getContext();
@@ -307,7 +342,13 @@ public final class CategoriesSidebar {
             main.addView(header, new LinearLayout.LayoutParams(-1, dp(root, 40)));
             container = new FrameLayout(c);
             container.setId(CONTAINER);
-            main.addView(container, new LinearLayout.LayoutParams(-1, 0, 1));
+            FrameLayout results = new FrameLayout(c);
+            results.addView(container, new FrameLayout.LayoutParams(-1, -1));
+            loading = text(c, label(root, "جاري التحميل…", "Loading…"), 14, MUTED);
+            loading.setGravity(Gravity.CENTER);
+            loading.setVisibility(View.GONE);
+            results.addView(loading, new FrameLayout.LayoutParams(-1, -1));
+            main.addView(results, new LinearLayout.LayoutParams(-1, 0, 1));
             TextView heading = text(c, label(root, "التصنيفات", "Categories"), 18, WHITE);
             heading.setTypeface(null, Typeface.BOLD);
             sidebar.addView(heading, new LinearLayout.LayoutParams(-1, dp(root, 34)));
@@ -358,16 +399,21 @@ public final class CategoriesSidebar {
                 if (!landscape(root)) {
                     shell.setVisibility(View.GONE);
                     restoreNativeList();
+                    restoreBar();
+                    pending = null;
+                    root.removeCallbacks(switchTask);
                     removeRestored();
                     return;
                 }
+                hideBar();
                 Object recycler = field(field(fragment, "t"), "M");
                 nativeList = (View) recycler;
                 Object adapter = call(recycler, "getAdapter");
                 if (adapter == null) return;
                 Object data = field(adapter, "a");
                 if (!(data instanceof List) || ((List<?>) data).isEmpty()) return;
-                List<?> current = new ArrayList<>((List<?>) data);
+                List<?> current = (List<?>) data;
+                if (shell.getVisibility() == View.VISIBLE && items.equals(current) && (detail != null || pending != null)) return;
                 Object fm = manager();
                 Object old = restored(fm);
                 if (old != null && selected == null) {
@@ -377,15 +423,16 @@ public final class CategoriesSidebar {
                     detail = old;
                 }
                 boolean changed = !items.equals(current);
-                items = current;
-                shell.setVisibility(View.VISIBLE);
+                if (changed) items = new ArrayList<>(current);
+                if (shell.getVisibility() != View.VISIBLE) shell.setVisibility(View.VISIBLE);
+                hideBar();
                 if (!hiddenNative) { previousNativeVisibility = nativeList.getVisibility(); hiddenNative = true; }
-                nativeList.setVisibility(View.GONE);
+                if (nativeList.getVisibility() != View.GONE) nativeList.setVisibility(View.GONE);
                 if (changed) drawCategories();
                 Object wanted = null;
                 for (Object item : items) if (id(item).equals(selected)) { wanted = item; break; }
                 if (wanted == null) wanted = items.get(0);
-                if (old == null || !id(wanted).equals(selected)) select(wanted);
+                if (pending == null && (old == null || !id(wanted).equals(selected))) select(wanted);
             } catch (Throwable e) { error(root, "categories", e); fallback(); }
         }
         String id(Object category) throws Exception { return String.valueOf(field(category, "B")); }
@@ -396,8 +443,11 @@ public final class CategoriesSidebar {
         }
         void drawCategories() throws Exception {
             categories.removeAllViews();
+            rows.clear();
             for (Object item : items) {
-                TextView row = text(root.getContext(), name(item), 15, id(item).equals(selected) ? WHITE : MUTED);
+                final String key = id(item);
+                TextView row = text(root.getContext(), name(item), 15, key.equals(selected) ? WHITE : MUTED);
+                rows.put(key, row);
                 row.setPadding(dp(root, 12), 0, dp(root, 12), 0);
                 row.setBackground(shape(id(item).equals(selected) ? ACTIVE : PANEL, 9, root));
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(root, 38));
@@ -409,12 +459,37 @@ public final class CategoriesSidebar {
                 });
             }
         }
+        void highlight(String key, boolean active) {
+            TextView row = rows.get(key);
+            if (row == null) return;
+            row.setTextColor(active ? WHITE : MUTED);
+            row.setBackground(shape(active ? ACTIVE : PANEL, 9, root));
+        }
         void select(Object item) throws Exception {
             if (!landscape(root) || failed || !(item instanceof Parcelable)) return;
-            Object fm = manager();
-            if (Boolean.TRUE.equals(call(fm, "T"))) return;
             String next = id(item);
-            if (next.equals(selected) && restored(fm) != null) return;
+            if (next.equals(selected) && (detail != null || pending != null)) return;
+            highlight(selected, false);
+            selected = next;
+            highlight(next, true);
+            title.setText(name(item));
+            subtitle.setText("");
+            container.setVisibility(View.INVISIBLE);
+            loading.setVisibility(View.VISIBLE);
+            // Coalesce rapid choices. Old results never appear under the new title.
+            filters.removeAllViews();
+            detailsBinding = null;
+            pending = item;
+            root.removeCallbacks(switchTask);
+            root.postDelayed(switchTask, 80);
+        }
+        void commitSelection(Object item) throws Exception {
+            Object fm = manager();
+            if (Boolean.TRUE.equals(call(fm, "T"))) {
+                fallback();
+                return;
+            }
+            String next = id(item);
             // Completely fresh CategoryDetailsFragment/ViewModel for each category:
             // native country list, sorting and page counters cannot leak from the old category.
             Object child = type(fragment, PKG + "ox").getConstructor().newInstance();
@@ -428,7 +503,6 @@ public final class CategoriesSidebar {
             selected = next;
             detail = child;
             title.setText(name(item));
-            drawCategories();
             Object tx = transaction(fm);
             invoke(tx, "f", new Class<?>[]{int.class, type(fragment, FRAGMENT), String.class, int.class},
                 CONTAINER, child, CHILD, 2); // OP_REPLACE, local child manager, never NavController
@@ -450,6 +524,10 @@ public final class CategoriesSidebar {
             detailsBinding = binding;
             directionSpinner = order;
             mediaTabs = tabs;
+            tabs.setTag(PAGER, this);
+            pager.setTag(PAGER, Boolean.TRUE);
+            try { invoke(pager, "setUserInputEnabled", new Class<?>[]{boolean.class}, false); }
+            catch (Throwable e) { error(root, "pager input", e); }
             filters.removeAllViews();
             direction = new LinearLayout(root.getContext());
             direction.setOrientation(LinearLayout.HORIZONTAL);
@@ -485,7 +563,10 @@ public final class CategoriesSidebar {
                 int position = ((Number) call(tabs,"getSelectedTabPosition")).intValue();
                 if (position >= 0) mediaTab(tabs, invoke(tabs,"g",new Class<?>[]{int.class}, position));
             } catch (Throwable ignored) {}
-            shell.setVisibility(View.VISIBLE);
+            container.setVisibility(View.VISIBLE);
+            loading.setVisibility(View.GONE);
+            if (shell.getVisibility() != View.VISIBLE) shell.setVisibility(View.VISIBLE);
+            hideBar();
             log(root, "native filters + work pager attached");
         }
         void addLabel(String ar, String en) {
@@ -535,12 +616,47 @@ public final class CategoriesSidebar {
                 directionSpinner.setVisibility(View.VISIBLE);
             }
         }
+        void hideBar() {
+            if (bar != null || !root.isAttachedToWindow() || !root.isShown()) return;
+            Context c = root.getContext();
+            int id = c.getResources().getIdentifier("main_app_bar", "id", c.getPackageName());
+            if (id == 0) return;
+            for (Object p = root.getParent(); p instanceof View; p = ((View)p).getParent()) {
+                View found = ((View)p).findViewById(id);
+                if (found == null) continue;
+                ViewGroup.LayoutParams lp = found.getLayoutParams();
+                if (lp == null) return;
+                bar = found;
+                barHeight = lp.height;
+                barVisibility = found.getVisibility();
+                found.clearAnimation();
+                try { invoke(found, "setExpanded", new Class<?>[]{boolean.class, boolean.class}, false, false); }
+                catch (Throwable ignored) {}
+                found.setVisibility(View.INVISIBLE);
+                if (lp.height != 0) { lp.height = 0; found.setLayoutParams(lp); }
+                return;
+            }
+        }
+        void restoreBar() {
+            View old = bar;
+            bar = null;
+            if (old == null) return;
+            ViewGroup.LayoutParams lp = old.getLayoutParams();
+            if (lp != null && lp.height == 0 && old.getVisibility() == View.INVISIBLE) {
+                lp.height = barHeight;
+                old.setLayoutParams(lp);
+                old.setVisibility(barVisibility);
+            }
+        }
         void restoreNativeList() {
             if (hiddenNative && nativeList != null) nativeList.setVisibility(previousNativeVisibility);
             hiddenNative = false;
         }
         void fallback() {
             failed = true;
+            pending = null;
+            root.removeCallbacks(switchTask);
+            restoreBar();
             shell.setVisibility(View.GONE);
             restoreNativeList();
             try { removeRestored(); } catch (Throwable e) { error(root, "restore", e); }
