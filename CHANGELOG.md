@@ -1,3 +1,10 @@
+## [1.31.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.31.1...v1.31.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **build:** add Maven Central for plugin classpath resolution ([6b25d67](https://github.com/iSoFe/cinemana-morphe-patches/commit/6b25d67946e024488003774b21b703148678dc64))
+* **details:** load season download metadata off main thread ([67248a8](https://github.com/iSoFe/cinemana-morphe-patches/commit/67248a85ca38411e25588f8add3d59be1caf4c86))
+
 ## [1.31.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.31.0...v1.31.1) (2026-12-17)
 
 ### 🐛 Bug Fixes
