@@ -1,3 +1,9 @@
+## [1.39.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.38.0...v1.39.0) (2026-12-17)
+
+### ✨ New Features
+
+* **ui:** transparent Android navigation bar ([8e23b89](https://github.com/iSoFe/cinemana-morphe-patches/commit/8e23b899d2ce3238af2238a2a81c2c7d813df855))
+
 ## [1.38.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.37.2...v1.38.0) (2026-12-17)
 
 ### ✨ New Features

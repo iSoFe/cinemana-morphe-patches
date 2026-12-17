@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.38.0",
+  "version": "1.39.0",
   "patches": [
     {
       "name": "All episodes for tablets",
@@ -328,7 +328,7 @@
     },
     {
       "name": "Transparent status bar",
-      "description": "Makes the status bar transparent throughout the app and draws the redesigned artwork behind it, keeping system icons and the original immersive behavior.",
+      "description": "Makes both system bars transparent throughout the app, keeping system icons, native navigation insets and immersive behavior. Redesigned artwork can extend behind the status bar.",
       "default": true,
       "category": null,
       "compatiblePackages": [
