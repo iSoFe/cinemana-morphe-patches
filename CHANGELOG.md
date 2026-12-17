@@ -1,3 +1,9 @@
+## [1.43.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.0...v1.43.1) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **artwork:** bound image work and prepare free cache (stage 70a) ([76d471b](https://github.com/iSoFe/cinemana-morphe-patches/commit/76d471b55bbcb10950c216242c5879bbe3ff9d22))
+
 ## [1.43.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.5...v1.43.0) (2026-12-17)
 
 ### ✨ New Features
