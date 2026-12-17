@@ -1,3 +1,9 @@
+## [1.42.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.0...v1.42.1) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **downloads:** Stage 66 layout corrections ([75cf62e](https://github.com/iSoFe/cinemana-morphe-patches/commit/75cf62e902b7b27e6c79c23964e5311af348f3d4))
+
 ## [1.42.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.41.2...v1.42.0) (2026-12-17)
 
 ### ✨ New Features
