@@ -1,3 +1,9 @@
+## [1.41.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.40.0...v1.41.0) (2026-12-17)
+
+### ✨ New Features
+
+* **account:** native lists overview and gesture edge ([23a01dd](https://github.com/iSoFe/cinemana-morphe-patches/commit/23a01ddee49a1911b32215713171d9d5a1ef1ed1))
+
 ## [1.40.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.39.0...v1.40.0) (2026-12-17)
 
 ### ✨ New Features

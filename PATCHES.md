@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.40.0** (`main`) · **15 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.41.0** (`main`) · **16 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -10,6 +10,7 @@
 
 | Patch | Details |
 |---|---|
+| **Account lists overview for landscape tablets** | Shows native favorites, watch later and watched lists in horizontal poster previews with original View All destinations. |
 | **All episodes for tablets** | Two compact columns and season selection in the native View All episodes dialog on landscape tablets. |
 | **Categories grid for landscape tablets** | Shows four category cards per row and two full rows in landscape on tablets; original categories and actions are retained. |
 | **Compact notifications for landscape tablets** | Compact native notification rows with small posters and a clear title, episode, season and date. Original notification selection and navigation are preserved. |
@@ -23,7 +24,7 @@
 | **Player quality and subtitles buttons** | Adds quality and subtitles buttons to the bottom row of the player. They open the same pages as the player settings. |
 | **Player speed panel** | Adds a speed button to the player that opens a ruler to slide the playback speed. |
 | **Swipe gestures** | Swipe up and down on the right side of the player to change the volume (up to 150%) and on the left side to change the brightness (automatic at the bottom). |
-| **Transparent status bar** | Makes both system bars transparent throughout the app, keeping system icons, native navigation insets and immersive behavior. Redesigned artwork can extend behind the status bar. |
+| **Transparent status bar** | Makes both system bars transparent throughout the app, keeping system icons, native keyboard and immersive behavior; extends normal content behind gesture navigation. Redesigned artwork can extend behind the status bar. |
 | **Unlock screen orientation** | Removes the fixed portrait lock so the app follows the device sensor. Useful for tablets. |
 
 ---
