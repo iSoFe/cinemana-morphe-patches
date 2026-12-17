@@ -34,6 +34,8 @@ public final class CategoriesSidebar {
     private static final String CHILD = "morphe54.category";
     // Stable IDs for Android FragmentManager restoration; keyed tag is not the binding tag.
     private static final int CONTAINER = 0x00540001, STATE = 0x7e540001, POSTER = 0x7e540002, PAGER = 0x7e550001, MEDIA_TYPE = 0x7e570001;
+    private static final int PAGINATION = 0x7e580001, VIEWPORT_LOG = 0x7e580002;
+    private static final java.util.WeakHashMap<Object, WeakReference<View>> adapters = new java.util.WeakHashMap<>();
     private static final int BG = 0xff04101a, PANEL = 0xff07131d, ACTIVE = 0xff12222f;
     private static final int WHITE = 0xffe8eef4, MUTED = 0xff9baab9;
     private CategoriesSidebar() {}
@@ -267,24 +269,24 @@ public final class CategoriesSidebar {
             // embedded pager that forces measurement of all rows instead of recycling.
             boundHeight(list);
             if (list.getParent() instanceof View) boundHeight((View)list.getParent());
-            list.setNestedScrollingEnabled(false);
             try {
-                invoke(list, "setHasFixedSize", new Class<?>[]{boolean.class}, true);
+                invoke(list, "setHasFixedSize", new Class<?>[]{boolean.class}, false);
                 invoke(list, "setItemAnimator", new Class<?>[]{
                     type(list,"androidx.recyclerview.widget.RecyclerView$j")}, new Object[]{null});
             } catch (Throwable e) { CrashLog.note("Categories57 recycler tuning: " + e); }
+            Object adapter = call(list,"getAdapter");
+            if (adapter != null) adapters.put(adapter,new WeakReference<>(list));
             list.setTag(POSTER, new int[]{list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), list.getPaddingBottom()});
             s.workLists.add(new WeakReference<>(list));
             if (list instanceof ViewGroup) ((ViewGroup) list).setClipToPadding(false);
             list.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
                 if (r-l != or-ol) v.post(() -> resizeGrid(v));
+                if (r-l > 0 && b-t > 0 && v.getTag(VIEWPORT_LOG) == null) {
+                    v.setTag(VIEWPORT_LOG, Boolean.TRUE);
+                    v.post(() -> logViewport(v));
+                }
             });
-            list.post(() -> {
-                resizeGrid(list);
-                CrashLog.note("Categories57 media=" + list.getTag(MEDIA_TYPE) +
-                    " viewport=" + list.getWidth() + "x" + list.getHeight() +
-                    " childCount=" + (list instanceof ViewGroup ? ((ViewGroup)list).getChildCount() : -1));
-            });
+            list.post(() -> resizeGrid(list));
         } catch (Throwable e) { error(view, "works", e); }
     }
 
@@ -302,6 +304,10 @@ public final class CategoriesSidebar {
         if (list == null || results == null || !landscape(list)) return results;
         Object value = list.getTag(MEDIA_TYPE);
         if (!(value instanceof Integer) || ((Integer)value != 1 && (Integer)value != 2)) return results;
+        try {
+            Object adapter = call(list,"getAdapter");
+            if (adapter != null) adapters.put(adapter,new WeakReference<>(list));
+        } catch (Throwable ignored) {}
         String expected = String.valueOf(value);
         ArrayList<Object> filtered = null;
         int index = 0;
@@ -328,6 +334,103 @@ public final class CategoriesSidebar {
         CrashLog.note("Categories57 filtered wrong media: expected " + expected +
             ", removed " + (results.size()-filtered.size()) + "/" + results.size());
         return filtered;
+    }
+
+    private static void logViewport(View list) {
+        if (!list.isAttachedToWindow() || list.getWidth() <= 0 || list.getHeight() <= 0) return;
+        try {
+            Object adapter = call(list,"getAdapter");
+            CrashLog.note("Categories58 measured media=" + list.getTag(MEDIA_TYPE) + " viewport=" +
+                list.getWidth() + "x" + list.getHeight() + " attached=" +
+                ((ViewGroup)list).getChildCount() + " items=" +
+                (adapter == null ? 0 : call(adapter,"getItemCount")));
+        } catch (Throwable ignored) {}
+    }
+
+    private static final class PageGate {
+        int count = -1;
+        long last;
+    }
+
+    /** eo3 calls pagination even on layout-only (0,0) events and on the offscreen tab.
+     * Permit the selected, measured grid, and at most one request per unchanged
+     * item count per retry window. Leave all other native grids untouched. */
+    public static boolean allowPagination(View list, int dy) {
+        if (list == null || !(list.getTag(MEDIA_TYPE) instanceof Integer) || !landscape(list)) return true;
+        try {
+            State s = state(list);
+            if (s == null || s.detailsBinding == null || s.pending != null || s.mediaTabs == null ||
+                !list.isShown() || !list.isAttachedToWindow() || list.getHeight() <= 0 || list.getWidth() <= 0) return false;
+            int media = (Integer) list.getTag(MEDIA_TYPE);
+            int tab = ((Number)call(s.mediaTabs,"getSelectedTabPosition")).intValue();
+            if (media != tab+1 || dy < 0) return false;
+            Object adapter = call(list,"getAdapter"), lm = call(list,"getLayoutManager");
+            if (adapter == null || lm == null) return false;
+            int count = ((Number)call(adapter,"getItemCount")).intValue();
+            if (count <= 0 || ((Number)call(lm,"k1")).intValue() != count-1) return false;
+            // No layout-only pagination for a scrollable list. Small first pages can
+            // still fill a viewport without requiring a gesture that cannot scroll.
+            if (dy == 0 && (list.canScrollVertically(-1) || list.canScrollVertically(1))) return false;
+            PageGate gate = (PageGate)list.getTag(PAGINATION);
+            if (gate == null) { gate = new PageGate(); list.setTag(PAGINATION,gate); }
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (gate.count == count && now-gate.last < 1500) return false;
+            gate.count = count; gate.last = now;
+            CrashLog.note("Categories58 page request media=" + media + " items=" + count + " dy=" + dy);
+            return true;
+        } catch (Throwable ignored) { return true; } // retain native path if the APK internals differ
+    }
+
+    /** Native ej.e runs DiffUtil synchronously even on an unchanged list or a
+     * pure append. Bypass it only for the known native category adapter. */
+    public static boolean fastCategoryUpdate(Object adapter, List<?> next) {
+        if (adapter == null || next == null || !adapter.getClass().getName().equals(PKG+"rk")) return false;
+        WeakReference<View> ref = adapters.get(adapter);
+        View list = ref == null ? null : ref.get();
+        if (list == null || !landscape(list) || !list.isAttachedToWindow()) return false;
+        try {
+            if (call(list,"getAdapter") != adapter) return false;
+            Field data = type(adapter,PKG+"ej").getDeclaredField("a"); data.setAccessible(true);
+            Object prior = data.get(adapter);
+            if (!(prior instanceof List)) return false;
+            List<?> old = (List<?>)prior;
+            int before = old.size(), after = next.size();
+            if (prior == next) return false; // possible in-place mutation: preserve original path
+            int prefix = 0;
+            java.util.Iterator<?> a = old.iterator(), b = next.iterator();
+            while (a.hasNext() && b.hasNext()) {
+                if (!java.util.Objects.equals(a.next(),b.next())) break;
+                prefix++;
+            }
+            // Only identical-prefix appends or tail removals use exact range notifications.
+            // Other updates keep native DiffUtil for small lists; for large wholesale
+            // replacements refresh the visible items instead of diffing all pairs.
+            Method notify;
+            int[] range = null;
+            if (prefix == before && prefix == after) {
+                data.set(adapter,next);
+                return true;
+            } else if (prefix == before) {
+                notify = adapter.getClass().getMethod("notifyItemRangeInserted",int.class,int.class);
+                range = new int[]{before,after-before};
+            } else if (prefix == after) {
+                notify = adapter.getClass().getMethod("notifyItemRangeRemoved",int.class,int.class);
+                range = new int[]{after,before-after};
+            } else if (Math.max(before,after) >= 150) {
+                notify = adapter.getClass().getMethod("notifyDataSetChanged");
+            } else return false;
+            notify.setAccessible(true);
+            data.set(adapter,next);
+            try {
+                if (range == null) notify.invoke(adapter); else notify.invoke(adapter,range[0],range[1]);
+            } catch (Throwable failure) {
+                data.set(adapter,prior);
+                return false;
+            }
+            // Record count and actual geometry after layout, not before first draw.
+            if (before == 0 || after/100 != before/100) list.post(() -> logViewport(list));
+            return true;
+        } catch (Throwable ignored) { return false; }
     }
 
     /** fo3.c is shared. Leave every other RecyclerView untouched. */
@@ -444,7 +547,6 @@ public final class CategoriesSidebar {
             sidebar.addView(heading, new LinearLayout.LayoutParams(-1, dp(root, 34)));
             categoryScroll = new ScrollView(c);
             categoryScroll.setFillViewport(false);
-            categoryScroll.setNestedScrollingEnabled(false);
             categoryScroll.setVerticalScrollBarEnabled(false);
             categories = vertical(c);
             categoryScroll.addView(categories, new ScrollView.LayoutParams(-1, -2));
@@ -646,12 +748,9 @@ public final class CategoriesSidebar {
             // Page indices are absolute: 0 = films, 1 = TV. Decouple horizontal
             // pager geometry from RTL; children preserve the real Arabic direction.
             pager.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-            pager.setNestedScrollingEnabled(false);
             try {
                 invoke(pager, "setUserInputEnabled", new Class<?>[]{boolean.class}, false);
-                Object rv = field(pager, "A");
-                if (rv instanceof View) ((View)rv).setNestedScrollingEnabled(false);
-            } catch (Throwable e) { CrashLog.note("Categories57 pager setup: " + e); }
+            } catch (Throwable e) { CrashLog.note("Categories58 pager setup: " + e); }
             pager.post(() -> alignInitialPager(binding, pager, tabs));
             filters.removeAllViews();
             direction = new LinearLayout(root.getContext());
@@ -702,11 +801,8 @@ public final class CategoriesSidebar {
                 if (call(pager,"getAdapter") == null) return; // binding hook retries once ready
                 int index = ((Number)call(tabs,"getSelectedTabPosition")).intValue();
                 if (index < 0 || index > 1) index = 0;
-                // ViewPager2.d() returns early if the same index was already recorded.
-                // Align the actual recycler at that index as well on initial layout.
+                // Use only the pager API; never move its internal RecyclerView directly.
                 invoke(pager,"d",new Class<?>[]{int.class,boolean.class},index,false);
-                Object recycler = field(pager,"A");
-                invoke(recycler,"q0",new Class<?>[]{int.class},index);
                 initialAligned = true;
                 mediaTab(tabs, invoke(tabs,"g",new Class<?>[]{int.class},index));
                 CrashLog.note("Categories57 initial pager index=" + index);

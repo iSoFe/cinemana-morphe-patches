@@ -57,6 +57,16 @@ private object CategoryMediaResults57 : Fingerprint(
     parameters = listOf("Landroidx/recyclerview/widget/RecyclerView;", "Ljava/util/List;",
         "Ljava/lang/Integer;", "Lcom/shabakaty/downloader/tj\$a;"),
 )
+private object CategoryPagination58 : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/eo3;",
+    name = "onScrolled",
+    parameters = listOf("Landroidx/recyclerview/widget/RecyclerView;", "I", "I"),
+)
+private object CategoryAdapter58 : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/ej;",
+    name = "e",
+    parameters = listOf("Ljava/util/List;"),
+)
 private object CategorySpan54 : Fingerprint(
     definingClass = "Lcom/shabakaty/downloader/fo3;",
     name = "c",
@@ -138,6 +148,25 @@ val categoriesGridPatch = patch(
         CategoryMediaResults57.method.addInstructions(0, """
             invoke-static { p0, p1 }, $SIDEBAR->mediaResults(Landroid/view/View;Ljava/util/List;)Ljava/util/List;
             move-result-object p1
+        """.trimIndent())
+        // eo3.onScrolled has four registers; p2 (dx) is overwritten by its
+        // original first instruction and can safely carry our result.
+        CategoryPagination58.method.addInstructions(0, """
+            invoke-static { p1, p3 }, $SIDEBAR->allowPagination(Landroid/view/View;I)Z
+            move-result p2
+            if-nez p2, :stage58_native_page
+            return-void
+            :stage58_native_page
+            nop
+        """.trimIndent())
+        // ej.e has four registers, v0 is a local. Other adapters use native DiffUtil.
+        CategoryAdapter58.method.addInstructions(0, """
+            invoke-static { p0, p1 }, $SIDEBAR->fastCategoryUpdate(Ljava/lang/Object;Ljava/util/List;)Z
+            move-result v0
+            if-eqz v0, :stage58_native_diff
+            return-void
+            :stage58_native_diff
+            nop
         """.trimIndent())
         // Only the RecyclerView marked by the native ux embedded fragment is affected.
         CategorySpan54.method.addInstructions(

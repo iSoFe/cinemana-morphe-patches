@@ -1,3 +1,11 @@
+# Stage 58 — native category scroll stabilization
+Apply after Stage 57 without changing the sidebar design. Test movies and TV in
+action/drama, slow scroll and rapid fling in both directions, loading another
+page, filter changes, and switching categories. Inspect Categories58 measured
+viewport/attached/items, page-request lines and SplineOverScroller jank in the
+automatic live log. Native pager/list scrolling is no longer manually driven.
+Local Java mock and installer tests are not a device frame-rate measurement.
+
 # Stage 57 — categories performance and global floating navigation
 Apply after Stage 56. In landscape, test opening action/drama, switching film/TV,
 changing category/country/sort rapidly, and scrolling to the final filter and

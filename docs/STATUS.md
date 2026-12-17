@@ -975,3 +975,26 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Retain Stage 55 automatic live process logging. On-device frame rate, layout
   and server results must still be validated. Java mock tests and the installer
   are local checks, not a complete Kotlin/Gradle/APK build.
+
+### Stage 58: native category scroll and pagination stabilization
+- Stage 57's device log showed SplineOverScroller jank and the prior viewport
+  diagnostic ran before real measurement. Log after positive layout dimensions
+  and on major item-count changes instead, with recycled child and item counts.
+- Verified pinned APK eo3.onScrolled checks the last visible item but ignores
+  scroll direction and can fire on layout-only callbacks, including on the
+  adjacent ViewPager page. Gate pagination to the actually selected measured
+  category grid, reject reverse motion and scrollable layout-only events, and
+  throttle duplicate requests for the same count for 1.5 seconds. Small pages
+  may fill the viewport without a user gesture. Native server requests and
+  other RecyclerViews are unchanged.
+- Verified pinned APK ej.e computes DiffUtil synchronously. Only marked native
+  category rk adapters use exact append/tail removal notifications, skip
+  equivalent lists, and use a normal refresh for large non-prefix replacements
+  (150+ items); keep native DiffUtil for small other changes. Preserve data
+  binding, card click actions, and the original adapter.
+- Remove Stage 57's direct internal-pager scroll and nested scroll overrides;
+  restore flexible RecyclerView measurement with no item animations, retain
+  bounded native constraints and fixed headings, existing sidebar and capsule.
+- Local Java mocks cover pagination direction, offscreen page, duplicate retry,
+  append, removal, no-op and large replacement, plus scope/rotation and previous
+  installer behavior. Device/Gradle CI validation is still required.
