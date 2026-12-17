@@ -954,3 +954,24 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Local Java mock tests cover native capsule sizing, host constraints, scroll
   inset, portrait/landscape restoration, hidden category handling, old behavior
   restoration, and Stage 55 category selection. Actual Android UI/CI unverified.
+
+### Stage 57: category performance, fixed headings and global floating navigation
+- Stage 56 device process log confirms repeated skipped frames on the main thread.
+  The pinned APK's embedded category work RecyclerView and its include both used
+  wrap_content. Their existing top/bottom constraints now define a bounded height,
+  preserving viewport recycling; disable nested scrolling and item animations only
+  for the embedded grid. Record viewport dimensions and attached child count.
+- Keep category and results headings independent of vertical scrolling. Limit the
+  sidebar to nine visible category rows (fewer if available height requires it),
+  preserving the actual native country, sorting and media filters.
+- Align the real pager with the selected native tab (film index 0, TV index 1);
+  use absolute pager geometry with RTL content. On marked embedded grids, reject
+  explicit mismatched native VideoModel kinds while retaining unknown kinds and
+  preserving native queries, pagination and click actions.
+- The real landscape tablet bottom navigation capsule now floats across the
+  native HomeActivity destinations. Extend content to the bottom; reserve a
+  reversible safe scroll inset without painting a full-width navigation strip.
+  Portrait and phone layouts keep their native bounds.
+- Retain Stage 55 automatic live process logging. On-device frame rate, layout
+  and server results must still be validated. Java mock tests and the installer
+  are local checks, not a complete Kotlin/Gradle/APK build.

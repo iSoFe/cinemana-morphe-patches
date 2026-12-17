@@ -1,3 +1,12 @@
+# Stage 57 — categories performance and global floating navigation
+Apply after Stage 56. In landscape, test opening action/drama, switching film/TV,
+changing category/country/sort rapidly, and scrolling to the final filter and
+final result. Both headings should remain fixed. Check all four native navigation
+destinations for a real floating capsule and safe scrolling, then rotate to
+portrait. Share the automatic live process log if lag remains; inspect
+Categories57 viewport/childCount and pager index alongside skipped-frame lines.
+Local mock/installer verification does not substitute for device or CI testing.
+
 # Stage 56 — floating tablet navigation and category viewport
 After Stage 55, apply the Stage 56 installer. The real native bottom bar is
 restyled as a translucent centered capsule in tablet landscape only. Test all

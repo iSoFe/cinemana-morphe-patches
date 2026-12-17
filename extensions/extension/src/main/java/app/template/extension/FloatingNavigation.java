@@ -12,6 +12,11 @@ import android.view.ViewTreeObserver;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.WeakHashMap;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.ArrayList;
+import android.os.SystemClock;
 
 /** Restyle the actual native BottomNavigationView; retain all native destinations and listeners. */
 public final class FloatingNavigation {
@@ -74,7 +79,7 @@ public final class FloatingNavigation {
         return s;
     }
 
-    /** Categories alone has its own per-pane safe insets; don't overlay other screens' actions. */
+    /** Categories manages its own inset; other pages receive it on their native scroll surface. */
     public static void categories(View root, boolean active) {
         if (root == null) return;
         try {
@@ -111,6 +116,10 @@ public final class FloatingNavigation {
         final boolean originalClip;
         WeakReference<View> category = new WeakReference<>(null);
         boolean styled, extended, busy, disabled;
+        final WeakHashMap<View, Padding> insets = new WeakHashMap<>();
+        long lastScan;
+        boolean scanScheduled;
+        boolean wasCategory;
 
         State(ViewGroup parent, View host, View nav) {
             this.parent = parent; this.host = host; this.nav = nav;
@@ -132,9 +141,9 @@ public final class FloatingNavigation {
             try {
                 boolean wanted = enabled(nav);
                 View categoryRoot = category.get();
-                boolean overlay = wanted && categoryRoot != null &&
-                    categoryRoot.isAttachedToWindow() && categoryRoot.isShown()
-                    && nav.getVisibility() == View.VISIBLE;
+                boolean categoryShown = categoryRoot != null &&
+                    categoryRoot.isAttachedToWindow() && categoryRoot.isShown();
+                boolean overlay = wanted && nav.getVisibility() == View.VISIBLE;
                 if (wanted) {
                     if (!styled) {
                         GradientDrawable shape = new GradientDrawable();
@@ -162,12 +171,20 @@ public final class FloatingNavigation {
                 }
                 if (extended != overlay) {
                     setExtended(overlay);
-                    // Update existing result lists when the inset changes, once per transition.
                     if (categoryRoot != null) CategoriesSidebar.navigationInsetChanged(categoryRoot);
+                    lastScan = 0;
                 }
+                if (wasCategory != categoryShown) {
+                    wasCategory = categoryShown;
+                    if (categoryRoot != null) CategoriesSidebar.navigationInsetChanged(categoryRoot);
+                    lastScan = 0;
+                }
+                if (!overlay || categoryShown) {
+                    if (!insets.isEmpty()) restoreInsets();
+                } else scheduleSafeInsets();
             } catch (Throwable failure) {
                 log("restore after " + failure);
-                try { setExtended(false); } catch (Throwable ignored) {}
+                try { restoreInsets(); setExtended(false); } catch (Throwable ignored) {}
                 try { restoreStyle(); } catch (Throwable ignored) {}
                 disabled = true;
             } finally { busy = false; }
@@ -188,7 +205,64 @@ public final class FloatingNavigation {
             }
             extended = value;
             host.setLayoutParams(p);
-            log(value ? "category content reaches bottom" : "native content bounds restored");
+            log(value ? "all pages reach bottom" : "native content bounds restored");
+        }
+
+        private void scheduleSafeInsets() {
+            if (scanScheduled) return;
+            long wait = Math.max(0, 200 - (SystemClock.uptimeMillis()-lastScan));
+            scanScheduled = true;
+            host.postDelayed(() -> {
+                scanScheduled = false;
+                if (!extended || wasCategory || !enabled(nav) || nav.getVisibility() != View.VISIBLE) return;
+                lastScan = SystemClock.uptimeMillis();
+                try { applySafeInsets(); }
+                catch (Throwable e) { log("safe inset " + e); }
+            },wait);
+        }
+
+        private void applySafeInsets() {
+            Set<View> found = new HashSet<>();
+            collect(host, found, 0);
+            // Fixed-only destinations keep a safe content inset, but the real host
+            // still reaches the screen bottom and retains its own background.
+            if (found.isEmpty()) found.add(host);
+            for (View v : new ArrayList<>(insets.keySet())) {
+                if (!found.contains(v)) {
+                    Padding saved = insets.remove(v);
+                    if (v != null && saved != null) saved.restore(v);
+                }
+            }
+            int extra = dp(nav, HEIGHT + GAP + SAFE);
+            for (View v : found) {
+                Padding p = insets.get(v);
+                if (p == null) { p = new Padding(v); insets.put(v,p); }
+                p.apply(v, extra);
+            }
+        }
+
+        private void collect(View v, Set<View> found, int depth) {
+            if (depth > 22 || !v.isShown() || !(v instanceof ViewGroup)) return;
+            ViewGroup group = (ViewGroup)v;
+            String name = v.getClass().getName();
+            boolean pagerRecycler = v.getParent() instanceof View &&
+                ((View)v.getParent()).getClass().getName().equals("androidx.viewpager2.widget.ViewPager2");
+            if (v instanceof android.widget.ScrollView || name.endsWith("NestedScrollView") ||
+                (name.endsWith("RecyclerView") && !pagerRecycler &&
+                    v.getHeight() >= Math.max(dp(v,160),host.getHeight()/3))) {
+                found.add(v);
+                return; // never traverse recycled cards or episode rows
+            }
+            if (name.endsWith("RecyclerView") && !pagerRecycler) return;
+            for (int i = 0; i < group.getChildCount(); i++) collect(group.getChildAt(i),found,depth+1);
+        }
+
+        private void restoreInsets() {
+            for (View v : new ArrayList<>(insets.keySet())) {
+                Padding p = insets.get(v);
+                if (v != null && p != null) p.restore(v);
+            }
+            insets.clear();
         }
 
         void restoreStyle() {
@@ -204,28 +278,53 @@ public final class FloatingNavigation {
         }
     }
 
+    private static final class Padding {
+        int base, added;
+        final boolean clip;
+        Padding(View v) {
+            base = v.getPaddingBottom();
+            clip = v instanceof ViewGroup && ((ViewGroup)v).getClipToPadding();
+        }
+        void apply(View v, int extra) {
+            int actual = v.getPaddingBottom();
+            if (actual != base + added) { base = actual; added = 0; }
+            if (actual != base + extra) v.setPadding(v.getPaddingLeft(),
+                v.getPaddingTop(),v.getPaddingRight(),base+extra);
+            added = extra;
+            if (v instanceof ViewGroup && ((ViewGroup)v).getClipToPadding())
+                ((ViewGroup)v).setClipToPadding(false);
+        }
+        void restore(View v) {
+            if (v.getPaddingBottom()==base+added) v.setPadding(v.getPaddingLeft(),
+                v.getPaddingTop(),v.getPaddingRight(),base);
+            if (v instanceof ViewGroup) ((ViewGroup)v).setClipToPadding(clip);
+        }
+    }
+
     // The categories NavHost is a child of the native CoordinatorLayout, whose scrolling
     // behavior still reserves/moves it relative to the old collapsing app bar.
     static final class FixedCategoryViewport {
         View host;
         Object behavior;
         Method setter;
+        boolean attempted;
 
         void attach(View root) {
-            if (host != null) return;
+            if (host != null || attempted) return;
+            attempted = true;
             try {
-                int id = root.getResources().getIdentifier("categories_fragment_container", "id",
-                        root.getContext().getPackageName());
-                if (id == 0) return;
+                root.setNestedScrollingEnabled(false);
                 for (Object p = root.getParent(); p instanceof View; p = ((View)p).getParent()) {
                     View v = (View)p;
-                    if (v.getId() != id) continue;
                     ViewGroup.LayoutParams lp = v.getLayoutParams();
-                    if (!lp.getClass().getName().equals("androidx.coordinatorlayout.widget.CoordinatorLayout$f")) return;
+                    if (lp == null || !lp.getClass().getName().equals("androidx.coordinatorlayout.widget.CoordinatorLayout$f")) continue;
                     Field f = lp.getClass().getDeclaredField("a");
                     f.setAccessible(true);
                     Object old = f.get(lp);
-                    if (old == null || !old.getClass().getName().contains("AppBarLayout")) return;
+                    if (old == null) continue;
+                    String behaviorName = old.getClass().getName();
+                    log("category ancestor behavior " + behaviorName);
+                    if (!behaviorName.contains("AppBarLayout") && !behaviorName.contains("ScrollingViewBehavior")) continue;
                     Method m = lp.getClass().getMethod("b", f.getType());
                     m.setAccessible(true);
                     m.invoke(lp, new Object[]{null});
@@ -236,12 +335,14 @@ public final class FloatingNavigation {
                     log("category viewport no longer follows collapsing toolbar");
                     return;
                 }
+                log("category viewport no active appbar behavior; nested scroll disabled");
             } catch (Throwable e) { log("viewport attach " + e); restore(); }
         }
 
         void restore() {
             View v = host;
             host = null;
+            attempted = false;
             if (v == null) return;
             try {
                 ViewGroup.LayoutParams lp = v.getLayoutParams();

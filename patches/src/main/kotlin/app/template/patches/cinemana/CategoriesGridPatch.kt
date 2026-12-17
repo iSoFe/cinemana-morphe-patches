@@ -51,6 +51,12 @@ private object CategoryPager55 : Fingerprint(
     name = "d",
     parameters = listOf("I", "Z"),
 )
+private object CategoryMediaResults57 : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/fo3;",
+    name = "a",
+    parameters = listOf("Landroidx/recyclerview/widget/RecyclerView;", "Ljava/util/List;",
+        "Ljava/lang/Integer;", "Lcom/shabakaty/downloader/tj\$a;"),
+)
 private object CategorySpan54 : Fingerprint(
     definingClass = "Lcom/shabakaty/downloader/fo3;",
     name = "c",
@@ -128,6 +134,10 @@ val categoriesGridPatch = patch(
         CategoryPager55.method.addInstructions(0, """
             invoke-static { p0, p2 }, $SIDEBAR->smoothPager(Landroid/view/View;Z)Z
             move-result p2
+        """.trimIndent())
+        CategoryMediaResults57.method.addInstructions(0, """
+            invoke-static { p0, p1 }, $SIDEBAR->mediaResults(Landroid/view/View;Ljava/util/List;)Ljava/util/List;
+            move-result-object p1
         """.trimIndent())
         // Only the RecyclerView marked by the native ux embedded fragment is affected.
         CategorySpan54.method.addInstructions(

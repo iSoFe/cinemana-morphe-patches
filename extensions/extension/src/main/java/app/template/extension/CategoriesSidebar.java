@@ -3,6 +3,7 @@ package app.template.extension;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Typeface;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Parcelable;
@@ -32,7 +33,7 @@ public final class CategoriesSidebar {
     private static final String ARG = "CATEGORY_ITEM_ARG";
     private static final String CHILD = "morphe54.category";
     // Stable IDs for Android FragmentManager restoration; keyed tag is not the binding tag.
-    private static final int CONTAINER = 0x00540001, STATE = 0x7e540001, POSTER = 0x7e540002, PAGER = 0x7e550001;
+    private static final int CONTAINER = 0x00540001, STATE = 0x7e540001, POSTER = 0x7e540002, PAGER = 0x7e550001, MEDIA_TYPE = 0x7e570001;
     private static final int BG = 0xff04101a, PANEL = 0xff07131d, ACTIVE = 0xff12222f;
     private static final int WHITE = 0xffe8eef4, MUTED = 0xff9baab9;
     private CategoriesSidebar() {}
@@ -224,7 +225,10 @@ public final class CategoriesSidebar {
             View pager = (View) field(binding, "Q");
             State s = state(pager);
             if (s != null && s.detailsBinding == binding) pager.post(() -> {
-                if (s.detailsBinding == binding) s.updateDirection();
+                if (s.detailsBinding == binding) {
+                    s.updateDirection();
+                    if (!s.initialAligned && s.mediaTabs != null) s.alignInitialPager(binding,pager,s.mediaTabs);
+                }
             });
         } catch (Throwable ignored) {}
     }
@@ -252,15 +256,78 @@ public final class CategoriesSidebar {
             if (parent == null || !parent.getClass().getName().equals(PKG + "ox")) return;
             State s = owner(parent);
             if (s == null || !landscape(s.root)) return;
-            View list = (View) field(field(field(fragment, "t"), "M"), "N");
+            Object binding = field(fragment, "t");
+            View list = (View) field(field(binding, "M"), "N");
+            int mediaType = 0;
+            Object args = call(fragment, "getArguments");
+            if (args instanceof Bundle) mediaType = ((Bundle)args).getInt("MEDIA_TYPE_ARG", 0);
+            list.setTag(MEDIA_TYPE, mediaType);
+            view.setLayoutDirection(arabic(s.root) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+            // APK g0.xml and videos_layout _d.xml both used wrap_content. In the
+            // embedded pager that forces measurement of all rows instead of recycling.
+            boundHeight(list);
+            if (list.getParent() instanceof View) boundHeight((View)list.getParent());
+            list.setNestedScrollingEnabled(false);
+            try {
+                invoke(list, "setHasFixedSize", new Class<?>[]{boolean.class}, true);
+                invoke(list, "setItemAnimator", new Class<?>[]{
+                    type(list,"androidx.recyclerview.widget.RecyclerView$j")}, new Object[]{null});
+            } catch (Throwable e) { CrashLog.note("Categories57 recycler tuning: " + e); }
             list.setTag(POSTER, new int[]{list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), list.getPaddingBottom()});
             s.workLists.add(new WeakReference<>(list));
             if (list instanceof ViewGroup) ((ViewGroup) list).setClipToPadding(false);
             list.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
                 if (r-l != or-ol) v.post(() -> resizeGrid(v));
             });
-            list.post(() -> resizeGrid(list));
+            list.post(() -> {
+                resizeGrid(list);
+                CrashLog.note("Categories57 media=" + list.getTag(MEDIA_TYPE) +
+                    " viewport=" + list.getWidth() + "x" + list.getHeight() +
+                    " childCount=" + (list instanceof ViewGroup ? ((ViewGroup)list).getChildCount() : -1));
+            });
         } catch (Throwable e) { error(view, "works", e); }
+    }
+
+    private static void boundHeight(View target) {
+        ViewGroup.LayoutParams p = target.getLayoutParams();
+        if (p != null && p.getClass().getName().equals("androidx.constraintlayout.widget.ConstraintLayout$a")
+                && p.height != 0) {
+            p.height = 0; // existing top/bottom constraints define the exact viewport
+            target.setLayoutParams(p);
+        }
+    }
+
+    /** Never present explicitly wrong media types from the native result; retain unknown items. */
+    public static List<?> mediaResults(View list, List<?> results) {
+        if (list == null || results == null || !landscape(list)) return results;
+        Object value = list.getTag(MEDIA_TYPE);
+        if (!(value instanceof Integer) || ((Integer)value != 1 && (Integer)value != 2)) return results;
+        String expected = String.valueOf(value);
+        ArrayList<Object> filtered = null;
+        int index = 0;
+        Field kindField = null;
+        for (Object item : results) {
+            boolean wrong = false;
+            try {
+                if (item != null && item.getClass().getName().equals(
+                    "com.shabakaty.cinemana.domain.models.local.VideoModel")) {
+                    if (kindField == null) {
+                        kindField = item.getClass().getDeclaredField("kind");
+                        kindField.setAccessible(true);
+                    }
+                    String kind = String.valueOf(kindField.get(item));
+                    wrong = ("1".equals(kind) || "2".equals(kind)) && !expected.equals(kind);
+                }
+            } catch (Throwable ignored) {}
+            if (wrong) {
+                if (filtered == null) filtered = new ArrayList<>(results.subList(0,index));
+            } else if (filtered != null) filtered.add(item);
+            index++;
+        }
+        if (filtered == null) return results;
+        CrashLog.note("Categories57 filtered wrong media: expected " + expected +
+            ", removed " + (results.size()-filtered.size()) + "/" + results.size());
+        return filtered;
     }
 
     /** fo3.c is shared. Leave every other RecyclerView untouched. */
@@ -323,6 +390,7 @@ public final class CategoriesSidebar {
             catch (Throwable e) { error(root, "select", e); fallback(); }
         }
         LinearLayout shell, sidebar, categories, filters, direction;
+        ScrollView categoryScroll;
         TextView title, subtitle;
         View mediaTabs, nativeList;
         Object detailsBinding, detail;
@@ -331,7 +399,7 @@ public final class CategoriesSidebar {
         String selected;
         List<?> directionOptions = new ArrayList<>();
         int directionIndex = -1;
-        boolean posted, failed, removing, hiddenNative, viewportActive;
+        boolean posted, failed, removing, hiddenNative, viewportActive, initialAligned;
         int previousNativeVisibility;
         State(Object fragment, ViewGroup root) { this.fragment = fragment; this.root = root; this.wasLandscape = landscape(root); }
 
@@ -374,17 +442,37 @@ public final class CategoriesSidebar {
             TextView heading = text(c, label(root, "التصنيفات", "Categories"), 18, WHITE);
             heading.setTypeface(null, Typeface.BOLD);
             sidebar.addView(heading, new LinearLayout.LayoutParams(-1, dp(root, 34)));
-            ScrollView scroll = new ScrollView(c);
-            scroll.setFillViewport(false);
-            scroll.setVerticalScrollBarEnabled(false);
+            categoryScroll = new ScrollView(c);
+            categoryScroll.setFillViewport(false);
+            categoryScroll.setNestedScrollingEnabled(false);
+            categoryScroll.setVerticalScrollBarEnabled(false);
             categories = vertical(c);
-            scroll.addView(categories, new ScrollView.LayoutParams(-1, -2));
-            sidebar.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+            categoryScroll.addView(categories, new ScrollView.LayoutParams(-1, -2));
+            sidebar.addView(categoryScroll, new LinearLayout.LayoutParams(-1, dp(root, 9 * 41)));
             filters = vertical(c);
             sidebar.addView(filters, new LinearLayout.LayoutParams(-1, -2));
             // Native root stays in place below the opaque shell and owns its loading/error states.
             root.addView(shell, new ViewGroup.LayoutParams(-1, -1));
             shell.setVisibility(View.GONE);
+            root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+                if (r-l != or-ol || b-t != ob-ot) v.post(this::capCategories);
+            });
+        }
+        void capCategories() {
+            if (categoryScroll == null || root.getHeight() <= 0 || !landscape(root)) return;
+            Rect visible = new Rect();
+            root.getWindowVisibleDisplayFrame(visible);
+            int[] pos = new int[2];
+            root.getLocationOnScreen(pos);
+            int height = root.getHeight();
+            if (visible.bottom > visible.top)
+                height = Math.min(height, visible.bottom - Math.max(pos[1], visible.top));
+            // Reserve the title, four filter rows, padding and a safety gap.
+            int available = Math.max(dp(root, 41), height - Math.max(dp(root,252),filters.getHeight()) - dp(root,34+22+12));
+            int maxRows = Math.max(1, Math.min(9, available / Math.max(1,dp(root,41))));
+            int wanted = maxRows * dp(root,41);
+            ViewGroup.LayoutParams p = categoryScroll.getLayoutParams();
+            if (p != null && p.height != wanted) { p.height = wanted; categoryScroll.setLayoutParams(p); }
         }
         Object manager() throws Exception { return call(fragment, "getChildFragmentManager"); }
         Object restored(Object fm) throws Exception {
@@ -550,12 +638,21 @@ public final class CategoriesSidebar {
                 throw new IllegalStateException("native category binding changed");
             detail = child;
             detailsBinding = binding;
+            initialAligned = false;
             directionSpinner = order;
             mediaTabs = tabs;
             tabs.setTag(PAGER, this);
             pager.setTag(PAGER, Boolean.TRUE);
-            try { invoke(pager, "setUserInputEnabled", new Class<?>[]{boolean.class}, false); }
-            catch (Throwable e) { error(root, "pager input", e); }
+            // Page indices are absolute: 0 = films, 1 = TV. Decouple horizontal
+            // pager geometry from RTL; children preserve the real Arabic direction.
+            pager.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            pager.setNestedScrollingEnabled(false);
+            try {
+                invoke(pager, "setUserInputEnabled", new Class<?>[]{boolean.class}, false);
+                Object rv = field(pager, "A");
+                if (rv instanceof View) ((View)rv).setNestedScrollingEnabled(false);
+            } catch (Throwable e) { CrashLog.note("Categories57 pager setup: " + e); }
+            pager.post(() -> alignInitialPager(binding, pager, tabs));
             filters.removeAllViews();
             direction = new LinearLayout(root.getContext());
             direction.setOrientation(LinearLayout.HORIZONTAL);
@@ -596,7 +693,24 @@ public final class CategoriesSidebar {
             if (shell.getVisibility() != View.VISIBLE) shell.setVisibility(View.VISIBLE);
             activateViewport();
             hideBar();
+            root.post(this::capCategories);
             log(root, "native filters + work pager attached");
+        }
+        void alignInitialPager(Object binding, View pager, View tabs) {
+            if (initialAligned || detailsBinding != binding || pending != null) return;
+            try {
+                if (call(pager,"getAdapter") == null) return; // binding hook retries once ready
+                int index = ((Number)call(tabs,"getSelectedTabPosition")).intValue();
+                if (index < 0 || index > 1) index = 0;
+                // ViewPager2.d() returns early if the same index was already recorded.
+                // Align the actual recycler at that index as well on initial layout.
+                invoke(pager,"d",new Class<?>[]{int.class,boolean.class},index,false);
+                Object recycler = field(pager,"A");
+                invoke(recycler,"q0",new Class<?>[]{int.class},index);
+                initialAligned = true;
+                mediaTab(tabs, invoke(tabs,"g",new Class<?>[]{int.class},index));
+                CrashLog.note("Categories57 initial pager index=" + index);
+            } catch (Throwable e) { CrashLog.note("Categories57 align: " + e); }
         }
         void addLabel(String ar, String en) {
             TextView t = text(root.getContext(), label(root, ar, en), 12, MUTED);
