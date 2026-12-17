@@ -1,3 +1,9 @@
+## [1.42.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.3...v1.42.4) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **downloads:** repair collection lifecycle and add UI diagnostics (stage 67c) ([00b5812](https://github.com/iSoFe/cinemana-morphe-patches/commit/00b58127b5f4d52afbe9db8a8e76356bb469d05d))
+
 ## [1.42.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.2...v1.42.3) (2026-12-17)
 
 ### 🐛 Bug Fixes
