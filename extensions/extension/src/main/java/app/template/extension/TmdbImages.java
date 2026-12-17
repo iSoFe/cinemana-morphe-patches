@@ -32,15 +32,16 @@ final class TmdbImages {
     };
     // Small in-memory negative cache only; successful identities keep the existing cache.
     private static final LruCache<String, Long> RESOLVE_MISSES = new LruCache<>(128);
-    private static final java.util.concurrent.atomic.AtomicBoolean KNOWN_LOGGED = new java.util.concurrent.atomic.AtomicBoolean();
     private static final WeakHashMap<View, Media> PAGES = new WeakHashMap<>();
     private static final Pattern IMDB = Pattern.compile("tt[0-9]+");
     private static final Pattern YEAR = Pattern.compile("(?:19|20)[0-9]{2}");
 
     static final class Media {
-        final String key, title, alt, year, imdb, root, poster;
+        final String key, title, alt, year, imdb, root, poster, nativeId;
+        final int season;
         final boolean tv;
         final List<String> aliases;
+        final List<String> imdbIds;
         Media(Object model) {
             title = first(field(model, "enTitle"), field(model, "arTitle"), field(model, "title"));
             alt = field(model, "arTitle");
@@ -52,13 +53,34 @@ final class TmdbImages {
             year = y.find() ? y.group() : "";
             Matcher m = IMDB.matcher(field(model, "imdbUrlRef"));
             imdb = m.find() ? m.group() : "";
+            imdbIds = imdb.isEmpty()?Collections.emptyList():Collections.singletonList(imdb);
             root = field(model, "rootSeries");
+            nativeId = field(model, "nb");
+            season = number(field(model, "season"));
             tv = !"1".equals(field(model, "kind")) || number(field(model, "episodeNummer")) > 0;
             poster = first(field(model, "imgObjUrl"), field(model, "imgMediumThumbObjUrl"), field(model, "imgThumbObjUrl"));
             String name = norm(title);
             if (name.isEmpty()) name = norm(alt);
             key = (tv ? "tv:" : "movie:") + (!name.isEmpty() ? name + ":" + year
                     : first(root, imdb, field(model, "nb")));
+        }
+        Media(Media page, Media item) {
+            key=page.key; title=page.title; alt=page.alt; year=page.year;
+            imdb=first(page.imdb,item.imdb); root=page.root; poster=page.poster;
+            nativeId=page.nativeId; tv=page.tv; season=Math.max(page.season,item.season);
+            LinkedHashSet<String> names=new LinkedHashSet<>(page.aliases);
+            names.addAll(item.aliases); aliases=new ArrayList<>(names);
+            if(aliases.size()>6) aliases.subList(6,aliases.size()).clear();
+            LinkedHashSet<String> ids=new LinkedHashSet<>(page.imdbIds);
+            ids.addAll(item.imdbIds); imdbIds=new ArrayList<>(ids);
+            if(imdbIds.size()>2) imdbIds.subList(2,imdbIds.size()).clear();
+        }
+        String identityKey() {
+            // Cinemana's series ID is not a TMDb ID; use it only as a cache namespace.
+            String local = tv && root.matches("[1-9][0-9]*") ? root
+                    : (!tv && nativeId.matches("[1-9][0-9]*") ? nativeId : "");
+            return "id44|" + key + "|" + local
+                    + (local.isEmpty() && title.isEmpty() ? "|" + imdb : "");
         }
         boolean valid() { return !title.isEmpty() || !imdb.isEmpty() || !root.isEmpty(); }
         boolean same(Media other) {
@@ -71,7 +93,11 @@ final class TmdbImages {
         Media next = new Media(model);
         Media old = PAGES.get(page);
         if (!next.valid()) return old;
-        if (next.same(old) && (!old.imdb.isEmpty() || next.imdb.isEmpty())) return old;
+        if (next.same(old)) {
+            Media merged = new Media(old,next);
+            PAGES.put(page,merged);
+            return merged;
+        }
         PAGES.put(page, next);
         return next;
     }
@@ -85,7 +111,10 @@ final class TmdbImages {
         ViewParent p = item.getParent();
         while (p instanceof View) {
             Media m = PAGES.get((View)p);
-            if (m != null && m.tv) return m;
+            if (m != null && m.tv) {
+                Media episode=new Media(model);
+                return m.same(episode)?new Media(m,episode):m;
+            }
             p = p.getParent();
         }
         return new Media(model);
@@ -156,22 +185,11 @@ final class TmdbImages {
         return nameMatches(m, row.optString(m.tv ? "name" : "title", ""))
                 || nameMatches(m, row.optString(m.tv ? "original_name" : "original_title", ""));
     }
-    // Verified user-reported series; both identifiers are linked by the 2025
-    // programme listing. Never apply this mapping to another title/year/type.
-    private static JSONObject knownIdentity(Media m) throws Exception {
-        if (!m.tv) return null;
-        if ("tt38628094".equals(m.imdb)) return id("tv", 301874);
-        if ("2025".equals(m.year)) for (String name : m.aliases) {
-            String n = matchNorm(name);
-            if (n.equals("oopsiminjail") || n.equals("監所男子囚生記"))
-                return id("tv", 301874);
-        }
-        return null;
-    }
     private static LinkedHashSet<String> queryNames(Media m) {
         LinkedHashSet<String> queries = new LinkedHashSet<>(m.aliases);
         for (String q : m.aliases) {
-            String cleaned = q.replaceAll("['’‘ʼ]", "")
+            String cleaned = java.text.Normalizer.normalize(q,java.text.Normalizer.Form.NFKC)
+                    .replaceAll("['’‘ʼ]", "")
                     .replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
             if (!cleaned.isEmpty()) queries.add(cleaned);
         }
@@ -187,76 +205,172 @@ final class TmdbImages {
         return false;
     }
 
-    private static JSONObject resolve(Context c, Media m) throws Exception {
-        if (m == null || !m.valid()) return null;
-        // This exact mapping also bypasses an obsolete or incorrect saved identity.
-        JSONObject known = knownIdentity(m);
-        String key = "id|" + m.key;
-        if (known != null) {
-            if (KNOWN_LOGGED.compareAndSet(false,true)) log(c,"verified TV identity -> 301874");
-            return known;
+    /** A localized title can be in translations instead of alternative_titles. */
+    private static boolean translationMatches(Media m, JSONObject listing) {
+        JSONArray rows = listing.optJSONArray("translations");
+        if (rows == null) return false;
+        for (int i=0;i<rows.length();i++) {
+            JSONObject row=rows.optJSONObject(i);
+            JSONObject data=row==null?null:row.optJSONObject("data");
+            if (data != null && nameMatches(m,data.optString(m.tv?"name":"title",""))) return true;
         }
-        JSONObject cached = read(c,key,30*24*HOUR);
-        if (cached != null) return cached;
-        String missKey = key+"|"+m.imdb;
-        Long missedUntil = RESOLVE_MISSES.get(missKey);
-        if (missedUntil != null && missedUntil > System.currentTimeMillis()) return null;
-        return once(key, () -> {
-            JSONObject again = read(c,key,30*24*HOUR);
-            if (again != null) return again;
-            Long recent = RESOLVE_MISSES.get(missKey);
-            if (recent != null && recent > System.currentTimeMillis()) return null;
-            JSONObject found = null;
-            boolean networkError = false;
-            if (!m.imdb.isEmpty()) try {
-                found = findResult(request(c,"/find/"+m.imdb+"?external_source=imdb_id",10*60*1000L),m.tv);
-            } catch (Exception ignored) { networkError = true; }
-            if (found == null) {
-                // Use language variants and punctuation-free queries; preserve strict year
-                // checks. Only consult alternative titles for a small, bounded candidate set.
-                LinkedHashMap<Long,JSONObject> candidates = new LinkedHashMap<>();
-                LinkedHashSet<Long> exact = new LinkedHashSet<>();
-                int attempts = 0;
-                for (String q : queryNames(m)) {
-                    if (++attempts > 6) break;
-                    try {
-                        String type = m.tv ? "tv" : "movie";
-                        String language = q.matches(".*[\\p{IsArabic}].*") ? "ar" : "en-US";
-                        String url = "/search/"+type+"?query="+enc(q)+"&language="+language;
-                        JSONObject response = request(c,url,10*60*1000L);
-                        JSONArray rows = response.optJSONArray("results");
-                        if (rows != null) for (int i=0;i<rows.length();i++) {
-                            JSONObject row = rows.optJSONObject(i);
-                            if (row == null || !yearMatches(m,row)) continue;
-                            long n = row.optLong("id",0);
-                            if (n <= 0) continue;
-                            candidates.put(n,row);
-                            if (titleMatches(m,row)) exact.add(n);
-                        }
-                        if (exact.size()==1) { found = id(type,exact.iterator().next()); break; }
-                        if (exact.size()>1) break; // never choose by popularity
-                    } catch (Exception ignored) { networkError = true; }
+        return false;
+    }
+    private static int releaseYear(Media m, JSONObject row) {
+        String date = row.optString(m.tv ? "first_air_date" : "release_date","");
+        Matcher y=YEAR.matcher(date);
+        return y.find()?number(y.group()):0;
+    }
+    private static boolean distinctive(Media m) {
+        // Do not relax dates for very short or generic titles.
+        for(String n:m.aliases) if(matchNorm(n).length()>=12) return true;
+        return false;
+    }
+    private static boolean yearNear(Media m, JSONObject row) {
+        int expected=number(m.year), actual=releaseYear(m,row);
+        return expected>0 && actual>0 && Math.abs(expected-actual)<=1;
+    }
+    private static String language(String q) {
+        for(int i=0;i<q.length();i++) {
+            char c=q.charAt(i);
+            if(c>=0x0600 && c<=0x08ff) return "ar";
+        }
+        return "en-US";
+    }
+    interface Lookup { JSONObject get(String route,long ttl) throws Exception; }
+    static final class Resolution {
+        final JSONObject identity;
+        final String method;
+        final boolean incomplete;
+        Resolution(JSONObject i,String m,boolean e) { identity=i; method=m; incomplete=e; }
+    }
+    private static Resolution resolved(Media m,long n,String method) throws Exception {
+        return new Resolution(id(m.tv?"tv":"movie",n),method,false);
+    }
+    /** Pure lookup policy, shared by runtime and deterministic response fixtures. */
+    static Resolution resolveUncached(Media m,Lookup lookup) throws Exception {
+        boolean incomplete=false;
+        for(String external:m.imdbIds) try {
+            JSONObject found=findResult(lookup.get("/find/"+external+"?external_source=imdb_id",10*60*1000L),m.tv);
+            if(found!=null) return new Resolution(found,"IMDb",false);
+        } catch(Exception ignored) { incomplete=true; }
+
+        String type=m.tv?"tv":"movie";
+        // The release-year filter makes broad titles cheaper and distinguishes remakes.
+        if(!m.year.isEmpty() && !m.title.isEmpty()) try {
+            String route="/search/"+type+"?query="+enc(m.title)+"&language="+language(m.title)
+                    +(m.tv?"&first_air_date_year=":"&year=")+m.year;
+            JSONObject response=lookup.get(route,10*60*1000L);
+            JSONArray rows=response.optJSONArray("results");
+            LinkedHashSet<Long> matches=new LinkedHashSet<>();
+            if(rows!=null && response.optInt("total_results",rows.length())<=rows.length()) {
+                for(int i=0;i<rows.length();i++) {
+                    JSONObject row=rows.optJSONObject(i);
+                    if(row!=null && yearMatches(m,row) && titleMatches(m,row) && row.optLong("id",0)>0)
+                        matches.add(row.optLong("id",0));
                 }
-                if (found == null && exact.isEmpty() && !m.year.isEmpty()
-                        && !candidates.isEmpty() && candidates.size()<=4) {
-                    LinkedHashSet<Long> matches = new LinkedHashSet<>();
-                    boolean complete = true;
-                    for (Long n : candidates.keySet()) try {
-                        JSONObject titles = request(c,"/"+(m.tv?"tv":"movie")+"/"+n+"/alternative_titles",3*HOUR);
-                        if (aliasMatches(m,titles)) matches.add(n);
-                    } catch (Exception ignored) { complete = false; networkError = true; }
-                    if (complete && matches.size()==1) found = id(m.tv?"tv":"movie",matches.iterator().next());
-                }
+                if(matches.size()==1) return resolved(m,matches.iterator().next(),"title/year filter");
+                if(matches.size()>1) return new Resolution(null,"ambiguous",incomplete);
             }
-            if (found != null) {
+        } catch(Exception ignored){ incomplete=true; }
+        LinkedHashMap<Long,JSONObject> candidates=new LinkedHashMap<>();
+        LinkedHashSet<Long> direct=new LinkedHashSet<>(), exactYear=new LinkedHashSet<>();
+        int attempts=0;
+        boolean truncated=false;
+        for(String q:queryNames(m)) {
+            if(++attempts>6) { truncated=true; break; }
+            try {
+                JSONObject response=lookup.get("/search/"+type+"?query="+enc(q)+"&language="+language(q),10*60*1000L);
+                JSONArray rows=response.optJSONArray("results");
+                int total=response.optInt("total_results",rows==null?0:rows.length());
+                if(rows!=null && total>rows.length()) truncated=true;
+                if(rows!=null) for(int i=0;i<rows.length();i++) {
+                    JSONObject row=rows.optJSONObject(i);
+                    if(row==null) continue;
+                    long n=row.optLong("id",0);
+                    if(n<=0) continue;
+                    candidates.put(n,row);
+                    if(titleMatches(m,row)) {
+                        direct.add(n);
+                        if(yearMatches(m,row)) exactYear.add(n);
+                    }
+                }
+                // Exact same title/year is the fast path; multiple same-year matches
+                // are not broken by popularity. Unknown year requires more checking.
+                if(exactYear.size()==1 && !m.year.isEmpty() && !truncated)
+                    return resolved(m,exactYear.iterator().next(),"title/year");
+                if(exactYear.size()>1) return new Resolution(null,"ambiguous",incomplete);
+            } catch(Exception ignored){ incomplete=true; }
+        }
+        if(exactYear.size()==1 && !truncated && (!m.year.isEmpty() || (!incomplete && direct.size()==1)))
+            return resolved(m,exactYear.iterator().next(),"exact title");
+
+        // Alternative/localized titles are authoritative matching evidence. Limit
+        // lookups to a small candidate set, and never accept a partial candidate scan.
+        LinkedHashSet<Long> verified=new LinkedHashSet<>(direct);
+        LinkedHashSet<Long> aliasYear=new LinkedHashSet<>();
+        ArrayList<Long> eligible=new ArrayList<>();
+        for(Map.Entry<Long,JSONObject> entry:candidates.entrySet())
+            if(yearMatches(m,entry.getValue()) || yearNear(m,entry.getValue()))
+                if(!direct.contains(entry.getKey())) eligible.add(entry.getKey());
+        boolean complete=eligible.size()<=5 && !truncated;
+        if(complete) for(Long n:eligible) {
+            try {
+                JSONObject titles=lookup.get("/"+type+"/"+n+"/alternative_titles",3*HOUR);
+                boolean match=aliasMatches(m,titles);
+                if(!match) match=translationMatches(m,lookup.get("/"+type+"/"+n+"/translations",3*HOUR));
+                if(match) {
+                    verified.add(n);
+                    if(yearMatches(m,candidates.get(n))) aliasYear.add(n);
+                }
+            } catch(Exception ignored){ complete=false; incomplete=true; }
+        }
+        LinkedHashSet<Long> strict=new LinkedHashSet<>(exactYear);
+        strict.addAll(aliasYear);
+        if(complete && strict.size()==1) return resolved(m,strict.iterator().next(),"verified localized title/year");
+        if(strict.size()>1 || verified.size()>1) return new Resolution(null,"ambiguous",incomplete);
+
+        // Year values can differ around release boundaries; only a unique, distinctive
+        // exact/verified name with a +/-1 year difference qualifies. Never guess if
+        // search results are truncated, network requests failed, or names collide.
+        if(complete && !incomplete && verified.size()==1 && distinctive(m)) {
+            long n=verified.iterator().next();
+            JSONObject row=candidates.get(n);
+            if(yearNear(m,row)) return resolved(m,n,"unique title/near year");
+            // A later-season episode may carry its own air year rather than the
+            // series premiere. Verify the show's actual span and season count.
+            if(m.tv && m.season>1 && releaseYear(m,row)>0 && number(m.year)>releaseYear(m,row)) try {
+                JSONObject detail=lookup.get("/tv/"+n+"?language=en-US",3*HOUR);
+                Matcher end=YEAR.matcher(detail.optString("last_air_date",""));
+                if(end.find() && number(m.year)<=number(end.group())
+                        && detail.optInt("number_of_seasons",0)>=m.season)
+                    return resolved(m,n,"series air span");
+            } catch(Exception ignored){ incomplete=true; }
+        }
+        return new Resolution(null,"no unambiguous match",incomplete);
+    }
+
+    private static JSONObject resolve(Context c, Media m) throws Exception {
+        if(m==null || !m.valid()) return null;
+        String key=m.identityKey(), missKey=key+"|"+m.imdbIds;
+        JSONObject cached=read(c,key,30*24*HOUR);
+        if(cached!=null) return cached;
+        Long missed=RESOLVE_MISSES.get(missKey);
+        if(missed!=null && missed>System.currentTimeMillis()) return null;
+        return once(key,()->{
+            JSONObject again=read(c,key,30*24*HOUR);
+            if(again!=null) return again;
+            Long recent=RESOLVE_MISSES.get(missKey);
+            if(recent!=null && recent>System.currentTimeMillis()) return null;
+            Resolution result=resolveUncached(m,(route,ttl)->request(c,route,ttl));
+            JSONObject found=result.identity;
+            if(found!=null) {
                 save(c,key,found);
                 RESOLVE_MISSES.remove(missKey);
-            } else {
-                RESOLVE_MISSES.put(missKey,System.currentTimeMillis()+(networkError?15000L:120000L));
-            }
-            log(c, "resolve " + m.title + " -> " + (found == null
-                    ? (networkError ? "lookup incomplete (retry shortly)" : "no unambiguous match")
-                    : found.optString("type")+"/"+found.optLong("id")));
+            } else RESOLVE_MISSES.put(missKey,System.currentTimeMillis()+(result.incomplete?15000L:120000L));
+            log(c,"resolve "+m.title+" ("+m.year+", "+(m.tv?"TV":"movie")+") -> "+
+                    (found==null?result.method+(result.incomplete?" (lookup incomplete)":""):
+                    found.optString("type")+"/"+found.optLong("id")+" ["+result.method+"]"));
             return found;
         });
     }

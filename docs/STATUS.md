@@ -613,3 +613,28 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   query fallback, direct resolution; installer applies and repeats cleanly.
   Live TMDb API and device not available in authoring environment; test actual
   stills on the tablet. Expected debug: verified TV identity -> 301874 once.
+
+## Stage 44: generic TMDb identity resolution (no per-title overrides)
+- User clarified the previously reported TV title was only an example. Removed
+  its entire manual title/IMDb/TMDb mapping and diagnostic. No hardcoded title or
+  media ID in the active resolver.
+- General algorithm: native IMDb references first (/find also maps an episode
+  IMDb ID to its series), then exact normalized title with movie/TV-specific year
+  filter, then bounded localized/punctuation-free title queries. When necessary,
+  use official alternative_titles AND translations, not popularity. Reject
+  ambiguous or incomplete weak matches. For a distinctive unique verified title
+  allow a one-year release discrepancy; later TV seasons can use the actual
+  series air-date span and season count instead of treating the selected
+  episode's year as the first-air year.
+- Page and item models merge only when their series/title identity agrees, retain
+  at most two native IMDb IDs and six title aliases, and use the native series
+  ID as a cache namespace, never as a TMDb ID. Versioned identity keys force a
+  fresh automatic lookup once; the existing image and response caches, size and
+  expiry policies remain unchanged. Failed lookup throttling is memory-only.
+- Tested the actual resolver against deterministic mock TMDb responses: TV
+  episode IMDb -> show, movie, punctuation variant, localized translation,
+  nearby year, duplicate title rejection, multi-season year, invalid span,
+  no-match. Fixture IDs deliberately arbitrary; no live API or tablet test.
+  Installer tested twice on isolated Stage 43 clone. Device test multiple
+  films and series; verify the generic diagnostic includes [IMDb], [title/year
+  filter], or other matching method and correct artwork.

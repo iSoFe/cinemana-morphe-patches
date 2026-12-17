@@ -1,3 +1,9 @@
+# UPDATE v18 (17 December 2026) - READ FIRST
+Stage 44 supersedes Stage 43's one-title override: there are NO hardcoded series
+or movie identities. The shared lookup automatically checks native IMDb references,
+type, names, translations, release-year evidence and ambiguity. Stage 43's specific
+mapping is historical only. Image layout, cache size and buttons are unchanged.
+
 # UPDATE v17 (17 December 2026) - READ FIRST
 Stage 43 fixes failed TMDb identity lookup (Oops! I'm in Jail is directly mapped
 to the user-confirmed TMDb 301874 with year/title or verified IMDb tt38628094).
