@@ -1,3 +1,9 @@
+## [1.41.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.41.0...v1.41.1) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **account:** list direction, memory previews and capsule insets ([748f32f](https://github.com/iSoFe/cinemana-morphe-patches/commit/748f32f2fc93c68a76bf2a0c6934f042e1ebb5b4))
+
 ## [1.41.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.40.0...v1.41.0) (2026-12-17)
 
 ### ✨ New Features
