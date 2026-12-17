@@ -1,3 +1,16 @@
+# Stage 68 — Protect completed downloads (native disconnect)
+Original 5.3.3 and actual v1.42.4 both contain rd4.disconnected -> sd4.t:
+all native DB downloads are assigned ERROR, even COMPLETED. The periodic
+native status worker can turn those erroneous records into PROGRESS.
+Independent default-on CompletedDownloadsPatch guards the mutation by
+native pw0.c()Z; completed records skip both assignment and DB write.
+Unfinished/error/paused records and existing queue/UI/engine code stay
+native and unchanged. No aggressive database repair or file changes.
+The exact disconnect was not captured in the device log; the identified
+code defect matches the symptom. See STATUS Stage 68 for the device regression
+checks and concurrent-snapshot limitation. Local static/fixture checks only;
+CI and real tablet confirmation pending.
+
 # Stage 67c — Collection lifecycle and UI diagnostics
 Device v1.42.3 showed two-column blank collection cards after group -> Items ->
 Collections. Inspected original and actual modified APK: native grid is two

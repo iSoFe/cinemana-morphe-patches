@@ -1158,3 +1158,37 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   ordinary capsule/logcat noise). Local Java mock tests for detached initialization,
   replaced manager, span correction, portrait restore, geometry/metadata repair,
   diagnostic limit and Stage67/67b regression; actual APK build/device unverified.
+
+### Stage 68: protect completed downloads on native service disconnect
+- User reports an old native bug: already-completed episodes/movies sometimes
+  show an error or active/red control after leaving Cinemana and returning;
+  retry/resume or a fresh process can restore them. Device log showed completed
+  records and an empty season queue, later native status-worker activity and
+  pause requests for tasks not present. It did not capture the disconnect
+  callback itself.
+- Original 5.3.3 and actual patched v1.42.4 have the identical faulty path:
+  FileDownloadConnectListener rd4.disconnected() launches sd4.t, which reads
+  all records via kz0.b/lz0.b (SELECT * FROM Downloads), sets pw0.z to xc4.w
+  (ERROR/-1), and persists each nonzero native task ID via uz0.i. There is no
+  completed-state filter. CheckDownloadsStatusWorker subsequently selects
+  failed/nonterminal records and changes them to PROGRESS/3 (xc4.u).
+- Independent default-on Protect completed downloads bytecode patch in
+  CompletedDownloadsPatch.kt. In sd4.t only, call the native pw0.c()Z
+  COMPLETED predicate (xc4.y/-3) immediately before the ERROR assignment.
+  True branches to the existing Iterator.hasNext loop; no state mutation
+  or DAO write for that record. All other states, including paused, keep the
+  original behavior. Existing registers and coroutine resume branches are
+  preserved; specific original loop/field/register/branch checks fail closed.
+- No edits to the native worker, files, cache, playback, download engine,
+  permissions, existing patches, UI, queue, or cancellation path. All form
+  factors. Does not forcibly mark pre-existing erroneous records complete;
+  use existing native recovery once if needed. A download finishing
+  concurrently with the disconnect snapshot is not guaranteed by this guard;
+  do not broaden the fix without device evidence.
+- Verify in Manager that Protect completed downloads is selected. Real device:
+  confirm completed episodes and movies play offline after several app switches
+  and periods in background; repeat with active and paused downloads, resume/
+  cancel and a season queue. Genuine incomplete/failed transfers must retain
+  their native states and controls. Send live log if a problem remains.
+  Local APK bytecode inspection, control-flow fixture and script checks only;
+  Morphe CI build and device verification pending.
