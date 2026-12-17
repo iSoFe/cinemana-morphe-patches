@@ -56,6 +56,12 @@ public final class FloatingNavigation {
         });
     }
 
+    static boolean hasFloatingCapsule(View root) {
+        View nav = named(root, "home_bottom_nav");
+        Object value = nav == null ? null : nav.getTag(STATE);
+        return value instanceof State && ((State)value).extended;
+    }
+
     private static State find(View root) throws Exception {
         if (root.getResources().getConfiguration().smallestScreenWidthDp < 600) return null;
         View nav = named(root, "home_bottom_nav");
@@ -127,7 +133,7 @@ public final class FloatingNavigation {
                         ? Math.round(parent.getWidth() / nav.getResources().getDisplayMetrics().density)
                         : nav.getResources().getConfiguration().screenWidthDp;
                     ViewGroup.MarginLayoutParams p = (ViewGroup.MarginLayoutParams)nav.getLayoutParams();
-                    int w = dp(nav, widthDp(width)), h = dp(nav, HEIGHT), gap = dp(nav, GAP);
+                    int w = dp(nav, widthDp(width)), h = dp(nav, HEIGHT), gap = dp(nav, GAP) + TransparentStatusBar.navigationOverlap(parent);
                     if (p.width != w || p.height != h || p.bottomMargin != gap) {
                         p.width = w; p.height = h; p.bottomMargin = gap;
                         nav.setLayoutParams(p);
@@ -193,7 +199,7 @@ public final class FloatingNavigation {
                     if (v != null && saved != null) saved.restore(v);
                 }
             }
-            int extra = dp(nav, HEIGHT + GAP + SAFE);
+            int extra = dp(nav, HEIGHT + GAP + SAFE) + TransparentStatusBar.navigationOverlap(host);
             for (View v : found) {
                 Padding p = insets.get(v);
                 if (p == null) { p = new Padding(v); insets.put(v,p); }

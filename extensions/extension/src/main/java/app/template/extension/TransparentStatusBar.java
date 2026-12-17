@@ -18,6 +18,7 @@ import java.util.WeakHashMap;
 public final class TransparentStatusBar {
     private static boolean installed;
     private static final WeakHashMap<Activity, Boolean> observed = new WeakHashMap<>();
+    private static final WeakHashMap<Window, Boolean> gestureLayout = new WeakHashMap<>();
     private TransparentStatusBar() {}
 
     public static void install(Application application) {
@@ -51,7 +52,7 @@ public final class TransparentStatusBar {
             if (observed.put(activity, Boolean.TRUE) != null) return;
             decor.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
                 View content;
-                int baseTop, addedTop;
+                int baseTop, addedTop, baseBottom, addedBottom;
                 @Override public boolean onPreDraw() {
                     try {
                         applyWindow(window, decor, layout);
@@ -60,9 +61,13 @@ public final class TransparentStatusBar {
                         if (next == null) return true;
                         if (next != content) {
                             content = next; baseTop = content.getPaddingTop(); addedTop = 0;
+                            baseBottom = content.getPaddingBottom(); addedBottom = 0;
                         } else if (content.getPaddingTop() != baseTop + addedTop) {
                             // Preserve padding changes made by the app itself.
                             baseTop = content.getPaddingTop(); addedTop = 0;
+                        }
+                        if (content.getPaddingBottom() != baseBottom + addedBottom) {
+                            baseBottom = content.getPaddingBottom(); addedBottom = 0;
                         }
                         int inset = statusInset(activity, decor);
                         int[] xy = new int[2];
@@ -70,13 +75,17 @@ public final class TransparentStatusBar {
                         int safe = Math.max(0, inset - Math.max(0, xy[1]) - baseTop);
                         if (edgeArtwork(activity, content)) safe = 0;
                         int wanted = baseTop + safe;
-                        if (content.getPaddingTop() != wanted) {
-                            addedTop = safe;
+                        int bottom = Boolean.TRUE.equals(gestureLayout.get(window))
+                            && !FloatingNavigation.hasFloatingCapsule(content)
+                            ? Math.max(0, navigationOverlap(content) - baseBottom) : 0;
+                        int wantBottom = baseBottom + bottom;
+                        if (content.getPaddingTop() != wanted || content.getPaddingBottom() != wantBottom) {
+                            addedTop = safe; addedBottom = bottom;
                             content.setPadding(content.getPaddingLeft(), wanted,
-                                    content.getPaddingRight(), content.getPaddingBottom());
+                                    content.getPaddingRight(), wantBottom);
                             return false; // re-layout once before drawing; no covered toolbar
                         }
-                        addedTop = safe;
+                        addedTop = safe; addedBottom = bottom;
                     } catch (Throwable ignored) {}
                     return true;
                 }
@@ -95,8 +104,7 @@ public final class TransparentStatusBar {
         if (w.getStatusBarColor() != Color.TRANSPARENT) w.setStatusBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= 29 && w.isStatusBarContrastEnforced())
             w.setStatusBarContrastEnforced(false);
-        // Change the system navigation bar appearance only. Keep native insets,
-        // keyboard handling, player immersion and the floating app capsule intact.
+        // Clear any system tint/scrim; extend normal content in gesture mode only.
         if (w.getNavigationBarColor() != Color.TRANSPARENT)
             w.setNavigationBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= 28 && w.getNavigationBarDividerColor() != Color.TRANSPARENT)
@@ -106,9 +114,41 @@ public final class TransparentStatusBar {
         if (layout) {
             int current = decor.getSystemUiVisibility();
             int wanted = current | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
-            // The existing app is dark; never change system icon colors or bar visibility/layout flags.
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsets insets = decor.getRootWindowInsets();
+                if (insets != null) {
+                    boolean gesture = gestureBottom(insets) > 0 && !insets.isVisible(WindowInsets.Type.ime());
+                    int bit = View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+                    if (gesture && (current & bit) == 0) {
+                        wanted |= bit;
+                        gestureLayout.put(w, Boolean.TRUE);
+                    } else if (!gesture && Boolean.TRUE.equals(gestureLayout.remove(w))) {
+                        wanted &= ~bit;
+                    }
+                }
+            }
+            // Preserve native icon colors and visibility; never hide the gesture handle.
             if (wanted != current) decor.setSystemUiVisibility(wanted);
         }
+    }
+
+    private static int gestureBottom(WindowInsets insets) {
+        if (Build.VERSION.SDK_INT < 30 || insets == null) return 0;
+        android.graphics.Insets nav = insets.getInsets(WindowInsets.Type.navigationBars());
+        return nav.left == 0 && nav.right == 0 &&
+            insets.getInsets(WindowInsets.Type.tappableElement()).bottom == 0 ? nav.bottom : 0;
+    }
+
+    static int navigationOverlap(View view) {
+        if (Build.VERSION.SDK_INT < 30 || view == null) return 0;
+        View root = view.getRootView();
+        WindowInsets insets = root.getRootWindowInsets();
+        int bottom = gestureBottom(insets);
+        if (bottom <= 0 || insets.isVisible(WindowInsets.Type.ime()) ||
+            (root.getSystemUiVisibility() & View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION) == 0) return 0;
+        int[] r = new int[2], v = new int[2];
+        root.getLocationOnScreen(r); view.getLocationOnScreen(v);
+        return Math.max(0, Math.min(bottom, v[1] + view.getHeight() - (r[1] + root.getHeight() - bottom)));
     }
 
     private static int statusInset(Activity a, View decor) {

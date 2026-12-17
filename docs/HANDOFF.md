@@ -1,3 +1,13 @@
+# Stage 62 — account lists and bottom gesture edge
+Account > Lists has three landscape-tablet preview rows (Favorites, Watch later,
+Watched). Native by4 view models each load only page zero; original routes and
+full-list pages stay intact. Watched series labels separate Sxx Exx from title.
+10+ means a full first page, not an exact count. No changes to the categories
+layout or the original app caches. Gesture-mode windows on API 30+ extend behind
+the transparent system handle; capsule and safe scrolling use the overlap inset.
+Portrait and phone list layouts remain original. Device verification is still
+required; see STATUS Stage 62.
+
 # Stage 61 — compact notification cards (landscape tablets)
 Native Account > Notifications rows use a small 60x90dp poster, title at
 18sp, season/episode at 14sp and date at 12sp. The play decoration is hidden.

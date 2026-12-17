@@ -113,7 +113,7 @@ public final class HomeLayout {
             int id = context.getResources().getIdentifier("videos_recycler", "id", context.getPackageName());
             View recycler = id == 0 ? null : row.findViewById(id);
             if (recycler instanceof ViewGroup) hook((ViewGroup) recycler, false);
-            scheduleHideToolbar(row);
+            if (!ListsOverview.isPreviewRow(row)) scheduleHideToolbar(row);
         } catch (Throwable ignored) {
         }
     }
@@ -172,6 +172,7 @@ public final class HomeLayout {
                     tp.width = width;
                     thumb.setLayoutParams(tp);
                 }
+                ListsOverview.decorateAttached(child);
             }
         } catch (Throwable ignored) {
         }

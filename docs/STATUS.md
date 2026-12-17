@@ -888,3 +888,27 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - APK binding/control-flow, JVM stub tests (layout, repeated layout, rotation
   and phone restore) and shell patch application verified; actual Android/CI
   compilation and device visual verification still required.
+
+## Stage 62: account lists overview and gesture navigation edge
+- Landscape tablets only: Account > Lists shows Favorites, Watch later and Watched
+  as three vertical sections, each with its own native horizontal poster recycler.
+  A single vertical ScrollView contains the three bounded sections.
+- Each preview requests only the first page via an independent native by4 view model.
+  No category-style reparenting, repeated network polling, full-catalog inflation,
+  touch interception or change to the old View All pages. The native list menu
+  is restored on portrait, and on setup failure. Native observers and requests
+  are released when leaving the view.
+- View All calls the original dy4 routes. Posters open native details, not the
+  player. In watched and watch-later series the title is shown once and the
+  season/episode code separately; films retain their native metadata.
+  Counts below 10 are first-page counts; 10+ indicates at least one full page,
+  as the original response does not expose a total.
+- On API 30+ normal Cinemana activities in bottom gesture-navigation mode,
+  request content layout behind the actual transparent system navigation bar.
+  Preserve keyboard, native three-button layout, handle visibility and player
+  immersion. The floating capsule and scroll clearance include only the actual
+  overlapping gesture inset. Fixed native pages retain safe control padding.
+- External cache and downloads redesign remain deferred. On-device checks:
+  opening all three sections, native View All, long titles, rotation, independent
+  horizontal and vertical scrolling, and the real gesture strip on Home,
+  Categories, Account, Search and Details. Compare keyboard/player behavior.

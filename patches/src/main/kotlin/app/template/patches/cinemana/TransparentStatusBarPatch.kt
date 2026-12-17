@@ -13,7 +13,7 @@ private object CinemanaApplicationStatusFingerprint : Fingerprint(
 @Suppress("unused")
 val transparentStatusBarPatch = patch(
     name = "Transparent status bar",
-    description = "Makes both system bars transparent throughout the app, keeping system icons, native navigation insets and immersive behavior. Redesigned artwork can extend behind the status bar.",
+    description = "Makes both system bars transparent throughout the app, keeping system icons, native keyboard and immersive behavior; extends normal content behind gesture navigation. Redesigned artwork can extend behind the status bar.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CINEMANA)
