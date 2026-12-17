@@ -1,3 +1,9 @@
+## [1.31.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.31.2...v1.31.3) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **details:** route season downloads through original episode handler ([69d617b](https://github.com/iSoFe/cinemana-morphe-patches/commit/69d617b9ff5d974d040e1e6b184aff28b4d63719))
+
 ## [1.31.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.31.1...v1.31.2) (2026-12-17)
 
 ### 🐛 Bug Fixes
