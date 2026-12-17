@@ -1,3 +1,9 @@
+## [1.32.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.31.3...v1.32.0) (2026-12-17)
+
+### ✨ New Features
+
+* **details:** show native progress and stagger three season downloads ([a4f11ee](https://github.com/iSoFe/cinemana-morphe-patches/commit/a4f11eef13379ef187874188955999dcd47acdfc))
+
 ## [1.31.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.31.2...v1.31.3) (2026-12-17)
 
 ### 🐛 Bug Fixes
