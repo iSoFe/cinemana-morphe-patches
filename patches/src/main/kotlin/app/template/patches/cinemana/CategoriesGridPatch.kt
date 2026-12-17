@@ -74,7 +74,9 @@ val categoriesGridPatch = patch(
         CategoryFilters54.method.addInstructions(
             0, "invoke-static/range { p0 .. p0 }, $SIDEBAR->filtersBound(Ljava/lang/Object;)V"
         )
-        // The three native onViewCreated bodies end in return-void after setting their adapters.
+        // The three native onViewCreated bodies recycle p1 (original View argument).
+        // At return p1 is a RecyclerView/spinner, not the root. Only p0 remains
+        // the fragment; resolve its actual root using Fragment.getView().
         for ((fingerprint, hook) in listOf(
             CategoriesRoot54 to "mount", CategoryDetails54 to "embed", CategoryWorks54 to "works"
         )) {
@@ -83,7 +85,7 @@ val categoriesGridPatch = patch(
             if (instructions.last().opcode != Opcode.RETURN_VOID) throw PatchException("Category $hook lifecycle changed")
             method.addInstructions(
                 instructions.lastIndex,
-                "invoke-static/range { p0 .. p1 }, $SIDEBAR->$hook(Ljava/lang/Object;Landroid/view/View;)V"
+                "invoke-static/range { p0 .. p0 }, $SIDEBAR->$hook(Ljava/lang/Object;)V"
             )
         }
         CategoryMediaTab54.method.addInstructions(

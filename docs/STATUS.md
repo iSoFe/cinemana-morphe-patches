@@ -879,3 +879,25 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   sign. Kotlin interpreted the dollar sign as interpolation of unresolved f.
 - Corrected to the literal escaped dollar sign in the descriptor. No UI or
   native behavior changes. Local installer checks passed; CI build pending.
+
+### Stage 54 runtime follow-up: correct fragment root and persistent crash reports
+- User observed a crash about a second after entering categories in both
+  orientations. DEX confirms that onViewCreated in bx overwrites p1 with
+  mi1.M (RecyclerView) and in ox/ux overwrites p1 with a spinner/work list.
+  Stage 54 erroneously passed that reused register as the root at method exit,
+  allowing a custom child to be inserted directly into the native RecyclerView.
+- Pass only the preserved fragment register p0, resolving Fragment.getView()
+  inside the hook. Reject stale/wrong roots and do not insert layout in an
+  ordinary portrait view. Preserve true landscape child restoration.
+- CrashLog retains the previous uncaught exception handler and stores a bounded
+  diagnostic stack trace in a private pending file. On next launch, exports
+  to Download/Cinemana-Morphe/Cinemana-Morphe-crash-*.txt via MediaStore on
+  Android 10+. Pending file is kept if export fails. Long-press debug overlay
+  still copies the log and additionally exports Cinemana-Morphe-debug-*.txt.
+  Logs contain limited recent extension events with basic URL/token redaction;
+  no background upload or network access. Native/OS fatal crashes might not
+  reach the Java exception handler.
+- Mock tests: fragment root instead of recycled RecyclerView argument, portrait
+  native root unchanged, native category/filter switching and responsive span,
+  throwable persistence, chaining original handler, bounded/redacted events,
+  MediaStore export on relaunch. Real crash trace and device test pending.

@@ -28,6 +28,7 @@ public final class DebugLog {
 
     public static void log(final Context ctx, final String msg) {
         if (ctx == null || msg == null) return;
+        CrashLog.note(msg);
         final Activity found = activityOf(ctx);
         MAIN.post(new Runnable() {
             @Override
@@ -79,7 +80,7 @@ public final class DebugLog {
                         android.content.ClipboardManager cm = (android.content.ClipboardManager)
                                 v.getContext().getSystemService(Context.CLIPBOARD_SERVICE);
                         cm.setPrimaryClip(android.content.ClipData.newPlainText("debug log", all.toString()));
-                        Toast.makeText(v.getContext(), "log copied", Toast.LENGTH_SHORT).show();
+                        CrashLog.exportDebug(v.getContext());
                     } catch (Throwable ignored) {
                     }
                     return true;

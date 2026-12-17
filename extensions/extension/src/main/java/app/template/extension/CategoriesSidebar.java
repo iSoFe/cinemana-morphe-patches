@@ -123,10 +123,38 @@ public final class CategoriesSidebar {
         dest.addView(v, p);
     }
 
+    // Native onViewCreated reuses the incoming p1 register before returning.
+    // Resolve the actual fragment view instead of treating p1 as the root.
+    public static void mount(Object fragment) {
+        try { mount(fragment, (View) call(fragment, "getView")); }
+        catch (Throwable e) { CrashLog.note("Categories54 mount root: " + e); }
+    }
+    public static void embed(Object fragment) {
+        try { embed(fragment, (View) call(fragment, "getView")); }
+        catch (Throwable e) { CrashLog.note("Categories54 embed root: " + e); }
+    }
+    public static void works(Object fragment) {
+        try { works(fragment, (View) call(fragment, "getView")); }
+        catch (Throwable e) { CrashLog.note("Categories54 works root: " + e); }
+    }
+
     /** Hook bx.onViewCreated after the native categories adapter is set. */
     public static void mount(Object fragment, View view) {
         if (!(view instanceof ViewGroup) || view.getResources().getConfiguration().smallestScreenWidthDp < 600) return;
         try {
+            if (view != call(fragment, "getView") || view.getTag(STATE) != null) return;
+            if (!landscape(view)) {
+                // Do not insert any layout into an ordinary portrait page unless
+                // a landscape child was saved by FragmentManager on rotation.
+                Object fm = call(fragment, "getChildFragmentManager");
+                if (invoke(fm, "I", new Class<?>[]{String.class}, CHILD) == null) {
+                    view.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+                        if (landscape(v) && v.getTag(STATE) == null) mount(fragment);
+                    });
+                    return;
+                }
+            }
+            CrashLog.note("Categories54 root " + view.getClass().getName());
             State s = new State(fragment, (ViewGroup) view);
             view.setTag(STATE, s);
             // Always install the stable child container on tablets, even when hidden.
@@ -200,11 +228,13 @@ public final class CategoriesSidebar {
 
     /** fo3.c is shared. Leave every other RecyclerView untouched. */
     public static Integer span(View list, Integer original) {
-        if (list.getTag(POSTER) instanceof int[] && landscape(list)) {
+        try {
+        if (list != null && list.getTag(POSTER) instanceof int[] && landscape(list)) {
             int width = list.getWidth() > 0 ? list.getWidth() :
                 dp(list, list.getResources().getConfiguration().screenWidthDp * .76f);
             return posterColumns(Math.round(width / list.getResources().getDisplayMetrics().density));
         }
+        } catch (Throwable e) { CrashLog.note("Categories54 span: " + e); }
         return original;
     }
     // Native item_base_video has a 0.66 poster ratio and ~72dp of metadata/margins.
@@ -324,6 +354,7 @@ public final class CategoriesSidebar {
         void refresh() {
             if (failed) return;
             try {
+                if (root != call(fragment, "getView")) return;
                 if (!landscape(root)) {
                     shell.setVisibility(View.GONE);
                     restoreNativeList();

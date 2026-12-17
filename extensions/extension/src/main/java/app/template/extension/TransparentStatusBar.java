@@ -22,11 +22,12 @@ public final class TransparentStatusBar {
 
     public static void install(Application application) {
         try {
+            CrashLog.install(application);
             if (installed) return;
             installed = true;
             application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-                @Override public void onActivityCreated(Activity a, Bundle state) { prepare(a); }
-                @Override public void onActivityResumed(Activity a) { prepare(a); }
+                @Override public void onActivityCreated(Activity a, Bundle state) { CrashLog.install(application); prepare(a); }
+                @Override public void onActivityResumed(Activity a) { CrashLog.install(application); prepare(a); }
                 @Override public void onActivityStarted(Activity a) {}
                 @Override public void onActivityPaused(Activity a) {}
                 @Override public void onActivityStopped(Activity a) {}

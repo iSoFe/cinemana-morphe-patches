@@ -1,3 +1,12 @@
+# Stage 54 runtime follow-up
+The native bx/ox/ux onViewCreated bodies overwrite p1 before return. Hooks
+now pass only p0 and resolve the actual Fragment.getView(). Never mount a
+sidebar into a RecyclerView. Ordinary portrait is left untouched.
+On Java crash the pending diagnostic is saved privately, then exported on
+relaunch to Download/Cinemana-Morphe. Long-press the debug overlay for a
+manual debug file. The existing crash handler is chained. Device testing
+is still required; send the exported crash file if the issue persists.
+
 # Stage 54 build follow-up
 CI reported unresolved reference f in CategoriesGridPatch.kt:37.
 The nested TabLayout class descriptor now uses a single Kotlin dollar escape.
