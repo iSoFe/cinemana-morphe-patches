@@ -1,3 +1,13 @@
+# Stage 67 — Downloads queue, tab return and duration
+Stage 66 device showed queue-only solid band/capsule clipping, disappearing
+capsule after collection -> Items, and reversed desired item margins. Stage 67
+uses explicit Downloads clearance ownership instead of host fallback padding,
+transparent queue, bounded native tab restoration and local video metadata on a
+worker; user expects episode/season first, duration next, size/quality below.
+See STATUS Stage 67 for scope and actual tablet test checklist. No original
+cache changes. The script syncs main before patching and uses a conventional
+fix commit for semantic release. CI/actual APK/device unverified locally.
+
 # Stage 66 — Downloads layout corrections
 Fix clipped capsule using visible window bounds, collapse unused tab toolbar,
 compact anchored action menus, align size/quality with episode text. Preserve

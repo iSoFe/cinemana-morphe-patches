@@ -1053,3 +1053,29 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Local APK inspection and shell apply checks only; no Android SDK build or device
   rendering. Verify all three icons, top gap, menus and native actions, RTL/LTR,
   rotation and inside collections. Send live log if placement/menu fails.
+
+## Stage 67: Downloads queue, collection navigation and local duration
+- Stage 66 device: Items capsule visible; Queue shows a solid bottom band
+  cutting off the third icon; selecting Items inside a collection returns to the
+  collections list and sometimes the capsule disappears. Items have 8dp top and
+  16dp native bottom margin: swap to 16dp top and 8dp between item cards.
+- FloatingNavigation's scroll finder previously ignored ListView and short
+  native lists. Mark only Downloads' own scroll containers as having their own
+  clearance; restore any host fallback inset and do not double-pad the marked
+  lists. Queue background is transparent, fills its existing parent, and its
+  global action appears only while jobs exist. Clamp capsule to visible ancestor
+  bounds as well as window/system bounds; leave the main capsule/system bars.
+- Preserve pending destination on return from a collection and reconcile native
+  tab/pager state after restoration, including retained roots. Reconciliation
+  is throttled; transient selection errors no longer hide the entire capsule.
+- Display actual duration from the local video via MediaMetadataRetriever on one
+  bounded background worker, using native record path/fallback confirmed in
+  CinemanaDownloadItem.b. Episode: S01E02 · 45m; movie: 2h 14m; size/quality
+  below. Memory-only bounded cache, weak row references and recycled-row token;
+  if unavailable, retain the episode number or omit the movie duration.
+  No network request, original cache/database writes or media modifications.
+- Verify on tablet: all three tabs including empty/live queue, scrolling to last
+  row, back from collection and all three capsule destinations, movie/episode
+  duration offline incl. recycled rows, rotation and RTL/LTR. Send Stage67
+  capsule/tab/reconcile/duration or Navigation56 log lines if a problem persists.
+  Local script + mocked Java checks only, not evidence of actual APK build/device.

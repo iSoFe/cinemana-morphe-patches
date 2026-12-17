@@ -207,11 +207,16 @@ public final class FloatingNavigation {
             for (View v : new ArrayList<>(insets.keySet())) {
                 if (!found.contains(v)) {
                     Padding saved = insets.remove(v);
-                    if (v != null && saved != null) saved.restore(v);
+                    if (v != null && saved != null) { saved.restore(v); if(v==host)log("Stage67 host inset restored"); }
                 }
             }
             int extra = dp(nav, HEIGHT + GAP + SAFE) + TransparentStatusBar.navigationOverlap(host);
             for (View v : found) {
+                if (Downloads65.ownsClearance(v)) {
+                    Padding saved = insets.remove(v);
+                    if (saved != null) saved.restore(v);
+                    continue;
+                }
                 Padding p = insets.get(v);
                 if (p == null) { p = new Padding(v); insets.put(v,p); }
                 p.apply(v, extra);
@@ -224,6 +229,7 @@ public final class FloatingNavigation {
             String name = v.getClass().getName();
             boolean pagerRecycler = v.getParent() instanceof View &&
                 ((View)v.getParent()).getClass().getName().equals("androidx.viewpager2.widget.ViewPager2");
+            if (Downloads65.ownsClearance(v)) { found.add(v); return; }
             if (v instanceof android.widget.ScrollView || name.endsWith("NestedScrollView") ||
                 (name.endsWith("RecyclerView") && !pagerRecycler &&
                     v.getHeight() >= Math.max(dp(v,160),host.getHeight()/3))) {

@@ -20,6 +20,9 @@ import java.util.concurrent.*;
 public final class Downloads65 {
     private static final String P="com.shabakaty.downloader.";
     private static final int ROW=0x7e650001, PAGE=0x7e650002, LIST=0x7e650003, INSIDE=0x7e650004;
+    private static final int CLEARANCE=0x7e670001;
+    // This scrollable already reserves room for both floating capsules.
+    static boolean ownsClearance(View v){return Boolean.TRUE.equals(v.getTag(CLEARANCE))&&enabled(v);}
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private static final Map<Object,Integer> RETURN=new WeakHashMap<>();
@@ -80,7 +83,7 @@ public final class Downloads65 {
         if(root.getResources().getConfiguration().smallestScreenWidthDp<600)return;
         ItemRow r=(ItemRow)root.getTag(ROW);
         if(r==null){r=new ItemRow(root);root.setTag(ROW,r);final ItemRow state=r;root.addOnLayoutChangeListener((v,l,t,rr,b,ol,ot,or,ob)->state.update());}
-        r.model=model;r.update();
+        r.model=model;r.nativeEpisodeText=r.episode.getText();r.nativeEpisodeVisibility=r.episode.getVisibility();r.update();
         if(r.active){r.applyContent();DownloadArtwork65.bind(r.art,model);}
     }catch(Throwable e){log("item bind "+e.getClass().getSimpleName());}}
     private static ViewGroup.LayoutParams constraint(int w,int h,String... pairs)throws Exception{
@@ -102,13 +105,13 @@ public final class Downloads65 {
         Row(ViewGroup r){root=r;direction=r.getLayoutDirection();originalBackground=r.getBackground();}
         void save(View... views){for(View v:views){if(v==null)throw new IllegalStateException("missing row view");old.put(v,v.getLayoutParams());}}
         void restore(){for(Map.Entry<View,ViewGroup.LayoutParams> e:old.entrySet())e.getKey().setLayoutParams(e.getValue());root.setLayoutDirection(direction);root.setBackground(originalBackground);if(nativeBottom!=null&&root.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){ViewGroup.MarginLayoutParams p=(ViewGroup.MarginLayoutParams)root.getLayoutParams();p.bottomMargin=nativeBottom;root.setLayoutParams(p);}}
-        void update(){boolean wanted=enabled(root);if(failed||wanted==active)return;active=wanted;try{if(wanted){root.setLayoutDirection(rtl(root)?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);root.setBackground(rounded(0xff10222c,dp(root,13)));if(root.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){ViewGroup.MarginLayoutParams p=(ViewGroup.MarginLayoutParams)root.getLayoutParams();if(nativeBottom==null)nativeBottom=p.bottomMargin;p.bottomMargin=Math.max(nativeBottom,dp(root,8));root.setLayoutParams(p);}apply();}else restore();}catch(Throwable e){failed=true;active=false;try{restore();}catch(Throwable ignored){}log("row restore "+e.getClass().getSimpleName());}}
+        void update(){boolean wanted=enabled(root);if(failed||wanted==active)return;active=wanted;try{if(wanted){root.setLayoutDirection(rtl(root)?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);root.setBackground(rounded(0xff10222c,dp(root,13)));if(root.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){ViewGroup.MarginLayoutParams p=(ViewGroup.MarginLayoutParams)root.getLayoutParams();if(nativeBottom==null)nativeBottom=p.bottomMargin;p.bottomMargin=this instanceof ItemRow?dp(root,8):Math.max(nativeBottom,dp(root,8));root.setLayoutParams(p);}apply();}else restore();}catch(Throwable e){failed=true;active=false;try{restore();}catch(Throwable ignored){}log("row restore "+e.getClass().getSimpleName());}}
         void apply()throws Exception{}
     }
     private static final class ItemRow extends Row {
         final View poster,play,button,rating,guideline;final TextView title,episode,size;final Artwork art;
         final float nativeAspect; final int oldPlay,oldRating,oldSizeGravity,oldSizeAlignment; final float oldTitle,oldEpisode,oldSize;
-        Object model;
+        Object model; CharSequence nativeEpisodeText=""; int nativeEpisodeVisibility=View.GONE;
         ItemRow(ViewGroup root)throws Exception{super(root);poster=find(root,"simpleDraweeView2");play=find(root,"imageView4");button=find(root,"download_button");rating=find(root,"download_rating_imdb");guideline=find(root,"guideline3");
             title=(TextView)find(root,"download_title");episode=(TextView)find(root,"download_season_and_episode");size=(TextView)find(root,"download_size");
             save(poster,button,title,episode,size,rating);nativeAspect=((Number)call(poster,"getAspectRatio")).floatValue();oldPlay=play.getVisibility();oldRating=rating.getVisibility();oldTitle=title.getTextSize();oldEpisode=episode.getTextSize();oldSize=size.getTextSize();oldSizeGravity=size.getGravity();oldSizeAlignment=size.getTextAlignment();
@@ -134,8 +137,13 @@ public final class Downloads65 {
             boolean inside=false;for(android.view.ViewParent p=root.getParent();p instanceof View;p=p.getParent()){if(Boolean.TRUE.equals(((View)p).getTag(INSIDE))){inside=true;break;}}
             if(inside&&"2".equals(str(model,"kind"))){title.setText(tr(root,"\u0627\u0644\u062d\u0644\u0642\u0629 ","Episode ")+str(model,"episodeNumber"));}else title.setText(str(model,"title"));
             if(!q.isEmpty())size.setText(base+"  •  "+q);
+            String prefix="";
+            if("2".equals(str(model,"kind"))){
+                try{prefix=String.valueOf(call(model,"a")).replace(" ","");}catch(Exception ignored){}
+            }
+            DownloadDuration67.bind(episode,prefix,str(model,"id"),str(model,"path"),num(model,"sizeMB"));
         }
-        @Override void restore(){super.restore();try{call(poster,"setAspectRatio",nativeAspect);}catch(Exception ignored){}play.setVisibility(oldPlay);rating.setVisibility(oldRating);title.setTextSize(0,oldTitle);episode.setTextSize(0,oldEpisode);size.setTextSize(0,oldSize);size.setGravity(oldSizeGravity);size.setTextAlignment(oldSizeAlignment);art.setVisibility(View.GONE);art.picture=null;art.key="";}
+        @Override void restore(){super.restore();try{call(poster,"setAspectRatio",nativeAspect);}catch(Exception ignored){}play.setVisibility(oldPlay);rating.setVisibility(oldRating);title.setTextSize(0,oldTitle);episode.setTextSize(0,oldEpisode);size.setTextSize(0,oldSize);size.setGravity(oldSizeGravity);size.setTextAlignment(oldSizeAlignment);DownloadDuration67.clear(episode);episode.setText(nativeEpisodeText);episode.setVisibility(nativeEpisodeVisibility);art.setVisibility(View.GONE);art.picture=null;art.key="";}
     }
     static final class Artwork extends View {
         Bitmap picture;String key="";final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
@@ -180,13 +188,18 @@ public final class Downloads65 {
     // Native tab handler selects pager; when returning from a collection, restore the actual page.
     public static void page(Object fragment){try{View view=(View)call(fragment,"getView");if(view!=null)pageView(fragment,view);}catch(Throwable e){log("page lifecycle "+e.getClass().getSimpleName());}}
     private static void pageView(Object fragment,View view){view.post(()->{try{
-        if(!attached(view)||!(view instanceof ViewGroup)||view.getTag(PAGE)!=null)return;
+        if(!(view instanceof ViewGroup))return;
+        if(!attached(view)){view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            public void onViewAttachedToWindow(View v){v.removeOnAttachStateChangeListener(this);pageView(fragment,v);}
+            public void onViewDetachedFromWindow(View v){}
+        });return;}
+        if(view.getTag(PAGE) instanceof Nav){((Nav)view.getTag(PAGE)).reconcile();return;}
         View pager=find(view,"downloads_viewpager"),tabs=find(view,"tabLayout"),create=find(view,"create_collection_button");
         if(pager==null||tabs==null||create==null)return;
         Object activity=call(fragment,"getActivity");Integer requested=RETURN.remove(activity);
         int selected=requested==null?((Number)call(pager,"getCurrentItem")).intValue():requested;
         if(enabled(view)){
-            Nav nav=new Nav(fragment,(ViewGroup)view,pager,tabs,create);view.setTag(PAGE,nav);nav.select(Math.min(selected,2));if(requested!=null&&selected<2){final int restore=selected;view.post(()->{if(nav.current==restore)nav.select(restore);});}log("page tab="+selected+" landscape");
+            Nav nav=new Nav(fragment,(ViewGroup)view,pager,tabs,create);view.setTag(PAGE,nav);nav.select(Math.min(selected,2));log("Stage67 page tab="+selected+" landscape");
         }else if(requested!=null){selectNative(pager,tabs,Math.min(requested,1));}
         else selectNative(pager,tabs,selected);
     }catch(Throwable e){log("page "+e.getClass().getSimpleName());}});}
@@ -215,10 +228,13 @@ public final class Downloads65 {
             int[] at=new int[2];l.getLocationOnScreen(at);
             int bottom=Math.min(visible.bottom,xy[1]+root.getHeight());
             if(android.os.Build.VERSION.SDK_INT>=23){WindowInsets insets=root.getRootWindowInsets();if(insets!=null){View decor=root.getRootView();int[] origin=new int[2];decor.getLocationOnScreen(origin);bottom=Math.min(bottom,origin[1]+decor.getHeight()-insets.getStableInsetBottom());}}
+            // The window can be taller than an ancestor's actual visible bounds.
+            Rect clipped=new Rect();android.graphics.Point offset=new android.graphics.Point();
+            if(root.getGlobalVisibleRect(clipped,offset))bottom=Math.min(bottom,clipped.bottom+xy[1]-offset.y);
             bottom-=dp(root,12);
             int top=Math.max(visible.top,xy[1]);
             float y=l.getTranslationY()+Math.max(top,bottom-l.getHeight())-at[1];
-            if(Math.abs(y-l.getTranslationY())>1){l.setTranslationY(y);log("Stage66 capsule y="+Math.round(y)+" bottom="+bottom+" height="+l.getHeight());}
+            if(Math.abs(y-l.getTranslationY())>1){l.setTranslationY(y);log("Stage67 capsule y="+Math.round(y)+" bottom="+bottom+" height="+l.getHeight());}
             return true;
         };
         l.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){root.getViewTreeObserver().addOnPreDrawListener(position);}public void onViewDetachedFromWindow(View v){if(root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnPreDrawListener(position);}});
@@ -227,21 +243,44 @@ public final class Downloads65 {
     }
     private static void highlight(LinearLayout capsule,int selected){for(int i=0;i<3;i++){View g=capsule.getChildAt(i);g.setSelected(i==selected);g.setBackground(i==selected?rounded(0xff344a57,dp(g,24)):null);g.invalidate();}}
     private static final class Nav {
-        final Object fragment;final ViewGroup root;final View pager,tabs,create,toolbar;final int toolbarHeight;final LinearLayout capsule;final ListView queue;final QueueAdapter adapter;int current=-1;boolean active=true;
+        final Object fragment;final ViewGroup root;final View pager,tabs,create,toolbar;final int toolbarHeight;final LinearLayout capsule;final ListView queue;final QueueAdapter adapter;int current=-1;boolean active=true;long lastRepair,lastCheck;int repairs;
         final Runnable refresh=new Runnable(){public void run(){if(!attached(root)||!active||current!=2)return;adapter.refresh();MAIN.postDelayed(this,1000);}};
         Nav(Object f,ViewGroup r,View p,View t,View c)throws Exception{fragment=f;root=r;pager=p;tabs=t;create=c;toolbar=find(root,"toolBar");toolbarHeight=toolbar==null?0:toolbar.getLayoutParams().height;root.setLayoutDirection(rtl(root)?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
-            queue=new ListView(root.getContext());queue.setBackgroundColor(BG);queue.setClipToPadding(false);queue.setPadding(dp(root,12),dp(root,8),dp(root,12),dp(root,174));queue.setDivider(null);adapter=new QueueAdapter(root);TextView all=label(root,tr(root,"\u0625\u064a\u0642\u0627\u0641 / \u0627\u0633\u062a\u0626\u0646\u0627\u0641 \u0627\u0644\u0643\u0644","Pause / resume all"),15,FG);all.setPadding(dp(root,16),dp(root,12),dp(root,16),dp(root,12));all.setOnClickListener(v->adapter.toggleAll());queue.addHeaderView(all,null,false);queue.setAdapter(adapter);
-            ViewGroup.MarginLayoutParams lp=overlayParams(root,-1,-1,Gravity.TOP|Gravity.START,0);lp.topMargin=dp(root,8);root.addView(queue,lp);queue.setVisibility(View.GONE);
+            queue=new ListView(root.getContext());queue.setBackgroundColor(0);queue.setTag(CLEARANCE,Boolean.TRUE);queue.setClipToPadding(false);queue.setPadding(dp(root,12),dp(root,8),dp(root,12),dp(root,174));queue.setDivider(null);adapter=new QueueAdapter(root);queue.setAdapter(adapter);
+            ViewGroup.MarginLayoutParams lp=overlayParams(root,-1,-1,Gravity.TOP|Gravity.START,0);lp.topMargin=0;lp.setMarginStart(0);lp.setMarginEnd(0);root.addView(queue,lp);queue.setVisibility(View.GONE);
             capsule=capsule(root,n->select(n));tabs.setVisibility(View.INVISIBLE);call(pager,"setUserInputEnabled",false);
-            root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){} public void onViewDetachedFromWindow(View v){MAIN.removeCallbacks(refresh);}});
+            final ViewTreeObserver.OnPreDrawListener sync=()->{reconcile();return true;};
+            root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){root.getViewTreeObserver().addOnPreDrawListener(sync);if(current==2&&active){MAIN.removeCallbacks(refresh);MAIN.post(refresh);}} public void onViewDetachedFromWindow(View v){MAIN.removeCallbacks(refresh);if(root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnPreDrawListener(sync);}});
+            if(attached(root))root.getViewTreeObserver().addOnPreDrawListener(sync);
             root.addOnLayoutChangeListener((v,l,tt,rr,b,ol,ot,or,ob)->{if(enabled(root)!=active){active=enabled(root);try{call(pager,"setUserInputEnabled",!active);}catch(Exception ignored){}capsule.setVisibility(active?View.VISIBLE:View.GONE);tabs.setVisibility(active?View.INVISIBLE:View.VISIBLE);select(current==2&&!active?0:current);}});
         }
-        void select(int n){try{if(n<0)n=0;current=n;MAIN.removeCallbacks(refresh);
+        void reconcile(){
+            if(!active||!root.isShown()||current<0)return;
+            long check=android.os.SystemClock.uptimeMillis();if(check-lastCheck<150)return;lastCheck=check;
+            try{
+                if(!Boolean.TRUE.equals(call(fragment,"isResumed")))return;
+                Object activity=call(fragment,"getActivity");
+                Integer requested=activity==null?null:RETURN.remove(activity);
+                if(requested!=null){log("Stage67 return tab="+requested);select(requested);return;}
+                if(capsule.getVisibility()!=View.VISIBLE)capsule.setVisibility(View.VISIBLE);
+                if(current<2&&(((Number)call(pager,"getCurrentItem")).intValue()!=current||
+                    ((Number)call(tabs,"getSelectedTabPosition")).intValue()!=current)){
+                    long now=android.os.SystemClock.uptimeMillis();
+                    if(repairs<8&&now-lastRepair>=100){lastRepair=now;repairs++;applySelection();root.postDelayed(()->root.invalidate(),180);}
+                }else repairs=0;
+            }catch(Throwable e){if(repairs++==0)log("Stage67 reconcile "+e.getClass().getSimpleName());}
+        }
+        void select(int n){current=Math.max(0,Math.min(n,active?2:1));repairs=0;lastRepair=0;lastCheck=0;applySelection();if(active)root.postDelayed(()->{reconcile();root.invalidate();},150);}
+        void applySelection(){int n=current;try{MAIN.removeCallbacks(refresh);
+            if(active){capsule.setVisibility(View.VISIBLE);tabs.setVisibility(View.INVISIBLE);}
+            highlight(capsule,n);
             if(toolbar!=null){ViewGroup.LayoutParams bar=toolbar.getLayoutParams();int height=active?(n==1?dp(root,40):0):toolbarHeight;if(bar.height!=height){bar.height=height;toolbar.setLayoutParams(bar);}}
             if(n<2){queue.setVisibility(View.GONE);pager.setVisibility(View.VISIBLE);selectNative(pager,tabs,n);create.animate().cancel();create.setVisibility(n==1?View.VISIBLE:View.INVISIBLE);create.setAlpha(n==1?1f:0f);}
             else{pager.setVisibility(View.INVISIBLE);create.setVisibility(View.INVISIBLE);queue.setVisibility(View.VISIBLE);adapter.refresh();MAIN.postDelayed(refresh,1000);}
-            highlight(capsule,n);
-        }catch(Throwable e){log("tab "+e.getClass().getSimpleName());pager.setVisibility(View.VISIBLE);queue.setVisibility(View.GONE);tabs.setVisibility(View.VISIBLE);capsule.setVisibility(View.GONE);}}
+        }catch(Throwable e){log("Stage67 tab "+n+" "+e.getClass().getSimpleName()+" "+e.getMessage());
+            // Do not discard the only way out of this tab on a transient native restore.
+            if(active){capsule.setVisibility(View.VISIBLE);tabs.setVisibility(View.INVISIBLE);}}
+        }
     }
     static final class Glyph extends View {
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final int type;
@@ -256,8 +295,8 @@ public final class Downloads65 {
     public static void listPage(Object fragment){try{View root=(View)call(fragment,"getView");if(root!=null)listView(fragment,root);}catch(Throwable e){log("list lifecycle "+e.getClass().getSimpleName());}}
     private static void listView(Object fragment,View root){root.post(()->{try{
         if(!attached(root))return;View recycler=find(root,"collections_recycler");boolean groups=recycler!=null;if(recycler==null)recycler=find(root,"downloads_recycler");if(recycler==null)return;
-        final View r=recycler;int bottom=r.getPaddingBottom(),originalTop=r.getPaddingTop();Object lm=call(r,"getLayoutManager");int spans=groups?num(lm,"X"):0;
-        if(root.getTag(LIST)==null){root.setTag(LIST,Boolean.TRUE);Runnable apply=()->{try{boolean wanted=enabled(root);int pad=wanted?Math.max(bottom,dp(root,174)):bottom;int top=wanted?dp(root,8):originalTop;if(Boolean.TRUE.equals(root.getTag(INSIDE))&&wanted)top=Math.max(top,r.getPaddingTop());if(r.getPaddingBottom()!=pad||r.getPaddingTop()!=top)r.setPadding(r.getPaddingLeft(),top,r.getPaddingRight(),pad);if(r instanceof ViewGroup)((ViewGroup)r).setClipToPadding(false);if(groups&&lm!=null&&spans>0){int target=wanted?1:spans;if(num(lm,"X")!=target)call(lm,"P1",target);}}catch(Throwable e){log("list "+e.getClass().getSimpleName());}};
+        final View r=recycler;r.setTag(CLEARANCE,Boolean.TRUE);int bottom=r.getPaddingBottom(),originalTop=r.getPaddingTop();Object lm=call(r,"getLayoutManager");int spans=groups?num(lm,"X"):0;
+        if(root.getTag(LIST)==null){root.setTag(LIST,Boolean.TRUE);Runnable apply=()->{try{boolean wanted=enabled(root);int pad=wanted?Math.max(bottom,dp(root,174)):bottom;int top=wanted?dp(root,groups?8:16):originalTop;if(Boolean.TRUE.equals(root.getTag(INSIDE))&&wanted)top=Math.max(top,r.getPaddingTop());if(r.getPaddingBottom()!=pad||r.getPaddingTop()!=top)r.setPadding(r.getPaddingLeft(),top,r.getPaddingRight(),pad);if(r instanceof ViewGroup)((ViewGroup)r).setClipToPadding(false);if(groups&&lm!=null&&spans>0){int target=wanted?1:spans;if(num(lm,"X")!=target)call(lm,"P1",target);}}catch(Throwable e){log("list "+e.getClass().getSimpleName());}};
             apply.run();root.addOnLayoutChangeListener((v,l,t,rr,b,ol,ot,or,ob)->apply.run());}
         if(groups||!enabled(root)||!(root instanceof ViewGroup)||root.getTag(PAGE)!=null)return;
         Object vm=call(fragment,"c2");Object g=f(vm,"g");if(g==null)return;root.setTag(INSIDE,Boolean.TRUE);
@@ -363,12 +402,13 @@ public final class Downloads65 {
             MAIN.post(()->{nativeJobs=next;polling=false;});});
         }
         void toggleAll(){boolean pause=false;for(SeasonDownload.Queue65 j:jobs)if(!j.paused){pause=true;break;}for(SeasonDownload.Queue65 j:jobs)if(j.paused==pause)j.toggle();refresh();}
-        @Override public int getCount(){return Math.max(1,jobs.size());}
-        @Override public Object getItem(int position){return jobs.isEmpty()?null:jobs.get(position);}
+        @Override public int getCount(){return jobs.isEmpty()?1:jobs.size()+1;}
+        @Override public Object getItem(int position){return jobs.isEmpty()||position==0?null:jobs.get(position-1);}
         @Override public long getItemId(int position){return position;}
         @Override public View getView(int position,View convert,ViewGroup parent){
             if(jobs.isEmpty()){TextView empty=label(base,tr(base,"\u0637\u0627\u0628\u0648\u0631 \u0627\u0644\u062a\u0646\u0632\u064a\u0644 \u0641\u0627\u0631\u063a","Download queue is empty"),16,SUB);empty.setPadding(dp(base,16),dp(base,32),dp(base,16),dp(base,32));return empty;}
-            SeasonDownload.Queue65 j=jobs.get(position);LinearLayout row=new LinearLayout(base.getContext());row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(base,8),dp(base,8),dp(base,8),dp(base,8));
+            if(position==0){TextView all=label(base,tr(base,"\u0625\u064a\u0642\u0627\u0641 / \u0627\u0633\u062a\u0626\u0646\u0627\u0641 \u0627\u0644\u0643\u0644","Pause / resume all"),15,FG);all.setPadding(dp(base,16),dp(base,12),dp(base,16),dp(base,12));all.setOnClickListener(v->toggleAll());return all;}
+            SeasonDownload.Queue65 j=jobs.get(position-1);LinearLayout row=new LinearLayout(base.getContext());row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(base,8),dp(base,8),dp(base,8),dp(base,8));
             LinearLayout details=new LinearLayout(base.getContext());details.setOrientation(LinearLayout.VERTICAL);TextView title=label(base,j.title+(j.episode.isEmpty()||"0".equals(j.episode)?"":"  •  S"+j.season+" E"+j.episode),16,FG);title.setMaxLines(1);title.setEllipsize(TextUtils.TruncateAt.END);details.addView(title);
             details.addView(label(base,j.description(rtl(base)),13,SUB));ProgressBar progress=new ProgressBar(base.getContext(),null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);progress.setProgress(j.percent);details.addView(progress,new LinearLayout.LayoutParams(-1,dp(base,5)));row.addView(details,new LinearLayout.LayoutParams(0,-2,1));
             TextView toggle=label(base,j.paused?"▶":"Ⅱ",21,FG);toggle.setGravity(Gravity.CENTER);toggle.setContentDescription(j.paused?tr(base,"\u0627\u0633\u062a\u0626\u0646\u0627\u0641","Resume"):tr(base,"\u0625\u064a\u0642\u0627\u0641 \u0645\u0624\u0642\u062a","Pause"));toggle.setOnClickListener(v->{j.toggle();refresh();});row.addView(toggle,new LinearLayout.LayoutParams(dp(base,44),dp(base,44)));
