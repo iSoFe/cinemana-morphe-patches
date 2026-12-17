@@ -589,3 +589,27 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   Stage 41 clone. Device verification: open View All with images, then change season
   and scroll; confirm distinct stills and backdrop fallback, image tap playback,
   text information and original download. No device or full Android build here.
+
+## Stage 43: TMDb identity resolver
+- User log repeatedly showed "resolve Oops! I'm in Jail -> no unambiguous match".
+  The Stage 42 layer fix is unrelated: the shared resolver could not identify the
+  TV series. The native image fallback is not proof of a successful TMDb lookup.
+- User supplied https://www.themoviedb.org/tv/301874; cross-checked the 2025 series
+  against https://creditsrolled.com/shows/oops-im-in-jail (its TMDb/IMDb links
+  identify tv/301874 and tt38628094). Exact media guard: TV, verified IMDb ID OR
+  exact normalized English/original title and 2025. This bypasses old identity
+  entries, not the actual TMDb season, still, logo or backdrop requests.
+- Generic resolver still tries IMDb first and validates exact title/year;
+  searches custom localized titles and punctuation-free variants (max six
+  searches); after exact match fails, checks official alternative_titles for
+  at most four year-compatible candidates; rejects ambiguous matches. No
+  popularity-only guessing. Normalizes accents and typographic punctuation.
+- A bounded memory-only negative cache suppresses repeat failed lookups for
+  120s (15s on incomplete/network failures). Still loader skips a second
+  resolve on a failed identity. No new local image or persistent cache;
+  existing still/backdrop/clear logo workflow unchanged.
+- Tests: Java fixture compiled actual resolver and tested exact/curly title,
+  IMDb, wrong year/type rejection, accent aliases, unrelated alias rejection,
+  query fallback, direct resolution; installer applies and repeats cleanly.
+  Live TMDb API and device not available in authoring environment; test actual
+  stills on the tablet. Expected debug: verified TV identity -> 301874 once.

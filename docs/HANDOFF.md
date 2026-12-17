@@ -1,3 +1,9 @@
+# UPDATE v17 (17 December 2026) - READ FIRST
+Stage 43 fixes failed TMDb identity lookup (Oops! I'm in Jail is directly mapped
+to the user-confirmed TMDb 301874 with year/title or verified IMDb tt38628094).
+Generic lookup also tries normalized queries and bounded alternative-title matching,
+with short-lived in-memory miss suppression. No layout or persistent cache changes.
+
 # UPDATE v16 (17 December 2026) - READ FIRST
 Stage 42 fixes TMDb episode images hidden below the native poster in the Stage 41
 View All dialog. Same TMDb resolver, fallback, cache, input and layout; only the image
