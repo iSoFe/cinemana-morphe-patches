@@ -1,3 +1,9 @@
+# UPDATE v20 (17 December 2026) - READ FIRST
+Stage 46 addresses the Stage 45 first-download null status reflection bug,
+restores the original hero circle, and moves quality into the dialog footer.
+The individual episode quality sheet and external cache remain deferred.
+
+
 # UPDATE v19 (17 December 2026) - READ FIRST
 Stage 45 adds the tablet-landscape season download picker with a single-job
 native completion gate, exact-or-lower quality, and explicit skip/stop policy.

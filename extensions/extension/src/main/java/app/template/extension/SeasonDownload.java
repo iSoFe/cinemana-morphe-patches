@@ -4,6 +4,8 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -24,7 +26,8 @@ public final class SeasonDownload {
     private static final String MODEL = "com.shabakaty.cinemana.domain.models.local.VideoModel";
     private static final String SCOPE = "com.shabakaty.cinemana.utils.download.IdleDownloadScope";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final Map<View,WeakReference<View>> OVERLAYS = new WeakHashMap<>();
+    static final String CIRCLE_TAG = "morphe_season_download_circle";
+    private static final Map<View,WeakReference<SeasonIcon>> OVERLAYS = new WeakHashMap<>();
     private static Batch active;
     private static Launch pending;
     private SeasonDownload() {}
@@ -34,8 +37,8 @@ public final class SeasonDownload {
             Object button = field(field(binding,"e0"),"S");
             if (!(button instanceof FrameLayout)) return;
             FrameLayout top = (FrameLayout) button;
-            WeakReference<View> ref = OVERLAYS.get(top);
-            View current = ref == null ? null : ref.get();
+            WeakReference<SeasonIcon> ref = OVERLAYS.get(top);
+            SeasonIcon current = ref == null ? null : ref.get();
             if (tablet(root)) {
                 try {
                     Object fragment=invokeStatic(P+"jl3","b",root);
@@ -43,20 +46,56 @@ public final class SeasonDownload {
                 } catch(Throwable ignored) {}
             }
             if (!tablet(root) || !"2".equals(str(model,"kind"))) {
-                if (current != null) top.removeView(current);
-                OVERLAYS.remove(top);
+                restore(top,current);
                 return;
             }
-            if (current != null && current.getParent() == top) return;
-            TextView cover = label(top.getContext(),"↓",25,Color.WHITE);
-            cover.setGravity(Gravity.CENTER);
+            // DetailsContent already owns the 48dp circular background. Put a transparent
+            // icon/touch target over that whole circle, not a second circle inside the 26dp
+            // native icon. The next bind can safely restore the actual native download button.
+            Object parent = top.getParent();
+            if (!(parent instanceof FrameLayout) || !CIRCLE_TAG.equals(((View)parent).getTag())) {
+                restore(top,current);
+                return;
+            }
+            FrameLayout circle = (FrameLayout)parent;
+            if (current != null && current.getParent() == circle) {
+                if(top.getAlpha()!=0f) top.setAlpha(0f);
+                return;
+            }
+            restore(top,current);
+            SeasonIcon cover = new SeasonIcon(top.getContext(),top.getAlpha());
             cover.setContentDescription("تنزيل الموسم");
-            cover.setBackground(shape(0xFF34434C, 100));
-            cover.setElevation(dp(top.getContext(),8));
             cover.setOnClickListener(v -> open(root));
-            top.addView(cover,new FrameLayout.LayoutParams(-1,-1));
-            OVERLAYS.put(top,new WeakReference<View>(cover));
+            circle.addView(cover,new FrameLayout.LayoutParams(-1,-1));
+            top.setAlpha(0f);
+            OVERLAYS.put(top,new WeakReference<>(cover));
         } catch (Throwable e) { log(root.getContext(),"install",e); }
+    }
+
+    private static void restore(View top, SeasonIcon overlay) {
+        if (overlay != null) {
+            if (overlay.getParent() instanceof ViewGroup) ((ViewGroup)overlay.getParent()).removeView(overlay);
+            top.setAlpha(overlay.originalAlpha);
+        }
+        OVERLAYS.remove(top);
+    }
+
+    /** A small crisp arrow, centered in the existing native action capsule. */
+    private static final class SeasonIcon extends View {
+        final float originalAlpha;
+        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        SeasonIcon(Context c,float alpha) {
+            super(c); originalAlpha=alpha;
+            paint.setColor(Color.WHITE); paint.setStrokeWidth(dp(c,2));
+            paint.setStrokeCap(Paint.Cap.ROUND); paint.setStyle(Paint.Style.STROKE);
+        }
+        @Override protected void onDraw(Canvas c) {
+            super.onDraw(c);
+            float x=getWidth()/2f,y=getHeight()/2f,h=dp(getContext(),8),w=dp(getContext(),5);
+            c.drawLine(x,y-h,x,y+h,paint);
+            c.drawLine(x-w,y+h-w,x,y+h,paint);
+            c.drawLine(x+w,y+h-w,x,y+h,paint);
+        }
     }
 
     private static boolean tablet(View v) {
@@ -95,6 +134,7 @@ public final class SeasonDownload {
         final int season; final Object current; final Context ctx;
         final List<CheckBox> checks=new ArrayList<>();
         int quality=1080;
+        boolean changingAll;
         Dialog dialog;
         TextView toggle, download;
         Picker(View r,Object f,Object v,int s,Object c,List<Object> items) {
@@ -112,20 +152,25 @@ public final class SeasonDownload {
             panel.addView(header);
             String series=str(current,"arTitle"); if(series.isEmpty())series=str(current,"enTitle");
             panel.addView(label(ctx,series+"  •  "+episodes.size()+" حلقة",14,0xFFABBBC5));
-            LinearLayout filter=row(ctx);
-            TextView qualityLabel=label(ctx,"الجودة",15,Color.WHITE);
-            filter.addView(qualityLabel,new LinearLayout.LayoutParams(0,-2,1));
-            TextView choose=action(ctx,"1080p  ▾",false);
+            TextView choose=action(ctx,"الجودة  1080p  ▾",false);
             choose.setOnClickListener(v->{
                 PopupMenu menu=new PopupMenu(ctx,choose);
                 for(int q:new int[]{1080,720,480,360}) menu.getMenu().add(0,q,0,q+"p");
-                menu.setOnMenuItemClickListener(i->{quality=i.getItemId();choose.setText(quality+"p  ▾");return true;});
+                menu.setOnMenuItemClickListener(i->{quality=i.getItemId();choose.setText("الجودة  "+quality+"p  ▾");return true;});
                 menu.show();
             });
-            filter.addView(choose);
-            panel.addView(filter);
             toggle=action(ctx,"إلغاء تحديد الكل",false);
-            toggle.setOnClickListener(v->{boolean pick=count()!=checks.size(); for(CheckBox b:checks)b.setChecked(pick);update();});
+            toggle.setOnClickListener(v->{
+                boolean pick=count()!=checks.size();
+                changingAll=true;
+                try {
+                    for(CheckBox b:checks) {
+                        if(b.isChecked()!=pick)b.setChecked(pick);
+                        b.jumpDrawablesToCurrentState();
+                    }
+                } finally {changingAll=false;}
+                update();
+            });
             panel.addView(toggle);
             ScrollView list=new ScrollView(ctx);
             LinearLayout body=new LinearLayout(ctx);body.setOrientation(LinearLayout.VERTICAL);
@@ -139,11 +184,12 @@ public final class SeasonDownload {
                     cb.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFFDAE7F1));
                     cb.setTextSize(15);cb.setChecked(true);cb.setGravity(Gravity.CENTER_VERTICAL);
                     cb.setPadding(dp(ctx,10),0,dp(ctx,10),0);
-                    cb.setBackground(shape(0xFF253640,12));
+                    cb.setBackground(shape(0xFF253640,dp(ctx,12)));
                     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(ctx,54),1);
                     lp.setMargins(dp(ctx,4),dp(ctx,4),dp(ctx,4),dp(ctx,4));
                     line.addView(cb,lp); checks.add(cb);
-                    cb.setOnCheckedChangeListener((b,on)->update());
+                    cb.setOnCheckedChangeListener((b,on)->{b.jumpDrawablesToCurrentState();if(!changingAll)update();});
+                    cb.jumpDrawablesToCurrentState();
                 }
                 if(i+1==episodes.size())line.addView(new View(ctx),new LinearLayout.LayoutParams(0,dp(ctx,54),1));
                 body.addView(line);
@@ -158,7 +204,14 @@ public final class SeasonDownload {
                 active=new Batch(root,fragment,vm,chosen,quality);
                 active.show();active.next();
             });
-            panel.addView(download); update(); display(dialog,panel,ctx);
+            LinearLayout footer=row(ctx);
+            LinearLayout.LayoutParams primary=new LinearLayout.LayoutParams(0,dp(ctx,48),1);
+            primary.setMargins(dp(ctx,8),dp(ctx,8),0,0);
+            footer.addView(download,primary);
+            LinearLayout.LayoutParams secondary=new LinearLayout.LayoutParams(-2,dp(ctx,48));
+            secondary.setMargins(0,dp(ctx,8),0,0);
+            footer.addView(choose,secondary);
+            panel.addView(footer); update(); display(dialog,panel,ctx);
         }
         int count(){int n=0;for(CheckBox b:checks)if(b.isChecked())n++;return n;}
         void update(){if(download==null)return;int n=count();toggle.setText(n==checks.size()?"إلغاء تحديد الكل":"تحديد الكل");
@@ -226,7 +279,12 @@ public final class SeasonDownload {
                 java.util.function.Consumer<Object> result=o->{
                     if(delivered.compareAndSet(false,true))MAIN.post(()->{
                         if(!live(token))return;
-                        try {invokeStatic(P+"j96","i",o);handle(token,o);}
+                        try {
+                            // A fresh episode has no database record; null is a valid successful
+                            // suspend result, NOT a missing method or Kotlin failure.
+                            if(o!=null)invokeStatic(P+"j96","i",o);
+                            handle(token,o);
+                        }
                         catch(Throwable e){fail("تعذر التحقق من التنزيل",e);}
                     });
                 };
@@ -245,9 +303,12 @@ public final class SeasonDownload {
             Object state=field(record,"z");
             String nativeState=record==null?null:state instanceof Enum?((Enum<?>)state).name():"UNKNOWN";
             switch(SeasonDownloadPolicy.status(nativeState,launched)){
-                case NEXT: index++;next();return;
+                case NEXT: DebugLog.log(ctx,"Season46: episode completed"); index++;next();return;
                 case STOP: fail("توقف تنزيل الحلقة "+str(selected.get(index),"episodeNummer")+" ("+nativeState+")",null);return;
-                case START: if(preparedModel==null)hydrate(token);else launchPrepared(token);return;
+                case START:
+                    if(preparedModel==null){DebugLog.log(ctx,"Season46: no download record; preparing episode");hydrate(token);}
+                    else launchPrepared(token);
+                    return;
                 case WAIT:
                     if(nativeState==null){
                         if(missingSince==0)missingSince=android.os.SystemClock.elapsedRealtime();
@@ -297,6 +358,7 @@ public final class SeasonDownload {
                 Launch l=new Launch(this,preparedModel,preparedQuality);pending=l;
                 try{construct(SCOPE,preparedModel,fragment);}finally{pending=null;}
                 if(!l.handled)throw new IllegalStateException("quality hook");
+                DebugLog.log(ctx,"Season46: native download requested "+preparedHeight+"p");
                 preparedModel=null;preparedQuality=null;
                 MAIN.postDelayed(()->poll(token),1800);
             }catch(Throwable e){fail("تعذر بدء التنزيل",e);}
@@ -327,13 +389,13 @@ public final class SeasonDownload {
     private static Object field(Object o,String n){if(o==null)return null;for(Class<?> c=o.getClass();c!=null;c=c.getSuperclass())try{Field f=c.getDeclaredField(n);f.setAccessible(true);return f.get(o);}catch(NoSuchFieldException e){}catch(Throwable e){return null;}return null;}
     private static String str(Object o,String n){Object v=field(o,n);return v==null?"":String.valueOf(v);}
     private static int num(String s){try{return Integer.parseInt(s);}catch(Exception e){return -1;}}
-    private static boolean matches(Class<?>[] p,Object[] a){if(p.length!=a.length)return false;for(int i=0;i<p.length;i++)if(a[i]==null||!p[i].isInstance(a[i]))return false;return true;}
+    private static boolean matches(Class<?>[] p,Object[] a){if(p.length!=a.length)return false;for(int i=0;i<p.length;i++)if(a[i]==null?p[i].isPrimitive():!p[i].isInstance(a[i]))return false;return true;}
     private static Object construct(String n,Object...a)throws Exception{for(Constructor<?> c:cls(n).getDeclaredConstructors())if(matches(c.getParameterTypes(),a)){c.setAccessible(true);return c.newInstance(a);}throw new NoSuchMethodException(n);}
     private static Object invokeStatic(String c,String n,Object...a)throws Exception{return invokeOn(cls(c),null,n,a);}
     private static Object invoke(Object o,String n,Object...a)throws Exception{if(o==null)throw new IllegalStateException(n);return invokeOn(o.getClass(),o,n,a);}
     private static Object invokeOn(Class<?> c,Object o,String n,Object[] a)throws Exception{
-        for(Method m:c.getMethods())if(m.getName().equals(n)&&matches(m.getParameterTypes(),a)){m.setAccessible(true);return m.invoke(o,a);}
-        for(Class<?> k=c;k!=null;k=k.getSuperclass())for(Method m:k.getDeclaredMethods())if(m.getName().equals(n)&&matches(m.getParameterTypes(),a)){m.setAccessible(true);return m.invoke(o,a);}
+        for(Method m:c.getMethods())if(m.getName().equals(n)&&(o!=null||Modifier.isStatic(m.getModifiers()))&&matches(m.getParameterTypes(),a)){m.setAccessible(true);return m.invoke(o,a);}
+        for(Class<?> k=c;k!=null;k=k.getSuperclass())for(Method m:k.getDeclaredMethods())if(m.getName().equals(n)&&(o!=null||Modifier.isStatic(m.getModifiers()))&&matches(m.getParameterTypes(),a)){m.setAccessible(true);return m.invoke(o,a);}
         throw new NoSuchMethodException(c.getName()+"."+n);
     }
     private static int dp(Context c,int n){return Math.round(c.getResources().getDisplayMetrics().density*n);}
@@ -344,5 +406,12 @@ public final class SeasonDownload {
     private static LinearLayout panel(Context c){LinearLayout l=new LinearLayout(c);l.setOrientation(LinearLayout.VERTICAL);l.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);l.setPadding(dp(c,20),dp(c,16),dp(c,20),dp(c,16));l.setBackground(shape(0xFF14252F,dp(c,22)));return l;}
     private static void display(Dialog d,LinearLayout p,Context c){d.requestWindowFeature(Window.FEATURE_NO_TITLE);d.setContentView(p);d.show();Window w=d.getWindow();if(w!=null){w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));w.setLayout(Math.min(dp(c,760),(int)(c.getResources().getDisplayMetrics().widthPixels*.86)),Math.min(dp(c,570),(int)(c.getResources().getDisplayMetrics().heightPixels*.88)));}}
     private static void toast(Context c,String s){Toast.makeText(c,s,Toast.LENGTH_LONG).show();}
-    private static void log(Context c,String where,Throwable e){DebugLog.log(c,"Season45: "+where+" "+e.getClass().getSimpleName());}
+    private static void log(Context c,String where,Throwable e){
+        Throwable cause=e;
+        while(cause instanceof InvocationTargetException && cause.getCause()!=null)cause=cause.getCause();
+        String detail=cause.getClass().getSimpleName();
+        if(cause instanceof NoSuchMethodException && cause.getMessage()!=null
+                && cause.getMessage().matches("[A-Za-z0-9_.$]+")) detail+=" "+cause.getMessage();
+        DebugLog.log(c,"Season46: "+where+" "+detail);
+    }
 }

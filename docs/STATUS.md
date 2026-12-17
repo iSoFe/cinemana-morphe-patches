@@ -659,3 +659,24 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Tested policy rules, compiled the Java implementation against Android API stubs,
   and tested installer repeat on an isolated Stage 44 clone.
   Real device transfer, UI and patched APK build still need verification.
+
+## Stage 46: season download hotfix
+- Stage 45 device log reported NoSuchMethodException before any download.
+  A never-downloaded episode normally yields a null DAO result; the original
+  reflective resolver rejected all null arguments, including ResultKt's
+  throwOnFailure(Object). Accept null for reference parameters and treat a
+  null status record as successful absence, for both immediate and resumed
+  coroutine returns. Keep the strict native COMPLETED gate.
+- Preserve the original 48dp circular hero action; render a crisp centered
+  arrow and full-circle tap target without the extra nested background.
+  Restore the native control for non-tablet-TV views.
+- Move the quality selector beside the main download action in the footer.
+  Bulk selection skips per-item footer recomputation and jumps native checkbox
+  drawables to their final state. No layout animation on selection.
+- Debug output now identifies preparation/native start/completion and names
+  the failing reflective method when available, without dumping URLs or IDs.
+- Tested the actual batch class using mock native API classes and Android
+  stubs: immediate and suspended null results, metadata/quality, 1080->720,
+  no next transfer until native COMPLETED, and the original quality hook
+  ignored outside the batch. Installer applies/repeats on Stage 45.
+  Native device downloads and real Android rendering remain unverified.

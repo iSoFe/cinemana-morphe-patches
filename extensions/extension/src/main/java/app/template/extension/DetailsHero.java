@@ -67,8 +67,10 @@ public final class DetailsHero {
             final View root = rootOf(binding);
             if (root == null) return;
             dbg(root.getContext(), 0, "DetailsHero: hook reached");
-            root.post(() -> SeasonDownload.bind(root, binding, findModel(binding)));
-            if (!isTabletLandscape(root.getContext())) return;
+            if (!isTabletLandscape(root.getContext())) {
+                root.post(() -> SeasonDownload.bind(root, binding, null));
+                return;
+            }
             // A posted bind normally runs first. If drawing wins the race, perform the SAME
             // synchronous setup before the first frame, not just cancel an arbitrary frame.
             final Runnable prepare = new Runnable() {
@@ -94,6 +96,7 @@ public final class DetailsHero {
                         DetailsBars.apply(page);
                         SeasonSelector.capture(page, binding, model);
                         DetailsContent.apply(page, media, title, story, model == null ? null : TmdbImages.field(model, "duration"));
+                        SeasonDownload.bind(page, binding, model);
                         DetailsBackdrop.apply(page, media);
                         if (media != null) EpisodeStills.refresh(page);
                     } catch (Throwable error) {

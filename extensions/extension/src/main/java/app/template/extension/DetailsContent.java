@@ -353,6 +353,7 @@ final class DetailsContent {
                 detach(button);
                 FrameLayout circle = new FrameLayout(context);
                 circle.setBackground(circle(0x2EFFFFFF));
+                circle.setTag(SeasonDownload.CIRCLE_TAG);
                 circle.addView(button, new FrameLayout.LayoutParams(dp(context, 26), dp(context, 26), Gravity.CENTER));
                 circle.setOnClickListener(new View.OnClickListener() {
                     @Override
