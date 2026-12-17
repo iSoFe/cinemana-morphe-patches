@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T19:12:23",
-  "description": "## [1.42.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.2...v1.42.3) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **downloads:** correct tab restore, RTL and native queue cancellation (stage 67b) ([94e5f88](https://github.com/iSoFe/cinemana-morphe-patches/commit/94e5f8855ae3be861d112f5e711dce43aa2809c4))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.42.3/patches-1.42.3.mpp",
+  "created_at": "2026-12-17T19:46:25",
+  "description": "## [1.42.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.3...v1.42.4) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **downloads:** repair collection lifecycle and add UI diagnostics (stage 67c) ([00b5812](https://github.com/iSoFe/cinemana-morphe-patches/commit/00b58127b5f4d52afbe9db8a8e76356bb469d05d))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.42.4/patches-1.42.4.mpp",
   "signature_download_url": "",
-  "version": "1.42.3"
+  "version": "1.42.4"
 }
