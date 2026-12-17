@@ -34,7 +34,7 @@ private object CategoryFilters54 : Fingerprint(
 private object CategoryMediaTab54 : Fingerprint(
     definingClass = "Lcom/google/android/material/tabs/TabLayout;",
     name = "j",
-    parameters = listOf("Lcom/google/android/material/tabs/TabLayout\\$f;", "Z"),
+    parameters = listOf("Lcom/google/android/material/tabs/TabLayout\$f;", "Z"),
 )
 private object CategorySpan54 : Fingerprint(
     definingClass = "Lcom/shabakaty/downloader/fo3;",

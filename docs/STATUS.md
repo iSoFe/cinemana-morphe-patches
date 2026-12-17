@@ -872,3 +872,10 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   real tablet verification are still required. Test different categories
   and filters, scrolling/pagination, a poster click, back navigation,
   rotation and fast switching on device.
+
+### Stage 54 build follow-up
+- GitHub Actions compileKotlin failed at CategoriesGridPatch.kt:37 because
+  the nested TabLayout class descriptor had two backslashes before the dollar
+  sign. Kotlin interpreted the dollar sign as interpolation of unresolved f.
+- Corrected to the literal escaped dollar sign in the descriptor. No UI or
+  native behavior changes. Local installer checks passed; CI build pending.

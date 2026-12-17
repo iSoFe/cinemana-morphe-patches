@@ -1,3 +1,8 @@
+# Stage 54 build follow-up
+CI reported unresolved reference f in CategoriesGridPatch.kt:37.
+The nested TabLayout class descriptor now uses a single Kotlin dollar escape.
+No feature changes. Re-run CI after applying the fix.
+
 # UPDATE v28 (17 December 2026) - READ FIRST
 Stage 54 replaces the landscape tablet categories page with the user's
 right-sidebar design. Real category detail fragment ox is embedded in bx's
