@@ -1,3 +1,9 @@
+## [1.42.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.4...v1.42.5) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **downloads:** protect completed records on service disconnect (stage 68) ([7ade1ff](https://github.com/iSoFe/cinemana-morphe-patches/commit/7ade1ff7b21c1961552a153e8d5eb9ba648971f3))
+
 ## [1.42.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.3...v1.42.4) (2026-12-17)
 
 ### 🐛 Bug Fixes
