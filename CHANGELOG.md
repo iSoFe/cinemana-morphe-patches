@@ -1,3 +1,9 @@
+## [1.31.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.31.0...v1.31.1) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **details:** repair season download null status and footer ([e129991](https://github.com/iSoFe/cinemana-morphe-patches/commit/e129991882ceb494020eba518771657311bce1e9))
+
 ## [1.31.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.30.3...v1.31.0) (2026-12-17)
 
 ### ✨ New Features
