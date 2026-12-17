@@ -1,3 +1,9 @@
+## [1.31.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.30.3...v1.31.0) (2026-12-17)
+
+### ✨ New Features
+
+* **details:** sequential season download picker ([7ca7b2e](https://github.com/iSoFe/cinemana-morphe-patches/commit/7ca7b2e479283e01566f9ec9216a165782379f84))
+
 ## [1.30.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.30.2...v1.30.3) (2026-12-17)
 
 ### 🐛 Bug Fixes
