@@ -1,3 +1,14 @@
+# Stage 70a — image queue and free shared cache preparation
+User explicitly approves free-only performance work; preserve artwork quality
+and previous stages. TmdbImages and EpisodeStills now bound/cancel stale queued
+requests, prune only our metadata, and log timing/size; unchanged image sizes,
+offline artwork and native downloader. Optional remote client defaults OFF
+until verified deployment. Worker+D1 schema/manual GitHub workflow in
+services/tmdb-cache, see README for once-only owner setup and Stage70b activation.
+No server deployed and no new API key added. Respect TMDb licensing and keep
+the Cloudflare account Free. Local Java stub/queue and Node fixtures only,
+not Android CI, live Cloudflare or device measurements. See STATUS Stage70a.
+
 # Stage 69 — Minimal full-width account page
 Stage 68 initially accepted by user: several background/foreground cycles
 without the completed-download bug. Keep existing patch intact.

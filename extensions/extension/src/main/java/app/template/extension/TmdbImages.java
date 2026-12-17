@@ -25,7 +25,12 @@ final class TmdbImages {
     private static final String PREFS = "cinemana_tmdb_v34";
     private static final long HOUR = 3600000L;
     private static final ExecutorService HERO = Executors.newFixedThreadPool(2);
-    private static final ExecutorService EPISODES = Executors.newFixedThreadPool(4);
+    // Separate bounded episode queue, so recycled cards cannot flood the network.
+    private static final ThreadPoolExecutor EPISODES = new ThreadPoolExecutor(4,4,0L,
+            TimeUnit.MILLISECONDS,new ArrayBlockingQueue<>(32));
+    private static final long DETAIL_TTL = 12*HOUR, SEASON_TTL = 3*HOUR;
+    private static final long STALE_ARTWORK = 7*24*HOUR;
+    private static final java.util.concurrent.atomic.AtomicLong PREF_TRIM = new java.util.concurrent.atomic.AtomicLong();
     private static final ConcurrentHashMap<String, FutureTask<Object>> IN_FLIGHT = new ConcurrentHashMap<>();
     private static final LruCache<String, Bitmap> MEMORY = new LruCache<String, Bitmap>(32 * 1024 * 1024) {
         @Override protected int sizeOf(String k, Bitmap v) { return v.getByteCount(); }
@@ -121,7 +126,14 @@ final class TmdbImages {
     }
 
     static void hero(Runnable action) { HERO.execute(action); }
-    static void episode(Runnable action) { EPISODES.execute(action); }
+    static Future<?> episode(Runnable action) {
+        try { return EPISODES.submit(action); } catch(RejectedExecutionException e) { return null; }
+    }
+    static void cancelEpisode(Future<?> task) {
+        if(task==null)return;
+        task.cancel(false);
+        if(task instanceof Runnable)EPISODES.remove((Runnable)task);
+    }
 
     static String field(Object o, String name) {
         if (o == null) return "";
@@ -362,6 +374,22 @@ final class TmdbImages {
             if(again!=null) return again;
             Long recent=RESOLVE_MISSES.get(missKey);
             if(recent!=null && recent>System.currentTimeMillis()) return null;
+            if(TmdbRemote70.enabled()) try {
+                long started=android.os.SystemClock.elapsedRealtime();
+                JSONObject bundle=TmdbRemote70.bundle(m);
+                JSONObject identity=bundle.optJSONObject("identity");
+                if(identity!=null && (m.tv?"tv":"movie").equals(identity.optString("type"))
+                        && identity.optLong("id",0)>0) {
+                    String type=identity.optString("type"); long n=identity.optLong("id");
+                    JSONObject d=bundle.optJSONObject("detail"), season=bundle.optJSONObject("season");
+                    if(d!=null && d.optLong("id",0)==n)
+                        save(c,"json|"+detailRoute(type,n),d);
+                    if(m.tv && m.season>0 && season!=null && season.optInt("season_number",-1)==m.season)
+                        save(c,"json|"+seasonRoute(n,m.season),season);
+                    save(c,key,identity); RESOLVE_MISSES.remove(missKey);
+                    log(c,"Stage70 bundle "+(android.os.SystemClock.elapsedRealtime()-started)+"ms"); return identity;
+                }
+            } catch(Exception ignored) { /* local/native fallback remains available */ }
             Resolution result=resolveUncached(m,(route,ttl)->request(c,route,ttl));
             JSONObject found=result.identity;
             if(found!=null) {
@@ -378,8 +406,21 @@ final class TmdbImages {
     private static JSONObject detail(Context c, Media m) throws Exception {
         JSONObject id = resolve(c,m);
         if (id == null) return null;
-        return request(c,"/"+id.optString("type")+"/"+id.optLong("id")
-                +"?append_to_response=images&include_image_language=ar,en,null&language=en-US",3*HOUR);
+        return artworkRequest(c,detailRoute(id.optString("type"),id.optLong("id")),DETAIL_TTL);
+    }
+    private static String detailRoute(String type,long id) {
+        return "/"+type+"/"+id+"?append_to_response=images&include_image_language=ar,en,null&language=en-US";
+    }
+    private static String seasonRoute(long id,int season) {
+        return "/tv/"+id+"/season/"+season+"?language=en-US";
+    }
+    private static JSONObject artworkRequest(Context c,String route,long ttl)throws Exception {
+        try { return request(c,route,ttl); }
+        catch(Exception e) {
+            JSONObject stale=read(c,"json|"+route,STALE_ARTWORK);
+            if(stale!=null)return stale;
+            throw e;
+        }
     }
     private static String backdrop(JSONObject d) {
         if (d == null) return "";
@@ -428,7 +469,7 @@ final class TmdbImages {
         String p = "";
         if ("tv".equals(id.optString("type"))) {
             try {
-                JSONObject data = request(c,"/tv/"+id.optLong("id")+"/season/"+season+"?language=en-US",3*HOUR);
+                JSONObject data = artworkRequest(c,seasonRoute(id.optLong("id"),season),SEASON_TTL);
                 JSONArray rows = data.optJSONArray("episodes");
                 if (rows != null) for(int i=0;i<rows.length();i++) {
                     JSONObject row = rows.optJSONObject(i);
@@ -469,7 +510,41 @@ final class TmdbImages {
             return new JSONObject(v.substring(split+1));
         } catch(Exception ignored) { return null; }
     }
-    private static void save(Context c,String k,JSONObject j) { prefs(c).edit().putString(k,System.currentTimeMillis()+"|"+j).apply(); }
+    private static synchronized void save(Context c,String k,JSONObject j) {
+        prefs(c).edit().putString(k,System.currentTimeMillis()+"|"+j).apply();
+        trimMetadata(c);
+    }
+    // Only our metadata prefs. Never touch native Cinemana or persistent downloads art.
+    private static void trimMetadata(Context c) {
+        long now=System.currentTimeMillis(), next=PREF_TRIM.get();
+        if(now<next||!PREF_TRIM.compareAndSet(next,now+60000L))return;
+        SharedPreferences p=prefs(c);
+        ArrayList<Map.Entry<String,?>> entries=new ArrayList<>(p.getAll().entrySet());
+        long total=0; SharedPreferences.Editor edit=p.edit();
+        ArrayList<Map.Entry<String,?>> retained=new ArrayList<>();
+        for(Map.Entry<String,?> e:entries){
+            if(!(e.getValue() instanceof String))continue;
+            if(!e.getKey().startsWith("json|")&&!e.getKey().startsWith("id44|"))continue;
+            String v=(String)e.getValue();
+            long timestamp=timestamp(v);
+            long maxAge=e.getKey().startsWith("id44|")?30*24*HOUR:STALE_ARTWORK;
+            if(timestamp<=0||now-timestamp>maxAge){edit.remove(e.getKey());continue;}
+            total+=2L*(e.getKey().length()+v.length());retained.add(e);
+        }
+        // Bound metadata independently of the existing 128 MiB encoded image cache.
+        if(total>8L*1024*1024||retained.size()>2500){
+            retained.sort(Comparator.comparingLong(e->timestamp((String)e.getValue())));
+            int left=retained.size();
+            for(Map.Entry<String,?> e:retained){
+                if(total<=6L*1024*1024&&left<=2000)break;
+                edit.remove(e.getKey());total-=2L*(e.getKey().length()+((String)e.getValue()).length());left--;
+            }
+        }
+        edit.apply();
+    }
+    private static long timestamp(String v){
+        try{return Long.parseLong(v.substring(0,v.indexOf('|')));}catch(Exception e){return 0;}
+    }
     private static JSONObject request(Context c,String route,long ttl) throws Exception {
         String k="json|"+route;
         JSONObject cached=read(c,k,ttl);
@@ -477,9 +552,16 @@ final class TmdbImages {
         return once(k,()->{
             JSONObject a=read(c,k,ttl);
             if(a!=null) return a;
-            String url=API+route+(route.contains("?")?"&":"?")+"api_key="+KEY;
-            JSONObject j=new JSONObject(new String(bytes(url,4*1024*1024),"UTF-8"));
-            save(c,k,j); return j;
+            long started=android.os.SystemClock.elapsedRealtime();
+            JSONObject j;
+            if(TmdbRemote70.enabled()) j=TmdbRemote70.lookup(route);
+            else {
+                String url=API+route+(route.contains("?")?"&":"?")+"api_key="+KEY;
+                j=new JSONObject(new String(bytes(url,4*1024*1024),"UTF-8"));
+            }
+            save(c,k,j);
+            log(c,"Stage70 metadata "+(android.os.SystemClock.elapsedRealtime()-started)+"ms");
+            return j;
         });
     }
     @SuppressWarnings("unchecked")
@@ -509,7 +591,9 @@ final class TmdbImages {
             }
             File tmp=File.createTempFile("tmdb34tmp_",".part",c.getCacheDir());
             try {
+                long started=android.os.SystemClock.elapsedRealtime();
                 byte[] data=bytes(url,12*1024*1024);
+                log(c,"Stage70 image "+(android.os.SystemClock.elapsedRealtime()-started)+"ms "+data.length+"B");
                 try(FileOutputStream out=new FileOutputStream(tmp)) { out.write(data); }
                 a=decode(tmp,width);
                 if(a!=null) {
@@ -535,9 +619,10 @@ final class TmdbImages {
         Arrays.sort(files,Comparator.comparingLong(File::lastModified));
         for(File f:files) { long length=f.length(); if(f.delete()) total-=length; if(total<=100L*1024*1024) break; }
     }
-    private static byte[] bytes(String url,int max) throws Exception {
+    private static byte[] bytes(String url,int max) throws Exception {return bytes(url,max,5000,8000);}
+    static byte[] bytes(String url,int max,int connectTimeout,int readTimeout) throws Exception {
         HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();
-        conn.setConnectTimeout(5000); conn.setReadTimeout(8000);
+        conn.setConnectTimeout(connectTimeout); conn.setReadTimeout(readTimeout);
         try {
             int status=conn.getResponseCode();
             if(status!=200) throw new IOException("HTTP "+status);

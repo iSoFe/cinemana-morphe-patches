@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import worker,{parseRoute,identify,project} from "./worker.mjs";
+test("route allowlist and canonicalization",()=>{
+  assert.equal(parseRoute("/search/tv?language=en-US&query=Test&first_air_date_year=2024").route,
+    "/search/tv?query=Test&language=en-US&first_air_date_year=2024");
+  for(const p of ["https://evil.test/x","//evil.test/","/account/123","/tv/1?api_key=foo","/search/tv?query=X&query=Y&language=ar","/tv/1?language=en-US&include_image_language=ar","/tv/1/season/-1?language=en-US"])
+    assert.throws(()=>parseRoute(p));
+});
+test("verified identity, ambiguous and incomplete results",async()=>{
+  const m={type:"tv",title:"Test",year:"2024",aliases:["Test"],imdb:[]};
+  const row={id:10,name:"Test",first_air_date:"2024-01-01"};
+  assert.deepEqual(await identify(m,async()=>({total_results:1,results:[row]})),{id:10,type:"tv"});
+  assert.equal(await identify(m,async()=>({total_results:2,results:[row,{...row,id:11}]})),null);
+  assert.equal(await identify(m,async()=>({total_results:99,results:[row]})),null);
+  assert.deepEqual(await identify({...m,imdb:["tt123"]},async()=>({tv_episode_results:[{show_id:77},{show_id:77}]})),{id:77,type:"tv"});
+});
+test("projection preserves paths and language order, excludes unrelated fields",()=>{
+  const d=project("detail",{id:1,backdrop_path:"/a.jpg",overview:"remove",images:{logos:[{file_path:"/b.svg",iso_639_1:"ar"},{file_path:"/c.png",iso_639_1:"en"}]}});
+  assert.equal(d.overview,undefined);assert.deepEqual(d.images.logos.map(x=>x.file_path),["/b.svg","/c.png"]);
+  assert.deepEqual(project("season",{season_number:2,episodes:[{episode_number:1,still_path:"/s.jpg",name:"unused"}]}),
+    {season_number:2,episodes:[{episode_number:1,still_path:"/s.jpg"}]});
+});
+function fakeDB(){
+  const cache=new Map(),budgets=new Map();
+  return {cache,budgets,prepare(sql){return {bind(...args){return {
+    async first(){if(sql.startsWith("SELECT"))return cache.get(args[0]);
+      if(sql.includes("INSERT INTO budget")){let n=budgets.get(args[0])||0;if(n>=args[1])return null;budgets.set(args[0],n+1);return {used:n+1};}
+      throw new Error(sql);},
+    async run(){if(sql.includes("INSERT INTO cache"))cache.set(args[0],{body:args[1],expires:args[2]});return {};}
+  };}};}};
+}
+test("two devices reuse shared identity, artwork and season; no repeated upstream",async()=>{
+  const DB=fakeDB(),env={DB,TMDB_TOKEN:"fixture"},ctx={waitUntil(){}};
+  const original=globalThis.fetch;let count=0;
+  globalThis.fetch=async url=>{count++;const p=new URL(url).pathname;
+    const response=p.includes("/find/")?{tv_results:[{id:42}]}:
+      p.includes("/season/")?{season_number:1,episodes:[{episode_number:1,still_path:"/still.jpg"}]}:
+      {id:42,backdrop_path:"/bg.jpg",images:{logos:[]}};
+    return Response.json(response);};
+  try{
+    const q={type:"tv",title:"Test",year:"2024",season:1,aliases:["Test"],imdb:["tt123"]};
+    const req=()=>new Request("https://test.workers.dev/v1/bundle?q="+encodeURIComponent(JSON.stringify(q)));
+    const first=await (await worker.fetch(req(),env,ctx)).json();
+    assert.equal(first.identity.id,42);assert.equal(first.season.episodes[0].still_path,"/still.jpg");
+    assert.equal(count,3);
+    assert.deepEqual(await (await worker.fetch(req(),env,ctx)).json(),first);
+    assert.equal(count,3);
+    // Hard free-budget cap blocks fresh upstream work.
+    DB.budgets.set("d:"+Math.floor(Date.now()/86400000),5000);
+    const r=await worker.fetch(new Request("https://test.workers.dev/v1/lookup?route="+encodeURIComponent("/tv/999?language=en-US")),env,ctx);
+    assert.equal(r.status,429);assert.equal(count,3);
+  }finally{globalThis.fetch=original;}
+});

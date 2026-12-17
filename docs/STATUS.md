@@ -1236,3 +1236,45 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   compile/lifecycle test (row order, native callback, localized dialog,
   visibility and idempotence), and isolated git script checks passed.
   These are not an Android/Morphe build or device result.
+
+### Stage 70a: preserve artwork quality, bound local work, prepare shared cache
+- User approved $0-only, no degradation of existing image quality/downloads.
+  Source inspection found sequential Stage44 matching, 2 hero and 4 episode
+  workers, unbounded episode queue, full-response SharedPreferences, and
+  encoded image fallback to original. No actual timing measurements yet.
+- Keep exact image URL sizes (w1280 backdrop, w500 logo, w780 still, native
+  original-size fallback), decode/cache limits, original native placeholder,
+  playback, download pipeline and Stage65 offline artwork files. Do not touch
+  the native Cinemana cache. Avoid changing image quality while measuring.
+- EpisodeStills cancels obsolete queued tasks on recycled/rebound cards,
+  uses a per-request generation and 4 active/32 pending executor. Saturation
+  preserves native poster and has at most two short attached-view retries.
+  No cancellation of active native download tasks. Own metadata is pruned
+  every minute at most, 8 MiB approximate soft target (6 MiB after trim),
+  30-day identities and 7-day metadata retention. Details refresh every
+  12h; seasons retain 3h refresh. Stale successful artwork metadata may be
+  used up to 7 days after transient lookup error; not used for identity
+  decisions. New bounded Stage70 metadata/image elapsed/size log messages
+  omit titles, account data, URLs and credentials. All earlier hooks intact.
+- Prepared optional TmdbRemote70 client and services/tmdb-cache Worker/D1
+  schema, Node tests, manual GitHub Actions deploy workflow. ENDPOINT intentionally
+  empty until owner sets up a Free account/valid API token and accepts terms.
+  While empty, existing TMDb direct path remains active and old credential
+  remains in the pre-existing source; no new credential added. Stage70b must
+  verify the live Worker then set the public URL and remove the embedded key.
+  No claim of deployment or capacity/latency measurement.
+- Worker validates route/parameters, projects image refs and matching fields,
+  caches verified IMDb/title-year fast paths and bundles details + season.
+  Complicated cases use existing conservative Java matching on cached
+  allowlisted lookup responses. Local-first; errors never require paid plan.
+  Cap upstream misses 5,000/day and 240/minute; indexed cache, expiry, bounded
+  six-hour cleanup, per-isolate coalescing (not global guarantee). URL/path
+  validation, no binary image or account/token data storage. Worker Free cap
+  100k req/day; D1 Free 5M rows read/100k written per day/500MB per DB.
+  Actual usage, regional latency and TMDb terms must be verified; no
+  provider is guaranteed free/available forever. See service README.
+- Local tests: Java stub compile and actual bounded queue fixture, Node
+  route/projection/identity/cache/budget fixtures, shell diff checks. Android
+  build and device test pending. Test cold/warm pages, fast scrolling,
+  backdrop/clear logo/episode images, offline downloaded episodes, stage68
+  completed downloads, and Stage69 account layout. Send Stage70 timing log.
