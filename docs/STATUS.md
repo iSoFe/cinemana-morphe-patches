@@ -1192,3 +1192,47 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   their native states and controls. Send live log if a problem remains.
   Local APK bytecode inspection, control-flow fixture and script checks only;
   Morphe CI build and device verification pending.
+
+- Stage 68 device follow-up: user repeated app background/foreground several
+  times and did not reproduce the original completed-download status problem.
+  New log showed background/foreground activity without the earlier error
+  indicators; preliminary acceptance, continue observing in normal use.
+
+### Stage 69: minimal full-width account page
+- User approved the refined visual concept: preserve the original account
+  content/order, full width (16dp side margins), dark neutral inset groups,
+  modern single-color outline icons without colored backgrounds, compact
+  native profile/QR/edit, share, Discover, logout, and unchanged navigation.
+  The sole new entry is Morphe settings, between native Settings and Help.
+  The actual preference screen/control design remains deferred; the new entry
+  opens a localized informational dialog, not fake feature toggles.
+- Inspected 5.3.3 fragment_profile variants res/DU.xml and res/aj1.xml,
+  profile_item_layout res/mQ.xml, discover_more_apps_layout res/7U.xml and
+  jg3.onViewCreated(View,Bundle), which has one return and receives the
+  installed native hierarchy in p1. New independent default-on
+  AccountLayoutPatch injects AccountLayout69.install at that return only.
+- Existing native ConstraintLayout hierarchy and all native data binding,
+  row/view identities, click handlers, authentication/guest availability,
+  account edit, QR, notification/subscription/download/list/settings/help,
+  share, Discover and logout routes stay native. Adjust existing margins,
+  padding, minimum row height, background and icons. Group corners follow
+  visible native rows; 1dp separation. Profile surface follows native avatar
+  bounds. New row uses generated ID and validated parent/constraint chain;
+  restore help's original anchor on failure. Discover retains native labels
+  and CardView destination; its three decorative promo logos are replaced
+  visually by one outline grid. No reparenting, network, storage, database,
+  download engine, settings behavior or changes to existing patches.
+- Native scrolling/navigation capsule and version label unchanged. RTL
+  relative margins/compound drawables and direction-aware chevron, localized
+  new entry (Arabic/English). Layout works on both tablet and phone with no
+  artificial maximum width; actual orientation/font scaling testing pending.
+  One local layout listener invalidates profile surface and updates group
+  corners only when visibility changes. No polling.
+- Test actual device: compare account page in Arabic/English, landscape/
+  portrait, long username, signed-in/guest, logout/login/QR/edit, every
+  original row and return, share/Discover, scroll to version/capsule, new
+  Morphe dialog, rotation and repeated visits (no duplicate row). If error
+  send screenshot and Account69 log. Local APK static checks, Java mock
+  compile/lifecycle test (row order, native callback, localized dialog,
+  visibility and idempotence), and isolated git script checks passed.
+  These are not an Android/Morphe build or device result.

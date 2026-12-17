@@ -1,3 +1,16 @@
+# Stage 69 — Minimal full-width account page
+Stage 68 initially accepted by user: several background/foreground cycles
+without the completed-download bug. Keep existing patch intact.
+AccountLayoutPatch hooks jg3.onViewCreated p1; AccountLayout69 styles only the
+native profile hierarchy, 16dp margins, monochrome outline icons and grouped
+surface, original order and native callbacks. Both profile XML variants
+verified. All original options stay; Morphe settings is the sole new entry
+after Settings and shows an explanatory dialog until its preferences are
+separately approved. Discover native destination/labels kept, decorative logos
+replaced by grid icon. No UI outside account, data or queue changes.
+See STATUS Stage 69 for local APK, Java mock and script checks and device
+regression checklist. CI/device validation pending.
+
 # Stage 68 — Protect completed downloads (native disconnect)
 Original 5.3.3 and actual v1.42.4 both contain rd4.disconnected -> sd4.t:
 all native DB downloads are assigned ERROR, even COMPLETED. The periodic
