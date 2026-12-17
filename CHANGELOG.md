@@ -1,3 +1,9 @@
+## [1.30.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.30.0...v1.30.1) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **episodes:** place TMDb still above native poster in View All ([bc7d6eb](https://github.com/iSoFe/cinemana-morphe-patches/commit/bc7d6ebc90f00769ef9e047a6785e2029c2f9be8))
+
 ## [1.30.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.29.0...v1.30.0) (2026-12-17)
 
 ### ✨ New Features
