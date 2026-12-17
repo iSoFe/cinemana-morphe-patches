@@ -1,3 +1,10 @@
+# UPDATE v19 (17 December 2026) - READ FIRST
+Stage 45 adds the tablet-landscape season download picker with a single-job
+native completion gate, exact-or-lower quality, and explicit skip/stop policy.
+Single-episode quality redesign and external TMDb cache remain deferred.
+The pending batch is in-memory and requires the details page to remain attached.
+
+
 # UPDATE v18 (17 December 2026) - READ FIRST
 Stage 44 supersedes Stage 43's one-title override: there are NO hardcoded series
 or movie identities. The shared lookup automatically checks native IMDb references,

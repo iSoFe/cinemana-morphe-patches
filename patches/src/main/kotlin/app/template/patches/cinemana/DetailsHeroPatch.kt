@@ -33,6 +33,11 @@ private object DetailsScrollDisallowFingerprint : Fingerprint(
     name = "requestDisallowInterceptTouchEvent",
 )
 
+private object SeasonDownloadQualityFingerprint : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/zx1;",
+    name = "invoke",
+)
+
 @Suppress("unused")
 val detailsHeroPatch = patch(
     name = "Details page hero image",
@@ -45,6 +50,17 @@ val detailsHeroPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        // Intercept only the native quality callback for the exact batch scope.
+        SeasonDownloadQualityFingerprint.method.addInstructions(0, """
+            invoke-static/range { p0 .. p0 }, Lapp/template/extension/SeasonDownload;->autoQuality(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :season45_native
+            sget-object v0, Lcom/shabakaty/downloader/qv4;->a:Lcom/shabakaty/downloader/qv4;
+            return-object v0
+            :season45_native
+            nop
+        """.trimIndent())
+
         // Original APK methods have 13/24 registers. Use range for both, including p0/p1 > 15.
         val observe = "invoke-static/range { p0 .. p1 }, Lapp/template/extension/DetailsTouch;->observe(Landroid/view/View;Landroid/view/MotionEvent;)V"
         DetailsScrollInterceptFingerprint.method.addInstruction(0, observe)

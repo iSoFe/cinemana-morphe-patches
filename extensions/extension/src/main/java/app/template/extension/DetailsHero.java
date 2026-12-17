@@ -67,6 +67,7 @@ public final class DetailsHero {
             final View root = rootOf(binding);
             if (root == null) return;
             dbg(root.getContext(), 0, "DetailsHero: hook reached");
+            root.post(() -> SeasonDownload.bind(root, binding, findModel(binding)));
             if (!isTabletLandscape(root.getContext())) return;
             // A posted bind normally runs first. If drawing wins the race, perform the SAME
             // synchronous setup before the first frame, not just cancel an arbitrary frame.

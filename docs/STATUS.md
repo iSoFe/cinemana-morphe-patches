@@ -638,3 +638,24 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   Installer tested twice on isolated Stage 43 clone. Device test multiple
   films and series; verify the generic diagnostic includes [IMDb], [title/year
   filter], or other matching method and correct artwork.
+
+## Stage 45: landscape tablet season download
+- Replaces only the upper TV download control with a centered rounded RTL
+  picker (two columns, all selected initially, select/deselect all, common
+  quality and download selected). Movie/portrait and per-episode controls
+  stay native; the redesigned single-episode quality sheet is deferred.
+- Reads real episode models for the selected season; sorts by actual episode
+  number and de-duplicates IDs. Fetches each episode's native metadata/qualities
+  using an isolated native view model; calls the existing native quality
+  callback and permission/download flow. No new network endpoints or media cache.
+- Exact quality or highest available lower resolution; never a higher tier.
+  If no acceptable quality is available, skip and report it in the final count.
+- Native download status is checked before and after fetching each episode and polled
+  until COMPLETED. Existing active downloads are observed instead of duplicated;
+  existing completed episodes are skipped. A native error/pause/unknown state
+  stops the remaining batch. The current transfer is not cancelled on stop.
+- Keep the details page attached while the queue runs; leaving it stops pending
+  transfers while the current native download continues. No persistent queue.
+- Tested policy rules, compiled the Java implementation against Android API stubs,
+  and tested installer repeat on an isolated Stage 44 clone.
+  Real device transfer, UI and patched APK build still need verification.
