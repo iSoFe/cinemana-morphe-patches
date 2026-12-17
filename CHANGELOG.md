@@ -1,3 +1,9 @@
+## [1.36.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.36.1...v1.36.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **categories:** stabilize landscape browser and export live process logs ([451a9a6](https://github.com/iSoFe/cinemana-morphe-patches/commit/451a9a6af0916f4e726e5499f0c11a261f23cc23))
+
 ## [1.36.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.36.0...v1.36.1) (2026-12-17)
 
 ### 🐛 Bug Fixes
