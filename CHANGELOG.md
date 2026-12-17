@@ -1,3 +1,9 @@
+## [1.38.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.37.2...v1.38.0) (2026-12-17)
+
+### ✨ New Features
+
+* **categories:** five native work columns on landscape tablets ([756cbe4](https://github.com/iSoFe/cinemana-morphe-patches/commit/756cbe424527b7f5fc83da4f922ca88dcd932e63))
+
 ## [1.37.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.37.1...v1.37.2) (2026-12-17)
 
 ### 🐛 Bug Fixes
