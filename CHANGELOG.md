@@ -1,3 +1,9 @@
+## [1.42.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.2...v1.42.3) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **downloads:** correct tab restore, RTL and native queue cancellation (stage 67b) ([94e5f88](https://github.com/iSoFe/cinemana-morphe-patches/commit/94e5f8855ae3be861d112f5e711dce43aa2809c4))
+
 ## [1.42.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.1...v1.42.2) (2026-12-17)
 
 ### 🐛 Bug Fixes
