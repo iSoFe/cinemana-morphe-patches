@@ -1,3 +1,9 @@
+## [1.41.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.41.1...v1.41.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **downloads:** shared season queue independent of details page (stage 64) ([177d6d3](https://github.com/iSoFe/cinemana-morphe-patches/commit/177d6d3fead7a1a0f900bcca59e7ee2febe27a6f))
+
 ## [1.41.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.41.0...v1.41.1) (2026-12-17)
 
 ### 🐛 Bug Fixes
