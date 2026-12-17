@@ -697,3 +697,11 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   quality selection, main-thread native callback, timeout and late disposal
   passed. Installer applies and repeats on an isolated Stage 46 checkout.
   Actual device transfer and patched APK build are still untested.
+
+### Stage 47 build follow-up
+- GitHub Actions release log failed while resolving the settings/plugin
+  classpath, before Java compilation: Kotlin stdlib, Guava and other Maven
+  dependencies were searched only in Gradle Plugin Portal and Google Maven.
+- Added Maven Central to pluginManagement.repositories. No dependency version,
+  app feature or download behavior changes. Installer tested against Stage 47;
+  rerun the GitHub release to verify remote dependency resolution.
