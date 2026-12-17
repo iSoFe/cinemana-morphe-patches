@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T18:21:22",
-  "description": "## [1.42.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.0...v1.42.1) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **downloads:** Stage 66 layout corrections ([75cf62e](https://github.com/iSoFe/cinemana-morphe-patches/commit/75cf62e902b7b27e6c79c23964e5311af348f3d4))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.42.1/patches-1.42.1.mpp",
+  "created_at": "2026-12-17T18:52:24",
+  "description": "## [1.42.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.42.1...v1.42.2) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **downloads:** disambiguate duration cache entry type (stage 67a) ([81614cc](https://github.com/iSoFe/cinemana-morphe-patches/commit/81614cc5e0eee936575e686a7acfbe5243e3e7d8))\n* **downloads:** restore queue capsule and collection tabs, show local duration (stage 67) ([414f56a](https://github.com/iSoFe/cinemana-morphe-patches/commit/414f56ad242ee2bdec7321e070af122bb536893d))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.42.2/patches-1.42.2.mpp",
   "signature_download_url": "",
-  "version": "1.42.1"
+  "version": "1.42.2"
 }
