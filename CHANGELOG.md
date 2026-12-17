@@ -1,3 +1,9 @@
+## [1.36.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.36.0...v1.36.1) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **categories:** resolve fragment root and export crash diagnostics ([844e5fb](https://github.com/iSoFe/cinemana-morphe-patches/commit/844e5fbb9d0109062c23d9e422f6c41df4f882bb))
+
 ## [1.36.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.35.0...v1.36.0) (2026-12-17)
 
 ### ✨ New Features
