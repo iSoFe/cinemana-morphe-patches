@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T17:29:14",
-  "description": "## [1.29.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.28.2...v1.29.0) (2026-12-16)\n\n### ✨ New Features\n\n* **home:** transparent status bar and native banner actions ([6f4ad8e](https://github.com/iSoFe/cinemana-morphe-patches/commit/6f4ad8e3bc13d3c66078948e9b358487034fb245))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.29.0/patches-1.29.0.mpp",
+  "created_at": "2026-12-17T02:44:15",
+  "description": "## [1.30.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.29.0...v1.30.0) (2026-12-17)\n\n### ✨ New Features\n\n* **episodes:** two-column tablet View All with native actions ([79e409e](https://github.com/iSoFe/cinemana-morphe-patches/commit/79e409e2e22e8e36f66123c6c750ee1348366c6d))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.30.0/patches-1.30.0.mpp",
   "signature_download_url": "",
-  "version": "1.29.0"
+  "version": "1.30.0"
 }
