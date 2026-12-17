@@ -1,3 +1,9 @@
+# Stage 66 — Downloads layout corrections
+Fix clipped capsule using visible window bounds, collapse unused tab toolbar,
+compact anchored action menus, align size/quality with episode text. Preserve
+play artwork, native actions, Stage64 queue and original cache. See STATUS Stage 66.
+Local shell checks only; CI/device confirmation pending.
+
 # Stage 65 — native Downloads redesign and collection actions
 Stage 64 real device log confirmed eight native DB COMPLETED records across two
 series, with queue empty at the end. Stage 65 changes only Downloads plus small

@@ -1039,3 +1039,17 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   square images, tap episode still to play, offline still after restart,
   active and queued pause/resume, RTL/LTR and rotation. Send rolling live log;
   Downloads65 records bounded errors and membership/result events.
+
+## Stage 66: Downloads tablet layout corrections
+- Stage 65 device screenshot shows clipped floating capsule, blank native toolbar
+  space, full-width action sheets, and size/quality aligned away from title.
+- Position the capsule against the actual visible window/root intersection and
+  stable bottom system inset, without reserving a side column. Keep 174dp scroll
+  clearance. Collapse the unused native toolbar for Items/Queue, retain a compact
+  create toolbar for Collections; 8dp list top padding. Restore portrait values.
+- Compact anchored rounded action popup for item and group menus; preserve native
+  vw0/tw0/ww0/xw0 and cw0/bw0 callbacks and Stage65 movie membership actions.
+  Explicit start alignment for size/quality; play artwork unchanged.
+- Local APK inspection and shell apply checks only; no Android SDK build or device
+  rendering. Verify all three icons, top gap, menus and native actions, RTL/LTR,
+  rotation and inside collections. Send live log if placement/menu fails.
