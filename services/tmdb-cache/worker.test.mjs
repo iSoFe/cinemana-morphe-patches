@@ -73,3 +73,22 @@ test("failure diagnostics expose only fixed categories, not credentials",async()
     assert.deepEqual(await r.json(),{error:"request unavailable",reason:"database"});
   }finally{globalThis.fetch=original;}
 });
+
+test("Workers receiver and secret whitespace",async()=>{
+  const original=globalThis.fetch,ctx={waitUntil(){}};
+  try{
+    globalThis.fetch=async function(url,options){
+      if(this!==globalThis)throw new TypeError("Illegal invocation");
+      assert.equal(options.headers.authorization,"Bearer fixture");
+      assert.equal(new URL(url).hostname,"api.themoviedb.org");
+      return Response.json({id:55});
+    };
+    const req=()=>new Request("https://test.workers.dev/v1/lookup?route="+encodeURIComponent("/tv/55?language=en-US"));
+    const r=await worker.fetch(req(),{DB:fakeDB(),TMDB_TOKEN:"  fixture\n"},ctx);
+    assert.equal(r.status,200);
+    assert.deepEqual(await r.json(),{id:55});
+    const invalid=await worker.fetch(req(),{DB:fakeDB(),TMDB_TOKEN:"bad token"},ctx);
+    assert.equal(invalid.status,503);
+    assert.equal((await invalid.json()).reason,"configuration");
+  }finally{globalThis.fetch=original;}
+});

@@ -101,18 +101,27 @@ async function limitedBody(response) {
     return JSON.parse(new TextDecoder().decode(bytes));
   }finally{try{await reader.cancel();}catch{}}
 }
-async function lookup(env,p,fetcher=fetch){
+async function lookup(env,p){
   const key="route70|"+p.route;
   const hit=await cached(env,key);if(hit)return hit;
   if(flight.has(key))return flight.get(key);
   if(flight.size>=32)throw new Limit("busy");
   const task=(async()=>{
     try{await reserve(env);}catch(e){if(e instanceof Limit)throw e;throw new Unavailable("database");}
-    if(!env.TMDB_TOKEN)throw new Unavailable("configuration");
-    let r;
+    const token=typeof env.TMDB_TOKEN==="string"?env.TMDB_TOKEN.trim():"";
+    if(!token||/\s/.test(token))throw new Unavailable("configuration");
+    let r,signal;
     try{
-      r=await fetcher(TMDB+p.route,{headers:{accept:"application/json",authorization:"Bearer "+env.TMDB_TOKEN},signal:AbortSignal.timeout(4000),redirect:"error"});
-    }catch(e){throw new Unavailable(e?.name==="TimeoutError"||e?.name==="AbortError"?"upstream_timeout":"upstream_connection");}
+      signal=AbortSignal.timeout(4000);
+      // Workers' native fetch must retain its global receiver.
+      r=await globalThis.fetch(TMDB+p.route,{headers:{accept:"application/json",authorization:"Bearer "+token},signal,redirect:"error"});
+    }catch(e){
+      const msg=typeof e?.message==="string"?e.message:"";
+      const reason=signal?.aborted||e?.name==="TimeoutError"||e?.name==="AbortError"?"upstream_timeout":
+        /illegal invocation/i.test(msg)?"upstream_invocation":
+        /header|bytestring/i.test(msg)?"upstream_header":"upstream_connection";
+      throw new Unavailable(reason);
+    }
     if(!r.ok){
       if(r.status===429)throw new Limit("upstream quota");
       throw new Unavailable(r.status===401||r.status===403?"upstream_auth":"upstream_http_"+r.status);
