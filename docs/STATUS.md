@@ -705,3 +705,31 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Added Maven Central to pluginManagement.repositories. No dependency version,
   app feature or download behavior changes. Installer tested against Stage 47;
   rerun the GitHub release to verify remote dependency resolution.
+
+## Stage 48: use the original episode download handler
+- Stage 47 logs showed a synthetic native quality callback returned but the
+  original Downloads list stayed empty. Device reports also confirmed a fixed
+  quality menu excluded genuine 240p and 2160p choices.
+- Replace the synthetic isolated VideoModel/IdleDownloadScope path with
+  the exact original episode button handler d15.n2(VideoModel,DownloadButton).
+  For a different selected episode this lets the real native u15 details
+  pipeline finish, and d15 initializes the genuine scope/button callbacks.
+  Match the native quality picker by expected episode ID and fragment, then
+  select the closest permitted quality via the original callback after those
+  initializers complete. Ordinary single downloads are not intercepted.
+- Quality menu uses the first selected episode's real native transcode list
+  (the hydrated current model or authenticated q15.a request on a worker).
+  No hardcoded tiers. Selection refreshes when the first selected episode
+  changes; each subsequent episode uses its own actual native quality list
+  and exact-or-lower fallback.
+- Wait for native DAO record before saying the episode is downloading; if no
+  record appears in 30 seconds, report a start failure instead of pretending
+  a transfer is in progress. Poll completion even when the user views Downloads.
+  If the details page is detached when the next episode is due, retain the
+  batch and pause new starts until the matching page is rebound/reopened.
+  Native existing transfer continues. This is not a persistent background
+  service; killing the app loses the remaining in-memory batch.
+- Mock native API test: asynchronous actual handler, callback after scope
+  initialization, absent record, completion gate, pause/resume, real six
+  resolutions. Compiled against Android stubs; device and real APK build
+  still required. Stage 47 build follow-up is the tested baseline.

@@ -1,3 +1,10 @@
+# UPDATE v22 (17 December 2026) - READ FIRST
+Stage 48 routes season download through the original per-episode button
+handler, derives quality choices from actual transcodes, and distinguishes
+requested vs registered native downloads. Pending next starts pause away from
+the series page. Single-episode quality redesign and external cache remain deferred.
+
+
 # UPDATE v21 (17 December 2026) - READ FIRST
 Stage 47 moves season metadata and native Rx subscription to a cancellable
 background worker after the Stage 46 device NetworkOnMainThreadException.
