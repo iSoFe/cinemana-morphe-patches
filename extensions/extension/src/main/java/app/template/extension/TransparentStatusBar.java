@@ -47,6 +47,7 @@ public final class TransparentStatusBar {
             final boolean layout = name.startsWith("com.shabakaty.cinemana.")
                     && !name.endsWith("VideoPlayerActivity") && !name.endsWith("SplashActivity");
             applyWindow(window, decor, layout);
+            FloatingNavigation.install(activity);
             if (observed.put(activity, Boolean.TRUE) != null) return;
             decor.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
                 View content;

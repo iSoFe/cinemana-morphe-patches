@@ -928,3 +928,29 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   still export on next launch and include recent process lines.
 - Java stub tests, installer and idempotency checks are local; actual Android
   rendering, server data and Gradle/APK CI are not verified here.
+
+### Stage 56: floating bottom navigation and fixed categories viewport
+- The pinned APK's activity_home (both resource variants) places the native
+  home_bottom_nav below fragment_container, with the content bottom constrained
+  to the navigation bar top. The categories root is separately inside a
+  CoordinatorLayout whose NavHost uses AppBarLayout.ScrollingViewBehavior.
+  This can offset the integrated page even when the old toolbar has zero height.
+- On landscape tablets, style the actual BottomNavigationView as a centered
+  56dp-high rounded, translucent capsule, up to 360dp wide, 10dp above the
+  activity bottom. The width is capped at 48% of available width. No blur,
+  added animation, fake buttons, changed menu, or modified native navigation.
+  Restore the original width/height/background/tint/elevation on portrait;
+  phones and system navigation are untouched.
+- Only the integrated category browser may extend the activity's existing host
+  to the bottom, because its sidebar lies outside the capsule and the work
+  RecyclerViews receive a scroll-safe bottom inset (74dp, only while floating).
+  Preserve original host constraints for other screens so no original actions
+  become obscured. Detach the categories NavHost's old AppBar scrolling
+  behavior while the browser is active; restore it on leave/fallback/rotation.
+  The sidebar remains independently scrollable above its fixed native filters.
+- One inexpensive global layout observer on the native activity parent checks
+  orientation, visibility and actual width; mutate layout only when changed.
+  No per-frame blur or animation. Existing Stage 55 process log is untouched.
+- Local Java mock tests cover native capsule sizing, host constraints, scroll
+  inset, portrait/landscape restoration, hidden category handling, old behavior
+  restoration, and Stage 55 category selection. Actual Android UI/CI unverified.

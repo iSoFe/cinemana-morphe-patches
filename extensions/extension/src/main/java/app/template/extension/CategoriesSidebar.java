@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.lang.ref.WeakReference;
 
 /** Cinemana 5.3.3: host the real category-detail fragment inside the category tab. */
 public final class CategoriesSidebar {
@@ -190,7 +191,7 @@ public final class CategoriesSidebar {
             });
             view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View v) { s.scheduleRefresh(); }
-                @Override public void onViewDetachedFromWindow(View v) { s.restoreBar(); }
+                @Override public void onViewDetachedFromWindow(View v) { s.restoreViewport(); s.restoreBar(); }
             });
         } catch (Throwable e) { error(view, "mount", e); }
     }
@@ -253,6 +254,8 @@ public final class CategoriesSidebar {
             if (s == null || !landscape(s.root)) return;
             View list = (View) field(field(field(fragment, "t"), "M"), "N");
             list.setTag(POSTER, new int[]{list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), list.getPaddingBottom()});
+            s.workLists.add(new WeakReference<>(list));
+            if (list instanceof ViewGroup) ((ViewGroup) list).setClipToPadding(false);
             list.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
                 if (r-l != or-ol) v.post(() -> resizeGrid(v));
             });
@@ -277,12 +280,31 @@ public final class CategoriesSidebar {
             Object manager = call(list, "getLayoutManager");
             if (manager == null || !manager.getClass().getName().equals("androidx.recyclerview.widget.GridLayoutManager")) return;
             int wanted = span(list, 3);
+            int[] base = (int[]) list.getTag(POSTER);
+            if (base != null) {
+                int bottom = base[3] + FloatingNavigation.workInset(list);
+                if (list.getPaddingBottom() != bottom)
+                    list.setPadding(base[0], base[1], base[2], bottom);
+            }
             if (((Number) field(manager, "X")).intValue() != wanted)
                 invoke(manager, "P1", new Class<?>[]{int.class}, wanted);
         } catch (Throwable e) { error(list, "poster grid", e); }
     }
 
+    public static void navigationInsetChanged(View root) {
+        State s = state(root);
+        if (s == null) return;
+        if (root.isAttachedToWindow() && root.isShown() && landscape(root)) s.viewport.attach(root);
+        else s.viewport.restore();
+        for (int i = s.workLists.size()-1; i >= 0; i--) {
+            View v = s.workLists.get(i).get();
+            if (v == null) s.workLists.remove(i);
+            else v.post(() -> resizeGrid(v));
+        }
+    }
     private static final class State {
+        final FloatingNavigation.FixedCategoryViewport viewport = new FloatingNavigation.FixedCategoryViewport();
+        final List<WeakReference<View>> workLists = new ArrayList<>();
         final Object fragment;
         final ViewGroup root;
         FrameLayout container;
@@ -309,7 +331,7 @@ public final class CategoriesSidebar {
         String selected;
         List<?> directionOptions = new ArrayList<>();
         int directionIndex = -1;
-        boolean posted, failed, removing, hiddenNative;
+        boolean posted, failed, removing, hiddenNative, viewportActive;
         int previousNativeVisibility;
         State(Object fragment, ViewGroup root) { this.fragment = fragment; this.root = root; this.wasLandscape = landscape(root); }
 
@@ -399,6 +421,7 @@ public final class CategoriesSidebar {
                 if (!landscape(root)) {
                     shell.setVisibility(View.GONE);
                     restoreNativeList();
+                    restoreViewport();
                     restoreBar();
                     pending = null;
                     root.removeCallbacks(switchTask);
@@ -413,7 +436,10 @@ public final class CategoriesSidebar {
                 Object data = field(adapter, "a");
                 if (!(data instanceof List) || ((List<?>) data).isEmpty()) return;
                 List<?> current = (List<?>) data;
-                if (shell.getVisibility() == View.VISIBLE && items.equals(current) && (detail != null || pending != null)) return;
+                if (shell.getVisibility() == View.VISIBLE && items.equals(current) && (detail != null || pending != null)) {
+                    activateViewport();
+                    return;
+                }
                 Object fm = manager();
                 Object old = restored(fm);
                 if (old != null && selected == null) {
@@ -425,6 +451,7 @@ public final class CategoriesSidebar {
                 boolean changed = !items.equals(current);
                 if (changed) items = new ArrayList<>(current);
                 if (shell.getVisibility() != View.VISIBLE) shell.setVisibility(View.VISIBLE);
+                activateViewport();
                 hideBar();
                 if (!hiddenNative) { previousNativeVisibility = nativeList.getVisibility(); hiddenNative = true; }
                 if (nativeList.getVisibility() != View.GONE) nativeList.setVisibility(View.GONE);
@@ -478,6 +505,7 @@ public final class CategoriesSidebar {
             loading.setVisibility(View.VISIBLE);
             // Coalesce rapid choices. Old results never appear under the new title.
             filters.removeAllViews();
+            workLists.clear();
             detailsBinding = null;
             pending = item;
             root.removeCallbacks(switchTask);
@@ -566,6 +594,7 @@ public final class CategoriesSidebar {
             container.setVisibility(View.VISIBLE);
             loading.setVisibility(View.GONE);
             if (shell.getVisibility() != View.VISIBLE) shell.setVisibility(View.VISIBLE);
+            activateViewport();
             hideBar();
             log(root, "native filters + work pager attached");
         }
@@ -616,6 +645,17 @@ public final class CategoriesSidebar {
                 directionSpinner.setVisibility(View.VISIBLE);
             }
         }
+        void activateViewport() {
+            if (viewportActive || !root.isAttachedToWindow() || !root.isShown()) return;
+            viewportActive = true;
+            viewport.attach(root);
+            FloatingNavigation.categories(root, true);
+        }
+        void restoreViewport() {
+            viewportActive = false;
+            FloatingNavigation.categories(root, false);
+            viewport.restore();
+        }
         void hideBar() {
             if (bar != null || !root.isAttachedToWindow() || !root.isShown()) return;
             Context c = root.getContext();
@@ -656,6 +696,7 @@ public final class CategoriesSidebar {
             failed = true;
             pending = null;
             root.removeCallbacks(switchTask);
+            restoreViewport();
             restoreBar();
             shell.setVisibility(View.GONE);
             restoreNativeList();

@@ -1,3 +1,13 @@
+# Stage 56 — floating tablet navigation and category viewport
+After Stage 55, apply the Stage 56 installer. The real native bottom bar is
+restyled as a translucent centered capsule in tablet landscape only. Test all
+four navigation actions, account icon, switching to/from details, rotating,
+and opening categories: the last filter should stay above the screen edge.
+Category scrolling receives a bottom inset so the final work remains tappable.
+Other pages keep the original content safety bounds; the capsule itself is
+global to the landscape HomeActivity. No blur. Live process logging from
+Stage 55 is retained. Device/CI verification remains outstanding.
+
 # Stage 55 — categories performance and live diagnostics
 Use the Stage 55 installer after the Stage 54 runtime fix. Test categories in
 landscape, especially rapid category/movie/series switching, scroll smoothness,
