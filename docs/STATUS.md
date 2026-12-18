@@ -1419,3 +1419,27 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   RTL/LTR, dark/light, portrait/landscape, narrow screens, empty/populated/error
   states, retry action, filter clear/apply and native logout cancel/confirm.
   Android release build and installation remain pending.
+
+### Stage 77 — modern menus and landscape filters
+- New independent default-on Modern menus and landscape filters patch. Approved
+  mockup 3: original year NumberPickers start-side, category/rating/staff in
+  three rows opposite, apply button below. RTL/LTR naturally mirror. On suitable
+  landscape tablets place existing children using verified ConstraintLayout
+  anchors; no reparenting or replacements. Snapshot original layout parameters
+  and backgrounds, restore for compact/portrait/large font or errors. Native
+  scrollbar remains when height is insufficient; original picker/slider
+  behavior, keyboard, validation and state unchanged.
+- Scope remaining app settings/list confirmation dialogs (lb.t, sf4.invoke,
+  ux4.invoke), category PowerSpinner popup, native detail-origin bottom list
+  surface and handle, loading indicator tint only (notifications, subscriptions,
+  list details, search and filter). No changes to global dialogs, download/cast
+  bottom sheets, progress logic, animation implementation or navigation.
+- Native Toast appearance only when Android exposes original toast view (API
+  <30), scoped to known UI source call stack. Android 30+ system text toasts
+  remain deliberately native; no custom toast, overlay or background work.
+- Static checks: original landscape/portrait filter XML IDs, native dex hook
+  signatures/registers/terminal dialog calls, both detail sheet constructors,
+  popup and toast receiver registers, and 49 responsive geometry combinations.
+  Script tested in local Git clone; CI build, patching, layout/keyboard,
+  filter values, popup/dismiss, selection, login state, old patches and real
+  Android device tests remain pending. No server redeploy required.

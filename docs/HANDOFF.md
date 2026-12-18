@@ -1,3 +1,19 @@
+# Stage 77 — modern native menus and landscape filter split
+Owner chose mockup 3: native year controls on start side (right in Arabic),
+category/rating/staff stacked on other side, original apply button full width.
+Only landscape tablet (smallest width >=600dp, measured filter >=720dp, normal
+font scale). Same original views/IDs, parents, listeners, values, native wheel,
+slider, spinner, edit field and apply/clear/close. Original params restored in
+portrait/compact space; keep scroll if keyboard/short height, original numeric
+slider tooltip and wheel item count rather than changing native behavior.
+Scoped popup for search category; native detail-origin list sheet only (not
+shared download/cast sheet instances); three remaining confirmed native dialog
+call sites; native status spinner tint in five pages. Native text toast styling
+only on Android <30 for allowlisted owners; OS-managed modern toast unchanged.
+No server, downloads, player, login, previous patch code or version edits.
+Original APK layouts and dex call sites verified, geometry and script tests
+performed. Android compile/device tests pending; no Worker redeploy.
+
 # Stage 76 — minimal interface polish
 Requires Stage75 modern settings source baseline. Adds independent default-on
 Minimal interface polish patch: native settings toolbar, logout confirmation,
