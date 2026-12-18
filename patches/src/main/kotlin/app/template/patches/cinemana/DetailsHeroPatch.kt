@@ -3,8 +3,14 @@ package app.template.patches.cinemana
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.COMPATIBILITY_CINEMANA
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val EXTENSION_CLASS = "Lapp/template/extension/DetailsHero;"
 
@@ -120,6 +126,27 @@ val detailsHeroPatch = patch(
             0,
             "invoke-static/range { p0 .. p0 }, Lapp/template/extension/SeasonSelector;->onBind(Ljava/lang/Object;)V"
         )
+        // Stage 75: restore the original Show Comments button. In 5.3.3 kl1.i
+        // reads this boolean only when VideoModel is non-null and converts it to
+        // the original button's visibility. Change the temporary register only;
+        // keep the model, null/loading branch, native click and server unchanged.
+        val details = DetailsHeroBindFingerprint.method
+        val commentReads = details.implementation!!.instructions.withIndex().filter { (_, instruction) ->
+            instruction.opcode == Opcode.IGET_BOOLEAN &&
+                (instruction as ReferenceInstruction).reference.let {
+                    it is FieldReference &&
+                        it.definingClass == "Lcom/shabakaty/cinemana/domain/models/local/VideoModel;" &&
+                        it.name == "showComments" && it.type == "Z"
+                }
+        }
+        if (commentReads.size != 1 || details.implementation!!.registerCount != 72)
+            throw PatchException("Cinemana comments visibility binding changed")
+        val commentRead = commentReads.single()
+        val commentRegisters = commentRead.value as TwoRegisterInstruction
+        if (commentRegisters.registerA != 4 || commentRegisters.registerB != 9)
+            throw PatchException("Cinemana comments visibility registers changed")
+        details.replaceInstruction(commentRead.index, "const/4 v${commentRegisters.registerA}, 0x1")
+
         // the method has 72 registers, so p0 is v71: it needs the range form of invoke
         DetailsHeroBindFingerprint.method.addInstruction(
             0,

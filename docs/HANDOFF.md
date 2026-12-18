@@ -1,3 +1,13 @@
+# Stage 75 — restore native Show Comments button
+Both original and modified 5.3.3 hide comments. The native detail binding
+kl1.i reads VideoModel.showComments and sets the original button visibility.
+For the loaded-model branch only, replace that one boolean read with true
+in its temporary register. Do not change the model, click handler, navigation,
+login, API or download/artwork behavior. Native q0 selector 6 calls d15.n()
+with the current VideoIDArg. Client restoration does not prove the old
+comments service still works; check movies, series, and opening comments
+on device. No Worker redeploy needed.
+
 # Stage 74 — automatic free cache deployment
 Deploy free TMDb cache now runs on main changes to server files (excluding
 Markdown) or its own deployment workflow. Manual confirmed deployment remains

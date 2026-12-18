@@ -1372,3 +1372,14 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   environment protection rules may require owner approval if configured.
 - No Android code, image sizes, download or cache logic changes. Local
   workflow structure and Git script tests; actual Actions run pending.
+
+### Stage 75: restore native comments entry
+- Owner confirmed Show Comments is hidden in both stock and modified APKs.
+- Stock/modified kl1.i visibility binding is identical; its unique
+  VideoModel.showComments read is replaced only in the detail binding's
+  loaded-model branch with a temporary true value. Original model state,
+  initial loading/null branch, text, layout anchor and native click remain.
+- Verified selector 6 runs the native d15.n() navigation with VideoIDArg.
+  No service endpoints, login/auth behavior, artwork, cache, downloads,
+  other buttons or deployment workflow changed. Backend availability and
+  Android build/device tests remain pending.
