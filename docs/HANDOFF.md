@@ -1,3 +1,8 @@
+# Stage 72 — series subscription icon
+User clarified subscriptions are followed series/new-episode notifications,
+not payments. Only AccountLayout69 Symbol case 1 changes from card to outline
+TV; no other icon, layout, action, cache or download code changes.
+
 # Stage 71 — account verifier repair
 Both real device crash logs report VerifyError in jg3.onViewCreated: v2 is
 xv2, not View, at the Stage69 return hook. Original APK disassembly confirms

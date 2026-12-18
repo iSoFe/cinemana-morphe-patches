@@ -303,7 +303,7 @@ public final class AccountLayout69 {
             Rect b=getBounds();int save=c.save();c.translate(b.left,b.top);c.scale(b.width()/24f,b.height()/24f);
             switch(kind){
                 case 0:{Path bell=new Path();bell.moveTo(4,17);bell.cubicTo(7,14,6,13,6,9);bell.cubicTo(6,1,18,1,18,9);bell.cubicTo(18,13,17,14,20,17);bell.close();c.drawPath(bell,p);path(c,10,21,14,21);break;}
-                case 1:rect(c,3,5,21,19,3);path(c,3,10,21,10);path(c,7,15,11,15);break;
+                case 1:rect(c,3,4,21,17,2);path(c,9,17,7,21);path(c,15,17,17,21);break;
                 case 2:path(c,12,3,12,15);path(c,7,10,12,15,17,10);path(c,4,16,4,21,20,21,20,16);break;
                 case 3:rect(c,4,3,20,21,3);path(c,8,8,16,8);path(c,8,12,16,12);path(c,8,16,13,16);break;
                 case 4:path(c,4,6,20,6);path(c,4,12,20,12);path(c,4,18,20,18);p.setStyle(Paint.Style.FILL);c.drawCircle(9,6,2.3f,p);c.drawCircle(15,12,2.3f,p);c.drawCircle(9,18,2.3f,p);p.setStyle(Paint.Style.STROKE);break;

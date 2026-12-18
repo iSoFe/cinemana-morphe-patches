@@ -1319,3 +1319,10 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   Android/Morphe build and device verification still required. Open account
   repeatedly, check original account actions and Morphe row, navigate away
   and return. Stage70b server/cache, download and playback untouched.
+
+### Stage 72: subscription icon only
+- User clarified that subscriptions follow series, not paid services.
+  AccountLayout69 Symbol case 1 now draws a rounded television screen with
+  two feet using the same outline stroke, color and dimensions. Only that
+  symbol changed; native subscription action and all other icons untouched.
+- Static diff and isolated Git script checks; visual device check pending.
