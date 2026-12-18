@@ -1,3 +1,9 @@
+## [1.47.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.47.2...v1.47.3) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **artwork:** prioritize visible artwork and verified cache (stage 81) ([e33c897](https://github.com/iSoFe/cinemana-morphe-patches/commit/e33c8976f03a5efa0288afebe0902b381019adfe))
+
 ## [1.47.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.47.1...v1.47.2) (2026-12-18)
 
 ### 🐛 Bug Fixes
