@@ -1,3 +1,9 @@
+## [1.43.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.1...v1.43.2) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **artwork:** enable verified free shared cache (stage 70b) ([6a478f6](https://github.com/iSoFe/cinemana-morphe-patches/commit/6a478f6a5450cfcc651623df672866345f9977a7))
+
 ## [1.43.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.0...v1.43.1) (2026-12-17)
 
 ### 🐛 Bug Fixes
