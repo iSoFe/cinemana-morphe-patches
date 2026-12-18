@@ -1,3 +1,9 @@
+## [1.49.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.48.0...v1.49.0) (2026-12-18)
+
+### ✨ New Features
+
+* **ui:** unify settings and add working preferences (stage 84) ([88af1bb](https://github.com/iSoFe/cinemana-morphe-patches/commit/88af1bb5ce622bb98c861afc39ee42e9a3963496))
+
 ## [1.48.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.47.4...v1.48.0) (2026-12-18)
 
 ### ✨ New Features
