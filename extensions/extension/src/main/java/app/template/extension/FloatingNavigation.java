@@ -51,9 +51,41 @@ public final class FloatingNavigation {
         if (!a.getClass().getName().equals("com.shabakaty.cinemana.ui.home_activity.HomeActivity")) return;
         View decor = a.getWindow().getDecorView();
         decor.post(() -> {
-            try { State s = find(decor); if (s != null) s.apply(); }
+            try { tintSelection(decor); State s = find(decor); if (s != null) s.apply(); }
             catch (Throwable e) { log("install " + e); }
         });
+    }
+
+    private static void tintSelection(View decor){
+        if(Appearance85.get(Preferences84.Option.ACCENT)<0)return;
+        View nav=named(decor,"home_bottom_nav");if(nav==null)return;
+        try{
+            int background=Appearance85.color(0xff192a35,Appearance85.PANEL);
+            if(!enabled(nav)){
+                int id=nav.getResources().getIdentifier("colorPrimaryDark","color",nav.getContext().getPackageName());
+                if(id!=0)background=nav.getResources().getColor(id,nav.getContext().getTheme());
+            }
+            int accent=Theme87.readable(Appearance85.accent(0xff82c8f2),background);
+            // Verified methods in original navigation base px2. Retain routes/listeners.
+            java.lang.reflect.Method icon=nav.getClass().getMethod("setItemIconTintList",ColorStateList.class);
+            java.lang.reflect.Method label=nav.getClass().getMethod("setItemTextColor",ColorStateList.class);
+            java.lang.reflect.Method getIcon=nav.getClass().getMethod("getItemIconTintList");
+            java.lang.reflect.Method getLabel=nav.getClass().getMethod("getItemTextColor");
+            ColorStateList priorIcon=(ColorStateList)getIcon.invoke(nav),priorLabel=(ColorStateList)getLabel.invoke(nav);
+            ColorStateList icons=selectionColors(priorIcon,accent),labels=selectionColors(priorLabel,accent);
+            try{icon.invoke(nav,icons);label.invoke(nav,labels);}
+            catch(Throwable e){
+                try{icon.invoke(nav,priorIcon);label.invoke(nav,priorLabel);}catch(Throwable ignored){}
+                throw e;
+            }
+        }catch(Throwable e){CrashLog.note("Stage88 navigation tint "+e.getClass().getSimpleName());}
+    }
+
+    private static ColorStateList selectionColors(ColorStateList original,int accent){
+        int muted=Appearance85.color(0xff9aadb9,Appearance85.MUTED);
+        int unchecked=original==null?muted:original.getColorForState(new int[]{-android.R.attr.state_checked},muted);
+        int disabled=original==null?muted:original.getColorForState(new int[]{-android.R.attr.state_enabled},muted);
+        return new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{android.R.attr.state_checked},{}},new int[]{disabled,accent,unchecked});
     }
 
     static boolean hasFloatingCapsule(View root) {

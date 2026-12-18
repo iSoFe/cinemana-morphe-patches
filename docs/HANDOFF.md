@@ -1,3 +1,28 @@
+# Stage 88 — locale preservation, restart UX and cohesive settings
+
+Stage87 device logs confirm native 12 color resources were applied, but user
+reports English UI despite Arabic preference, incomplete accent propagation
+and native-looking settings dialogs. Theme changes no longer wrap the
+AppCompat delegate context or force uiMode. Font override alone explicitly
+preserves locales and layout direction. Read-only native key_app_language
+(pinned uj2.a / df3.a, package_preferences, default ar) repairs ar/en mismatch;
+no native language writes. Resource provider checks both locale list and
+settings_txt translation before/after; reverts and blocks same failed palette
+if affected. Logs language, expected language, font and repair status only.
+Custom settings dialog component replaces all eight AlertDialog builders
+in UnifiedSettings84; confirmed existing native dialog hooks style chrome
+only, preserve native adapter/listeners. LocalPlayr-inspired accent/selection
+tokens, selected rows, switches, filter action, native bottom nav checked
+state and detail play icon. Explicit custom swatches are accent, not background.
+Restart UI now/later and persistent in-session apply banner, using verified
+launcher intent for same package with task flags only; no process kill, no
+service stop or download state access. Settings preview remains immediate.
+All 39 patch options have source consumers, not proof of device functionality.
+No server/artwork/download/playback logic or preference formats modified.
+Device validation of language, theme switching, dialog sizing and task restart
+while downloads are active remains required. Third-party/native dialogs not
+covered by existing hooks intentionally remain unchanged.
+
 # Stage 87 — app-wide theme engine and settings refinement
 
 Uses LocalPlayr's organization, palette preview/swatches and separate player

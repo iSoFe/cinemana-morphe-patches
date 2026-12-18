@@ -193,7 +193,7 @@ public final class SettingsLayout75 {
         tx.min(sw,58);tx.params(sw,null,null,0,26,12,null,"r",-1,"s",-1,"t",-1,"u",0);
         tx.params(label,null,null,26,16,null,null,"r",-1,"s",0,"t",sw.getId(),"u",-1);
         // Keep native checked/disabled state and listener. SwitchMaterial inherits SwitchCompat tint APIs.
-        try{tx.property(sw,"getTrackTintList","setTrackTintList",ColorStateList.class,new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{android.R.attr.state_checked},{}},new int[]{p.line,0xff438f72,0xff52616b}));}catch(NoSuchMethodException ignored){}
+        try{tx.property(sw,"getTrackTintList","setTrackTintList",ColorStateList.class,new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{android.R.attr.state_checked},{}},new int[]{p.line,Appearance85.accent(0xff438f72),0xff52616b}));}catch(NoSuchMethodException ignored){}
     }
     private static void subtitles(View root,Palette p,Tx tx)throws Exception{
         String[] keys={"font","size","edge_type","edge_color","color","background_color"};
@@ -250,6 +250,7 @@ public final class SettingsLayout75 {
             Drawable old=decor.getBackground();Rect pad=new Rect();if(old!=null)old.getPadding(pad);
             // Preserve the old decor insets and window size; native picker/list/buttons unchanged.
             w.setBackgroundDrawable(new InsetDrawable(shape(decor,p.panel,18),pad.left,pad.top,pad.right,pad.bottom));
+            NativeDialogChrome88.style(dialog,p.ink,p.muted,Appearance85.accent(0xff82c8f2));
         }catch(Throwable e){CrashLog.note("Settings75 dialog: "+e.getClass().getSimpleName());}
     }
     private static void panels(ViewGroup content,Palette p,Tx tx,View[][] groups,boolean lines){

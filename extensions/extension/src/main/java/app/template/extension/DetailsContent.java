@@ -788,7 +788,7 @@ final class DetailsContent {
 
     private static int accent(Context context) {
         int id = context.getResources().getIdentifier("colorAccent", "color", context.getPackageName());
-        return id == 0 ? 0xFFD32020 : context.getResources().getColor(id);
+        return Appearance85.accent(id == 0 ? 0xFFD32020 : context.getResources().getColor(id));
     }
 
     private static String textOf(View root, String name) {

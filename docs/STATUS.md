@@ -1701,3 +1701,41 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   native ResourcesLoader resolution, contrast, theme switching/restart and
   all previous settings. Other candidate settings (default playback speed,
   redesigned subtitle preview, file-backed backup) deferred until safe hooks.
+
+
+## Stage 88 — locale-safe theming, restart control and settings dialogs
+- Stage87 report (API 34): Theme87 native 12 colors across new process;
+  English after theme switch regardless of native Arabic selection.
+  Original APK confirms native locale setup by uj2.a/b, df3.a, and
+  AppCompat delegate aa.e. Stage87 override of uiMode with fresh Configuration
+  could discard delegated app locale. No override for color modes anymore.
+  Font-only delta carries explicit LocaleList and layout direction; if native
+  base locale differs from exact ar/en stored preference, repair context
+  only. Keep original native preferences and system locale untouched.
+  Validate locale list and settings_txt across native color provider apply;
+  clear provider on mismatch and log diagnostic.
+- New SettingsDialog88 uses theme palette, scrollable custom surface,
+  text/checked rows, cancel/select/confirm callbacks and input validation.
+  All eight patch-owned AlertDialog builders migrated. Native verified
+  General/subtitle/confirmation dialog hooks style title/message/buttons
+  without changing their native listeners, picker or data.
+- Accent propagation: explicit selected chip container, action/filter
+  buttons with readable foreground, detail play icon, checked native
+  navigation tint (verified px2 methods, preserve unchecked/disabled states
+  and rollback on failure), patch switch track, dialog chrome and ripple.
+  Hardcoded cinematic contrasts and third-party surfaces remain untouched.
+- Restart88 compares UI preference snapshot and tracks any partial application
+  to new activities. Offer Restart/Later once per dirty sequence; persistent
+  in-session banner, cancellation leaves pending. Relaunch same-package
+  launcher task (NEW_TASK | CLEAR_TASK); never force-stop, kill process or
+  stop background service. Native locale and appearance applied on new
+  activities; current UI preview updates immediately. Actual full-process
+  relaunch is not forced: manual close/reopen remains fallback if necessary.
+- Static audit: all 39 patch options have runtime source consumers. Existing
+  preference schema, native playback settings, transfer logic, image quality,
+  caching and server preserved. No need for server deploy.
+- Local tests: Java syntax parse of 11 changed files; stub-backed preference,
+  locale ordering / ar-en recovery, restart later/invalid package / successful
+  task relaunch / partially-applied revert cases; download preference isolation
+  and Stage86 backup tests. No Android SDK/emulator/device available; CI and
+  real tablet verification still required, not a guarantee for every surface.

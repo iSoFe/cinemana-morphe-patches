@@ -148,6 +148,7 @@ public final class InterfacePolish77 {
             Window w=dialog.getWindow();if(w==null)return;View decor=w.getDecorView();
             Palette p=new Palette(decor);Drawable old=decor.getBackground();Rect pad=new Rect();if(old!=null)old.getPadding(pad);
             w.setBackgroundDrawable(new InsetDrawable(surface(decor,p.panel,18),pad.left,pad.top,pad.right,pad.bottom));
+            NativeDialogChrome88.style(dialog,p.ink,p.muted,p.accent);
             note("native dialog styled");
         }catch(Throwable e){CrashLog.note("UI77 dialog: "+e.getClass().getSimpleName());}
     }
@@ -519,9 +520,10 @@ public final class InterfacePolish77 {
             prop(slider,"getThumbStrokeWidth","setThumbStrokeWidth",float.class,(float)dp(root,2));
             prop(slider,"getThumbRadius","setThumbRadius",int.class,dp(root,10));
             prop(slider,"getTrackHeight","setTrackHeight",int.class,dp(root,5));
-            View button=v[10];text(button,18,Color.WHITE,true,true);buttonSpacing(button);
+            View button=v[10];int fill=Appearance85.accent(0xff216b98);
+            text(button,18,Color.luminance(fill)>.179?Color.BLACK:Color.WHITE,true,true);buttonSpacing(button);
             prop(button,"getBackgroundTintList","setBackgroundTintList",ColorStateList.class,
-                new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{p.line,0xff216b98}));
+                new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{p.line,fill}));
             prop(button,"getCornerRadius","setCornerRadius",int.class,dp(root,14));
             text(find(root,"textView12"),20,p.ink,true,true);
             text(find(root,"filter_clear_all_button"),16,p.accent,false,true);

@@ -37,6 +37,12 @@ final class Theme87 {
         return n>0&&n<PALETTES.length&&role>=0&&role<PALETTES[n].length?PALETTES[n][role]:fallback;
     }
     static int defaultAccent(int theme,int fallback){return resolve(theme)==ORIGINAL?fallback:light(theme)?0xff246e9e:0xff82c8f2;}
+    static int mix(int background,int foreground,float fraction){
+        float a=Math.max(0f,Math.min(1f,fraction));
+        return Color.rgb(Math.round(Color.red(background)*(1-a)+Color.red(foreground)*a),
+            Math.round(Color.green(background)*(1-a)+Color.green(foreground)*a),
+            Math.round(Color.blue(background)*(1-a)+Color.blue(foreground)*a));
+    }
     static int withAlpha(int color,int original){return (original&0xff000000)|(color&0xffffff);}
     /** Adjust only UI accent foreground for readability against light/dark backgrounds;
      * user selection itself is preserved and exported unchanged. */
@@ -64,7 +70,16 @@ final class Theme87 {
         if(c==null||!"com.shabakaty.cinemana".equals(c.getPackageName()))return;
         try{
             if(Build.VERSION.SDK_INT<30){state="Android < 11";return;}
+            android.os.LocaleList locales=c.getResources().getConfiguration().getLocales();
+            int label=c.getResources().getIdentifier("settings_txt","string",c.getPackageName());
+            String before=label==0?null:c.getResources().getString(label);
             Api30.apply(c);
+            if(!locales.equals(c.getResources().getConfiguration().getLocales())||
+                (before!=null&&!before.equals(c.getResources().getString(label)))){
+                CrashLog.note("Stage88 color provider changed localized resources; reverting");
+                Api30.rejectLocale(c);
+                throw new IllegalStateException("locale changed by color provider");
+            }
         }catch(Throwable e){
             if(Build.VERSION.SDK_INT>=30)try{Api30.clear();}catch(Throwable ignored){}
             state="fallback: "+e.getClass().getSimpleName();CrashLog.note("Theme87 "+state);
@@ -137,6 +152,11 @@ final class Theme87 {
         }
         private static void attach(Resources r){
             if(!attached.containsKey(r)){r.addLoaders(loader);attached.put(r,Boolean.TRUE);}
+        }
+        private static void rejectLocale(Context c){
+            failedTheme=resolve(Preferences84.get(c,Option.THEME));
+            failedAccent=Preferences84.get(c,Option.ACCENT);
+            clear();
         }
         private static void clear(){
             if(loader!=null)try{loader.clearProviders();}catch(Throwable ignored){}
