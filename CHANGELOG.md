@@ -1,3 +1,9 @@
+## [1.45.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.44.0...v1.45.0) (2026-12-18)
+
+### ✨ New Features
+
+* **ui:** polish native interface states and dialogs (stage 76) ([8ee6fff](https://github.com/iSoFe/cinemana-morphe-patches/commit/8ee6fff07704b7b85ef8c893a171e3f6aa1ddecf))
+
 ## [1.44.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.6...v1.44.0) (2026-12-18)
 
 ### ✨ New Features
