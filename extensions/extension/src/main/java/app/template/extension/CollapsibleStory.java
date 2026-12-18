@@ -11,7 +11,7 @@ import android.text.Layout;
 import android.view.View;
 import android.widget.TextView;
 
-/** Three full lines for short stories; fade the third only when more lines exist. The mask affects the letters, not the hero underneath. */
+/** Fit short stories to their natural height; fade the third line only for longer stories. */
 final class CollapsibleStory extends TextView {
     private final Paint mask = new Paint();
     private boolean expanded;
@@ -35,13 +35,34 @@ final class CollapsibleStory extends TextView {
         });
         setClickable(false);
         setFocusable(false);
+        // GONE also removes the parent LinearLayout's top margin for an empty story.
+        setVisibility(View.GONE);
     }
 
     void setStory(String value) {
-        String next = value == null ? "" : value;
+        String next = value == null ? "" : value.trim();
+        // Unicode spaces can be present in a native description even without visible text.
+        boolean blank = true;
+        for (int i = 0; i < next.length(); i++) {
+            char ch = next.charAt(i);
+            if (!Character.isWhitespace(ch) && !Character.isSpaceChar(ch)) {
+                blank = false;
+                break;
+            }
+        }
+        if (blank) next = "";
         if (next.equals(story)) return;
         story = next;
         setText(story);
+        if (story.isEmpty()) {
+            expanded = false;
+            overflow = false;
+            setClickable(false);
+            setFocusable(false);
+            setVisibility(View.GONE);
+        } else {
+            setVisibility(View.VISIBLE);
+        }
         requestLayout();
     }
 
@@ -53,17 +74,16 @@ final class CollapsibleStory extends TextView {
     }
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
-        // Measure the COMPLETE text first so exactly three lines remain fully readable,
-        // including natural wraps, Arabic/BiDi text and explicit newlines.
+        // Measure the COMPLETE text first, including natural wraps, Arabic/BiDi
+        // text, fallback fonts and explicit newlines.
         super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         Layout layout = getLayout();
         overflow = layout != null && layout.getLineCount() > 3 && !story.isEmpty();
         if (!overflow) expanded = false;
         if (isClickable() != overflow) setClickable(overflow);
         if (isFocusable() != overflow) setFocusable(overflow);
-        if (!expanded) {
-            // Always reserve the same collapsed slot, even for blank or one-line descriptions.
-            // Changes in text or TMDb artwork must never expand this slot.
+        if (overflow && !expanded) {
+            // Preserve the existing three-line collapsed slot and fade for long stories.
             int height = getCompoundPaddingTop() + getCompoundPaddingBottom()
                     + Math.round(getLineHeight() * 3f);
             // Use actual line bounds when fallback fonts make the three lines taller.
@@ -71,7 +91,9 @@ final class CollapsibleStory extends TextView {
                     + getCompoundPaddingBottom() + layout.getLineTop(Math.min(3, layout.getLineCount())));
             setMeasuredDimension(getMeasuredWidth(), resolveSize(height, heightSpec));
         } else {
-            setMeasuredDimension(getMeasuredWidth(), resolveSize(getMeasuredHeight(), heightSpec));
+            // Short stories use the actual TextView height (not a three-line minimum).
+            // An empty story is GONE; zero is also safe if measured directly.
+            setMeasuredDimension(getMeasuredWidth(), resolveSize(story.isEmpty() ? 0 : getMeasuredHeight(), heightSpec));
         }
     }
 

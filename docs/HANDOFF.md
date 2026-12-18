@@ -1,3 +1,11 @@
+# Stage 82 — adaptive story height
+Owner screenshots showed empty or short Cinemana stories retaining the old
+three-line reserved space. Collapse empty/whitespace-only stories with
+GONE (including the story margin), use the natural measured TextView height
+for one to three lines, and preserve the existing three-line mask, tap to
+expand and collapse for longer stories. No other details geometry, metadata,
+artwork, cache, download or server changes. Device validation pending.
+
 # Stage 81 — artwork latency and verified identity reuse
 The owner's Stage80 report showed roughly 1.4s median bundle time and 0.64s
 median network image time; measurements are separate, not guaranteed visible

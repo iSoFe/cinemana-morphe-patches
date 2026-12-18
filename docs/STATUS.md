@@ -1532,3 +1532,15 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   unchanged download/decoder/matching/URL checks. Android build and device
   performance still need validation. The split can add a season request
   round trip on a completely cold title; measure hero and stills separately.
+
+### Stage 82 — adaptive story height
+- Keep the current native story source and story selection/rebind behavior.
+- Empty and whitespace-only stories are GONE, including their parent margin;
+  visibility is restored when a nonempty story arrives.
+- One, two or three lines use the actual natural TextView height, including
+  font scaling, wrapped Arabic/BiDi text and existing line spacing.
+- More than three lines preserve the existing collapsed height, fade mask,
+  tap to expand/collapse behavior and font/style. No unrelated view sizing
+  or action changes. No new server requests, artwork or download changes.
+- Test empty, whitespace, short and long stories, including changing from
+  empty to nonempty and back, then confirm on the actual Android device.
