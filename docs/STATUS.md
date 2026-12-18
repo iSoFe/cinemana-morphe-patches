@@ -1443,3 +1443,19 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   Script tested in local Git clone; CI build, patching, layout/keyboard,
   filter values, popup/dismiss, selection, login state, old patches and real
   Android device tests remain pending. No server redeploy required.
+
+### Stage 77b — landscape filter activation and diagnostics
+- APK v1.46.0 verified Stage77 bytecode invokes installed. Live logs showed
+  no UI77 errors but could not prove visual appearance; initial filter gate
+  silently rejected dimensions/structure. Do not claim exact cause without
+  device measurements. Improve attach timing, root lookup, landscape/tablet
+  qualification, and scoped native sheet width. 600dp minimum actual filter
+  content; keep native layout on small/portrait/large-type devices. Restore
+  original width/params if fallback or an exception.
+- Log fixed UI77b events and dimensions only, including filter split applied,
+  native mode, compact, verification/fallback, category popup, detail sheet,
+  dialog and progress. No user data, network, cache, download paths or secrets.
+  No change to native toast policy.
+- Verify via release/build, landscape filter and existing controls, keyboard,
+  rotate, then export live log while running. Source-only script test and
+  geometry checks; cannot exercise Android runtime here. No server deploy.

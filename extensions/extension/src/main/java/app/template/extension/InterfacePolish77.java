@@ -66,34 +66,53 @@ public final class InterfacePolish77 {
         v.setBackground(b);v.setPaddingRelative(l,t,r,bottom);
     }
     public static void markSheet(Object sheet){try{if(sheet!=null)DETAIL_SHEETS.add(sheet);}catch(Throwable ignored){}}
+    private static void note(String s){CrashLog.note("UI77b "+s);}
+    private static void whenAttached(View root,Runnable task){
+        if(root.isAttachedToWindow()){root.post(task);return;}
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            @Override public void onViewAttachedToWindow(View v){
+                v.removeOnAttachStateChangeListener(this);v.post(task);
+            }
+            @Override public void onViewDetachedFromWindow(View v){}
+        });
+    }
     public static void page(Object owner,View root){
         if(root==null||owner==null)return;
         try{
-            final boolean sheet=owner.getClass().getName().equals("com.shabakaty.downloader.on");
+            String name=owner.getClass().getName();
+            final boolean sheet=name.equals("com.shabakaty.downloader.on");
+            final boolean searchFilter=name.equals("com.shabakaty.downloader.u4");
             if(sheet&&!DETAIL_SHEETS.remove(owner))return;
-            root.post(()->{
+            final String shortName=name.substring(name.lastIndexOf('.')+1);
+            note("hook page="+shortName+" attached="+root.isAttachedToWindow());
+            whenAttached(root,()->{
                 try{
-                    if(!root.isAttachedToWindow())return;
+                    if(!root.isAttachedToWindow()){note("page detached "+shortName);return;}
                     Palette p=new Palette(root);
                     if(sheet){sheet(root,p);return;}
-                    if(id(root,"filter_root_linear_layout"))filter(root,p);
+                    if(searchFilter){
+                        View filterRoot=id(root,"filter_root_linear_layout")?root:find(root,"filter_root_linear_layout");
+                        if(filterRoot==null)note("filter fallback: root missing");
+                        else filter(filterRoot,p);
+                    }
                     View progress=find(root,"status_progress_bar");
                     if(progress instanceof ProgressBar){
-                        // Keep native animation/drawable, progress, visibility and accessibility.
                         ((ProgressBar)progress).setIndeterminateTintList(ColorStateList.valueOf(p.accent));
-                    }
-                }catch(Throwable e){CrashLog.note("UI77 page: "+e.getClass().getSimpleName());}
+                        note("progress styled page="+shortName);
+                    }else note("progress not present page="+shortName);
+                }catch(Throwable e){note("page error "+shortName+" "+e.getClass().getSimpleName());}
             });
-        }catch(Throwable ignored){}
+        }catch(Throwable e){note("hook error "+e.getClass().getSimpleName());}
     }
     private static void sheet(View root,Palette p){
-        if(!id(root,"bottom_list_root_linear_layout")||find(root,"recycler_bottom_lists")==null)return;
+        if(!id(root,"bottom_list_root_linear_layout")||find(root,"recycler_bottom_lists")==null){note("detail sheet fallback root");return;}
         View handle=find(root,"bottom_sheet_handle_view");
-        if(handle==null)return;
+        if(handle==null){note("detail sheet fallback handle");return;}
         // Original sheet shape/background and handle only. Native drag, adapters,
         // selection, click targets and bottom sheet behavior remain untouched.
         background(root,topSurface(root,p.panel,20));
         background(handle,surface(handle,p.muted,4));
+        note("detail sheet styled");
         if(root instanceof ViewGroup){
             ViewGroup g=(ViewGroup)root;
             if(g.getChildCount()==3&&g.getChildAt(1) instanceof TextView)
@@ -105,14 +124,15 @@ public final class InterfacePolish77 {
             if(window==null||anchor==null||!id(anchor,"filter_category_spinner")||
                 !anchor.getClass().getName().equals("com.skydoves.powerspinner.PowerSpinnerView"))return;
             View content=window.getContentView();
-            if(content==null)return;
-            if(!id(content,"body")){content=find(content,"body");if(content==null)return;}
+            if(content==null){note("category popup fallback: content missing");return;}
+            if(!id(content,"body")){content=find(content,"body");if(content==null){note("category popup fallback: body missing");return;}}
             Palette p=new Palette(anchor);
             // Retain window focus, dismiss/selection/outside-touch, size and positioning.
             background(content,surface(content,p.panel,14));
             content.setClipToOutline(true);
             Drawable old=window.getBackground();Rect padding=new Rect();if(old!=null)old.getPadding(padding);
             if(old!=null)window.setBackgroundDrawable(new InsetDrawable(surface(content,p.panel,14),padding.left,padding.top,padding.right,padding.bottom));
+            note("category popup styled");
         }catch(Throwable e){CrashLog.note("UI77 popup: "+e.getClass().getSimpleName());}
     }
     public static void dialog(Dialog dialog){
@@ -121,6 +141,7 @@ public final class InterfacePolish77 {
             Window w=dialog.getWindow();if(w==null)return;View decor=w.getDecorView();
             Palette p=new Palette(decor);Drawable old=decor.getBackground();Rect pad=new Rect();if(old!=null)old.getPadding(pad);
             w.setBackgroundDrawable(new InsetDrawable(surface(decor,p.panel,18),pad.left,pad.top,pad.right,pad.bottom));
+            note("native dialog styled");
         }catch(Throwable e){CrashLog.note("UI77 dialog: "+e.getClass().getSimpleName());}
     }
     @SuppressWarnings("deprecation")
@@ -151,26 +172,32 @@ public final class InterfacePolish77 {
     private static void filter(View root,Palette p)throws Exception{
         if(root.getTag(FILTER_TAG)!=null)return;
         View scroll=find(root,"filter_root_scroll");
-        if(!(scroll instanceof ViewGroup)||((ViewGroup)scroll).getChildCount()!=1)return;
+        if(!(scroll instanceof ViewGroup)||((ViewGroup)scroll).getChildCount()!=1){note("filter fallback: scroll structure");return;}
         View content=((ViewGroup)scroll).getChildAt(0);
-        if(!(content instanceof ViewGroup)||!content.getClass().getName().equals("androidx.constraintlayout.widget.ConstraintLayout"))return;
+        if(!(content instanceof ViewGroup)||!content.getClass().getName().equals("androidx.constraintlayout.widget.ConstraintLayout")){note("filter fallback: content class");return;}
         ViewGroup g=(ViewGroup)content;
         String[] names={"filter_year_txt","filter_first_year_picker","filter_year_to_txt","filter_second_year_picker",
             "filter_category_txt","filter_category_spinner","filter_rating_txt","filter_rating_slider","filter_staff_txt","textInputEditText"};
-        if(g.getChildCount()!=11)return;
+        if(g.getChildCount()!=11){note("filter fallback: child count="+g.getChildCount());return;}
         View[] children=new View[11];
-        for(int i=0;i<names.length;i++){children[i]=find(g,names[i]);if(children[i]==null||children[i].getParent()!=g)return;}
+        for(int i=0;i<names.length;i++){children[i]=find(g,names[i]);if(children[i]==null||children[i].getParent()!=g){note("filter fallback: missing "+names[i]);return;}}
         children[10]=g.getChildAt(10);
         if(!children[10].getClass().getName().equals("com.google.android.material.button.MaterialButton")||
             !(children[1] instanceof NumberPicker)||!(children[3] instanceof NumberPicker)||
             !children[5].getClass().getName().equals("com.skydoves.powerspinner.PowerSpinnerView")||
             !children[7].getClass().getName().equals("com.google.android.material.slider.Slider")||
-            !(children[9] instanceof android.widget.EditText))return;
-        if(new java.util.HashSet<>(java.util.Arrays.asList(children)).size()!=11)return;
+            !(children[9] instanceof android.widget.EditText)){note("filter fallback: native control type");return;}
+        if(new java.util.HashSet<>(java.util.Arrays.asList(children)).size()!=11){note("filter fallback: duplicate control");return;}
+        note("filter structure verified");
         FilterState state=new FilterState(root,scroll,g,children,p);
         root.setTag(FILTER_TAG,state);
         scroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->state.update());
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->state.update());
+        root.getViewTreeObserver().addOnGlobalLayoutListener(state.initialLayout);
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            @Override public void onViewAttachedToWindow(View v){state.update();}
+            @Override public void onViewDetachedFromWindow(View v){state.stopInitial();}
+        });
         state.update();
     }
     private static final class FilterState {
@@ -181,6 +208,40 @@ public final class InterfacePolish77 {
         final int[] labelIndices={0,4,6,8};
         final Palette p;final Constructor<?> ctor;final Field top,start;
         int lastW=-1,lastH=-1,lastDir=-1;boolean applied=false,failed=false;
+        String lastReport="";
+        View sheet;int originalSheetWidth;boolean widened=false;
+        final android.view.ViewTreeObserver.OnGlobalLayoutListener initialLayout=()->update();
+        void report(String message){
+            if(!message.equals(lastReport)){lastReport=message;note(message);}
+        }
+        void stopInitial(){
+            if(root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnGlobalLayoutListener(initialLayout);
+        }
+        void restoreSheet(){
+            if(!widened||sheet==null)return;
+            ViewGroup.LayoutParams lp=sheet.getLayoutParams();
+            if(lp!=null){lp.width=originalSheetWidth;sheet.setLayoutParams(lp);}
+            widened=false;
+        }
+        // Only the filter's exact native bottom-sheet frame, never a shared theme
+        // or other sheet. Use actual coordinator width when it is wider than sheet.
+        boolean widenIfNeeded(){
+            if(!(root.getParent() instanceof View))return false;
+            View parent=(View)root.getParent();
+            if(!id(parent,"design_bottom_sheet")||!(parent.getParent() instanceof ViewGroup))return false;
+            ViewGroup coordinator=(ViewGroup)parent.getParent();
+            if(!id(coordinator,"coordinator"))return false;
+            ViewGroup.LayoutParams lp=parent.getLayoutParams();
+            if(!(lp instanceof ViewGroup.MarginLayoutParams))return false;
+            ViewGroup.MarginLayoutParams m=(ViewGroup.MarginLayoutParams)lp;
+            int available=coordinator.getWidth()-coordinator.getPaddingLeft()-coordinator.getPaddingRight()-m.leftMargin-m.rightMargin;
+            if(available<dp(root,720)||parent.getWidth()<=0||available-parent.getWidth()<dp(root,32))return false;
+            if(widened&&m.width==available)return false;
+            if(!widened){sheet=parent;originalSheetWidth=m.width;widened=true;}
+            m.width=available;parent.setLayoutParams(m);
+            report("filter widen sheet to "+Math.round(available/root.getResources().getDisplayMetrics().density)+"dp");
+            return true;
+        }
         FilterState(View root,View scroll,ViewGroup g,View[] views,Palette p)throws Exception{
             this.root=root;this.scroll=scroll;group=g;v=views;this.p=p;
             oldBackground=g.getBackground();oldMinHeight=g.getMinimumHeight();
@@ -221,11 +282,26 @@ public final class InterfacePolish77 {
             if(failed||!root.isAttachedToWindow())return;
             try{
                 Configuration c=root.getResources().getConfiguration();int w=scroll.getWidth(),h=scroll.getHeight(),dir=group.getLayoutDirection();
-                if(c.orientation!=Configuration.ORIENTATION_LANDSCAPE||c.smallestScreenWidthDp<600||
-                    c.fontScale>1.2f||w<dp(root,720)){
-                    restore();return;
+                int wd=Math.round(w/root.getResources().getDisplayMetrics().density);
+                int hd=Math.round(h/root.getResources().getDisplayMetrics().density);
+                String dims=" config="+c.screenWidthDp+"x"+c.screenHeightDp+
+                    " sw="+c.smallestScreenWidthDp+" scroll="+wd+"x"+hd+" font="+c.fontScale+" orientation="+c.orientation;
+                // Localized dialog configurations on some tablet ROMs report a
+                // smaller smallest-width than the activity. Actual usable width
+                // and height are also sufficient evidence; don't depend on SW alone.
+                boolean landscape=c.orientation==Configuration.ORIENTATION_LANDSCAPE||
+                    (root.getWidth()>root.getHeight()&&wd>=600);
+                boolean tablet=c.smallestScreenWidthDp>=600||
+                    (c.screenWidthDp>=800&&c.screenHeightDp>=480)||
+                    (wd>=800&&hd>=360);
+                if(!landscape||!tablet||c.fontScale>1.2f){
+                    restore();restoreSheet();if(w>0&&h>0)stopInitial();report("filter native mode"+dims);return;
                 }
-                if(h<=0||w==lastW&&h==lastH&&dir==lastDir)return;
+                if(wd<720&&widenIfNeeded())return;
+                if(wd<600||h<=0){
+                    restore();if(w>0&&h>0)stopInitial();report("filter waiting/compact"+dims);return;
+                }
+                if(w==lastW&&h==lastH&&dir==lastDir){stopInitial();return;}
                 int edge=dp(root,16),gap=dp(root,14),inside=dp(root,16),footer=dp(root,72);
                 // Content always fits its full native scroll range; keyboard or
                 // compact height can scroll rather than clipping the original controls.
@@ -268,7 +344,8 @@ public final class InterfacePolish77 {
                     label.setCompoundDrawablePadding(dp(root,9));
                 }
                 lastW=w;lastH=h;lastDir=dir;
-            }catch(Throwable e){try{restore();}catch(Throwable ignored){}failed=true;CrashLog.note("UI77 filter: "+e.getClass().getSimpleName());}
+                stopInitial();report("filter split applied"+dims);
+            }catch(Throwable e){try{restore();restoreSheet();stopInitial();}catch(Throwable ignored){}failed=true;note("filter error "+e.getClass().getSimpleName());}
         }
     }
     private static final class Panels extends Drawable {

@@ -1,3 +1,17 @@
+# Stage 77b — filter activation and targeted diagnostics
+Owner reported original filter UI on v1.46.0. Uploaded APK verified Stage77
+native hooks in u4, all five other page hooks, popup, sheet creation, and
+three dialog calls; no UI77 error in live logs, but Stage77 lacked success
+or fallback measurements. Exact runtime cause not proven. Make filter setup
+attach-aware, match original filter owner/root, retry after native measurement,
+permit actual 600dp content width for landscape tablets including localized ROM
+configuration differences, widen only the verified filter sheet if its native
+coordinator is substantially wider, and restore original sheet width on
+fallback/rotation. Keep same native views and controls. Bounded UI77b diagnostic
+events record hook, measured dp, fallback, applied and other scoped surfaces.
+No new patch or changes to previous patches, downloads or server. Device/CI
+verification pending.
+
 # Stage 77 — modern native menus and landscape filter split
 Owner chose mockup 3: native year controls on start side (right in Arabic),
 category/rating/staff stacked on other side, original apply button full width.
