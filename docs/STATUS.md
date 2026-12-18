@@ -1303,3 +1303,19 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   rotation impact. Test cold/warm series, logo/backdrop/stills, offline
   completed episodes, active downloads and Stage68/69 regression. No claim
   that Morphe CI or Android device tests have been completed.
+
+### Stage 71: repair account screen VerifyError
+- Stage70b live server preflight and linking passed on the owner's Termux
+  (all HTTP 200; initial bundle 1.417s, repeated 0.381s). User then reported
+  account crashes. Two OEM Android 14 crash files show the same verifier
+  rejection in jg3.onViewCreated, not a TMDb network or Java styling error.
+- Original 5.3.3 method: 4 registers, p1=v2. invoke-super at code unit 5
+  consumes View before move-result-object at unit 11 overwrites it. Final
+  iget-object v2 is xv2, so old Stage69 return-time call is invalid.
+  New injection at instruction index 3 directly after super and before
+  binding access; guard exact register and opcode sequence. No new locals.
+  Preserve native version postValue and all UI logic.
+- Source inspection and original APK register fixture plus Git script tests.
+  Android/Morphe build and device verification still required. Open account
+  repeatedly, check original account actions and Morphe row, navigate away
+  and return. Stage70b server/cache, download and playback untouched.

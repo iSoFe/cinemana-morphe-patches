@@ -1,3 +1,11 @@
+# Stage 71 — account verifier repair
+Both real device crash logs report VerifyError in jg3.onViewCreated: v2 is
+xv2, not View, at the Stage69 return hook. Original APK disassembly confirms
+p1=v2 is reused at code unit 11. AccountLayoutPatch now validates the exact
+5.3.3 instruction sequence and inserts directly after native super call,
+before p1 is overwritten. AccountLayout69 UI, TMDb cache and downloads
+unchanged. Device verification pending; see STATUS Stage71.
+
 # Stage 70b — live shared TMDb metadata
 The owner deployed the Free Worker and D1. Activation script requires a live
 health check and two complete known artwork bundles plus a lookup before
