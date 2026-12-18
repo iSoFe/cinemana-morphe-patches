@@ -13,6 +13,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val MODERN75 = "Lapp/template/extension/SettingsLayout75;"
+private object AppearanceContext85 : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/r9;",
+    name = "attachBaseContext",
+    parameters = listOf("Landroid/content/Context;"),
+)
 private object SettingsCreated75 : Fingerprint(
     definingClass = "Lcom/shabakaty/downloader/hj;",
     name = "onViewCreated",
@@ -40,6 +45,24 @@ val settingsLayoutPatch = patch(
     compatibleWith(COMPATIBILITY_CINEMANA)
     extendWith("extensions/extension.mpe")
     execute {
+        // Original AppCompat activity: the delegate has prepared p1 before the
+        // Activity super call. Wrap only this context; never mutate system configuration.
+        val attach = AppearanceContext85.method
+        val ins85 = attach.implementation!!.instructions.toList()
+        val super85 = (ins85.getOrNull(4) as? ReferenceInstruction)?.reference as? MethodReference
+        val args85 = ins85.getOrNull(4) as? FiveRegisterInstruction
+        if (attach.implementation!!.registerCount != 3 ||
+            ins85.map { it.opcode } != listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT,
+                Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_SUPER, Opcode.RETURN_VOID) ||
+            (ins85[3] as? OneRegisterInstruction)?.registerA != 2 ||
+            super85 == null || super85.definingClass != "Landroid/app/Activity;" || super85.name != "attachBaseContext" ||
+            args85 == null || args85.registerCount != 2 || args85.registerC != 1 || args85.registerD != 2)
+            throw PatchException("Cinemana activity font context changed")
+        attach.addInstructions(4, """
+            invoke-static/range { p0 .. p1 }, Lapp/template/extension/Appearance85;->wrap(Landroid/app/Activity;Landroid/content/Context;)Landroid/content/Context;
+            move-result-object p1
+        """.trimIndent())
+
         // Pass the original view at entry, before native code reuses p1. Java checks the
         // exact fragment class before posting any work. Does not change native lifecycle.
         val created = SettingsCreated75.method

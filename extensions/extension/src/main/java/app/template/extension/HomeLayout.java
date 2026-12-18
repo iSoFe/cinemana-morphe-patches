@@ -145,6 +145,8 @@ public final class HomeLayout {
                 int height = landscape
                         ? Math.round(metrics.heightPixels * BANNER_LANDSCAPE_HEIGHT_FRACTION)
                         : image + dp(context, BANNER_PORTRAIT_EXTRA_DP);
+                image = Appearance85.scale(image, Preferences84.Option.BANNER);
+                height = Appearance85.scale(height, Preferences84.Option.BANNER);
                 ViewGroup.LayoutParams lp = child.getLayoutParams();
                 if (lp != null && lp.height != height) {
                     lp.height = height;
@@ -168,6 +170,7 @@ public final class HomeLayout {
                 if (tp == null) return;
                 float visible = isLandscape(context) ? POSTERS_LANDSCAPE : POSTERS_PORTRAIT;
                 int width = Math.round(metrics.widthPixels / visible - CARD_MARGINS_DP * metrics.density);
+                width = Appearance85.scale(width, Preferences84.Option.POSTER);
                 if (tp.width != width) {
                     tp.width = width;
                     thumb.setLayoutParams(tp);
@@ -467,7 +470,8 @@ public final class HomeLayout {
             float image = isLandscape(context)
                     ? metrics.heightPixels * IMAGE_LANDSCAPE_HEIGHT_FRACTION
                     : metrics.widthPixels * IMAGE_PORTRAIT_HEIGHT_OVER_WIDTH;
-            image = Math.min(image, height);
+            int bannerPercent=Appearance85.get(Preferences84.Option.BANNER);
+            image = Math.min(bannerPercent==100?image:image*bannerPercent/100f, height);
             int page = pageColor(this);
             int clear = page & 0x00FFFFFF;
 
@@ -555,10 +559,10 @@ public final class HomeLayout {
     private static int accentColor(Context context) {
         try {
             int id = context.getResources().getIdentifier("colorAccent", "color", context.getPackageName());
-            if (id != 0) return context.getColor(id);
+            if (id != 0) return Appearance85.accent(context.getColor(id));
         } catch (Throwable ignored) {
         }
-        return FALLBACK_ACCENT;
+        return Appearance85.accent(FALLBACK_ACCENT);
     }
 
     /** The app fills these texts itself; show them only when there is something to show. */

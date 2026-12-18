@@ -59,7 +59,7 @@ public final class AccountLayout69 {
         return "ar".equals(v.getResources().getConfiguration().getLocales().get(0).getLanguage());
     }
     private static GradientDrawable card(View v, int color, int radius) {
-        GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(v,radius)); return d;
+        GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(v,Appearance85.radius(radius))); return d;
     }
     private static Drawable outline(View v,int kind,int color,int size) {
         Symbol d=new Symbol(kind,color,v); int px=dp(v,size); d.setBounds(0,0,px,px); return d;
@@ -177,13 +177,14 @@ public final class AccountLayout69 {
             // Fresco avatar and original controls; its bounds follow native visibility.
             Drawable old=content.getBackground();
             Drawable panel=new ProfilePanel(avatar,content);
+            if(Appearance85.get(Preferences84.Option.THEME)!=0)old=new android.graphics.drawable.ColorDrawable(Appearance85.color(0xff06151e,Appearance85.BG));
             background(content,old==null?panel:new LayerDrawable(new Drawable[]{old,panel}));
             geometry(avatar,82,82,32,null,24,null);
             geometry(qr,44,44,8,28,null,null);
             geometry(name,null,null,14,null,null,null);
             geometry(edit,null,null,14,null,null,null);
-            text(name,21,INK);text((TextView)edit,14,INK);tint(edit,LINE);tint(qr,CARD);
-            geometry(login,null,null,16,16,null,12);background(login,card(login,CARD,18));
+            text(name,21,Appearance85.color(INK,Appearance85.INK));text((TextView)edit,14,Appearance85.color(INK,Appearance85.INK));tint(edit,Appearance85.color(LINE,Appearance85.LINE));tint(qr,Appearance85.color(CARD,Appearance85.PANEL));
+            geometry(login,null,null,16,16,null,12);background(login,card(login,Appearance85.color(CARD,Appearance85.PANEL),18));
 
             for(int i=0;i<nativeRows.length;i++){
                 View row=nativeRows[i];TextView label=labels[i];ImageView arrow=arrows[i];
@@ -193,48 +194,48 @@ public final class AccountLayout69 {
                 link(label,"t",arrow.getId());
                 int minHeight=label.getMinHeight();undo.add(()->label.setMinHeight(minHeight));
                 label.setMinHeight(dp(label,38));
-                text(label,17,INK);
-                compounds(label,outline(label,i,ICON,23),null,15);
+                text(label,17,Appearance85.color(INK,Appearance85.INK));
+                compounds(label,outline(label,i,Appearance85.color(ICON,Appearance85.MUTED),23),null,15);
                 Drawable oldArrow=arrow.getDrawable();ColorStateList oldTint=arrow.getImageTintList();
                 undo.add(()->{arrow.setImageDrawable(oldArrow);arrow.setImageTintList(oldTint);});
-                arrow.setImageTintList(null);arrow.setImageDrawable(outline(arrow,8,MUTED,20));
+                arrow.setImageTintList(null);arrow.setImageDrawable(outline(arrow,8,Appearance85.color(MUTED,Appearance85.MUTED),20));
                 geometry(arrow,20,20,null,null,null,null);
-                background(row,card(row,CARD,0));
+                background(row,card(row,Appearance85.color(CARD,Appearance85.PANEL),0));
             }
 
             // Stage84: keep the original settings click and native row chain.
             System.arraycopy(nativeRows,0,allRows,0,nativeRows.length);
 
-            geometry(share,null,null,16,16,18,null);background(share,card(share,CARD,16));
+            geometry(share,null,null,16,16,18,null);background(share,card(share,Appearance85.color(CARD,Appearance85.PANEL),16));
             padding(share,18,16,18,16);
             for(int i=0;i<share.getChildCount();i++){
                 View child=share.getChildAt(i);
                 if(child instanceof TextView){TextView t=(TextView)child;
-                    if(i==0)text(t,17,INK);else if(i==1)text(t,13,MUTED);
-                    else {text(t,14,INK);tint(t,LINE);}
+                    if(i==0)text(t,17,Appearance85.color(INK,Appearance85.INK));else if(i==1)text(t,13,Appearance85.color(MUTED,Appearance85.MUTED));
+                    else {text(t,14,Appearance85.color(INK,Appearance85.INK));tint(t,Appearance85.color(LINE,Appearance85.LINE));}
                 }
             }
             geometry(discover,null,null,16,16,14,0);
-            geometry(logout,null,null,16,16,14,0);background(logout,card(logout,CARD,16));
+            geometry(logout,null,null,16,16,14,0);background(logout,card(logout,Appearance85.color(CARD,Appearance85.PANEL),16));
             padding(logout,18,8,18,8);
             TextView logoutLabel=(TextView)require(logout,"profile_item_title_txt");
             text(logoutLabel,17,RED);compounds(logoutLabel,outline(logoutLabel,9,RED,23),null,15);
             // Original discover CardView remains clickable and wired to the original route.
             // The three decorative logos are replaced by a single monochrome grid symbol.
-            background(discoverContent,card(discoverContent,CARD,16));padding(discoverContent,18,14,18,14);
+            background(discoverContent,card(discoverContent,Appearance85.color(CARD,Appearance85.PANEL),16));padding(discoverContent,18,14,18,14);
             for(View v:discoverLogos)visibility(v,View.GONE);
             ViewGroup.MarginLayoutParams titleP=fresh(discoverTitle,0,-2,"s","0","u","0","h","0");
-            params(discoverTitle,titleP);text(discoverTitle,18,INK);
+            params(discoverTitle,titleP);text(discoverTitle,18,Appearance85.color(INK,Appearance85.INK));
             int grav=discoverTitle.getGravity(), ta=discoverTitle.getTextAlignment(), sa=discoverSub.getTextAlignment();
             undo.add(()->{discoverTitle.setGravity(grav);discoverTitle.setTextAlignment(ta);discoverSub.setTextAlignment(sa);});
             discoverTitle.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
             discoverTitle.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);discoverSub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            compounds(discoverTitle,outline(discoverTitle,7,ICON,23),outline(discoverTitle,8,MUTED,20),15);
+            compounds(discoverTitle,outline(discoverTitle,7,Appearance85.color(ICON,Appearance85.MUTED),23),outline(discoverTitle,8,Appearance85.color(MUTED,Appearance85.MUTED),20),15);
             ViewGroup.MarginLayoutParams subP=fresh(discoverSub,0,-2,"s","0","u","0","i",String.valueOf(discoverTitle.getId()),"k","0");
             // Native main title has no ID in the XML; give it a generated ID for this link only.
             if(discoverTitle.getId()==View.NO_ID){int original=discoverTitle.getId();undo.add(()->discoverTitle.setId(original));discoverTitle.setId(View.generateViewId());field(subP,"i",discoverTitle.getId());}
             subP.setMarginStart(dp(root,38));subP.topMargin=dp(root,4);
-            params(discoverSub,subP);text(discoverSub,13,MUTED);
+            params(discoverSub,subP);text(discoverSub,13,Appearance85.color(MUTED,Appearance85.MUTED));
             float alpha=discoverSub.getAlpha();undo.add(()->discoverSub.setAlpha(alpha));discoverSub.setAlpha(1f);
             updateGroup();
             listener=(v,l,t,r,b,ol,ot,or,ob)->{updateGroup();content.invalidate();};
@@ -247,7 +248,7 @@ public final class AccountLayout69 {
             int first=Integer.numberOfTrailingZeros(visible),last=31-Integer.numberOfLeadingZeros(visible);
             for(int i=0;i<allRows.length;i++){
                 View row=allRows[i];float top=i==first?dp(row,16):0,bot=i==last?dp(row,16):0;
-                GradientDrawable d=new GradientDrawable();d.setColor(CARD);
+                GradientDrawable d=new GradientDrawable();d.setColor(Appearance85.color(CARD,Appearance85.PANEL));
                 d.setCornerRadii(new float[]{top,top,top,top,bot,bot,bot,bot});
                 int a=row.getPaddingStart(),b=row.getPaddingTop(),c=row.getPaddingEnd(),e=row.getPaddingBottom();
                 row.setBackground(d);
@@ -259,11 +260,11 @@ public final class AccountLayout69 {
     /** Draws just the profile surface behind the original profile views. */
     private static final class ProfilePanel extends Drawable{
         final View avatar,root;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-        ProfilePanel(View avatar,View root){this.avatar=avatar;this.root=root;p.setColor(CARD);}
+        ProfilePanel(View avatar,View root){this.avatar=avatar;this.root=root;p.setColor(Appearance85.color(CARD,Appearance85.PANEL));}
         @Override public void draw(Canvas c){
             if(avatar.getVisibility()!=View.VISIBLE||avatar.getHeight()==0)return;
             Rect r=getBounds();float x=dp(root,16),y=dp(root,12);
-            c.drawRoundRect(r.left+x,avatar.getTop()-y,r.right-x,avatar.getBottom()+y,dp(root,18),dp(root,18),p);
+            c.drawRoundRect(r.left+x,avatar.getTop()-y,r.right-x,avatar.getBottom()+y,dp(root,Appearance85.radius(18)),dp(root,Appearance85.radius(18)),p);
         }
         @Override public void setAlpha(int a){p.setAlpha(a);}
         @Override public void setColorFilter(ColorFilter f){p.setColorFilter(f);}

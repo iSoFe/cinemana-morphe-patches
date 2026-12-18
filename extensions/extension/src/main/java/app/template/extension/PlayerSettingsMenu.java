@@ -132,6 +132,7 @@ public final class PlayerSettingsMenu {
             }
             View controller = findController(button);
             if (controller == null) return;
+            if(Appearance85.get(Preferences84.Option.MODERN_PLAYER)==0){fallbackOriginal(controller);return;}
             boolean ok = false;
             try {
                 ok = new Menu(activity, controller, button).show();
@@ -608,8 +609,8 @@ public final class PlayerSettingsMenu {
 
         void styleTab(TextView tab, boolean selected) {
             if (selected) {
-                tab.setBackground(rounded(ACCENT, 9f, 0));
-                tab.setTextColor(ON_ACCENT);
+                tab.setBackground(rounded(Appearance85.playerAccent(ACCENT), 9f, 0));
+                tab.setTextColor(Appearance85.onAccent(ON_ACCENT, ACCENT));
                 tab.setTypeface(Typeface.DEFAULT_BOLD);
             } else {
                 tab.setBackground(new ColorDrawable(0));
@@ -697,14 +698,14 @@ public final class PlayerSettingsMenu {
         View optionRow(final Entry e) {
             LinearLayout row = baseRow();
             addIcon(row, e.icon);
-            TextView title = textView(e.title, 14f, e.flag ? ACCENT : TEXT, e.flag);
+            TextView title = textView(e.title, 14f, e.flag ? Appearance85.playerAccent(ACCENT) : TEXT, e.flag);
             oneLine(title);
             row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             addBadge(row, e.value);
             if (e.flag) {
                 LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(dp(18f), dp(18f));
                 cl.setMarginStart(dp(8f));
-                row.addView(glyphView(Glyph.CHECK, ACCENT), cl);
+                row.addView(glyphView(Glyph.CHECK, Appearance85.playerAccent(ACCENT)), cl);
             }
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -940,7 +941,7 @@ public final class PlayerSettingsMenu {
         GradientDrawable rounded(int color, float radiusDp, int strokeColor) {
             GradientDrawable shape = new GradientDrawable();
             shape.setColor(color);
-            shape.setCornerRadius(dp(radiusDp));
+            shape.setCornerRadius(dp(Appearance85.radius(radiusDp)));
             if (strokeColor != 0) shape.setStroke(Math.max(1, dp(0.75f)), strokeColor);
             return shape;
         }
@@ -1040,7 +1041,7 @@ public final class PlayerSettingsMenu {
         protected void onDraw(Canvas canvas) {
             float w = getWidth();
             float h = getHeight();
-            paint.setColor(checked ? ACCENT : 0x2EFFFFFF);
+            paint.setColor(checked ? Appearance85.playerAccent(ACCENT) : 0x2EFFFFFF);
             rect.set(0f, 0f, w, h);
             canvas.drawRoundRect(rect, h / 2f, h / 2f, paint);
             paint.setColor(TEXT);

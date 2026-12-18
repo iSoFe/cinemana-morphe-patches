@@ -58,6 +58,7 @@ public final class PlayerLock {
                         lock(activity, v);
                     }
                 });
+                Appearance85.optional(image,Preferences84.Option.SHOW_LOCK);
                 return;
             }
         } catch (Exception ignored) {
@@ -95,7 +96,7 @@ public final class PlayerLock {
             final Runnable hidePill = new Runnable() {
                 @Override
                 public void run() {
-                    pill.animate().alpha(0f).setDuration(150L).withEndAction(new Runnable() {
+                    pill.animate().alpha(0f).setDuration(Appearance85.duration(150L)).withEndAction(new Runnable() {
                         @Override
                         public void run() {
                             pill.setVisibility(View.GONE);
@@ -109,7 +110,7 @@ public final class PlayerLock {
                 public void run() {
                     pill.animate().cancel();
                     pill.setVisibility(View.VISIBLE);
-                    pill.animate().alpha(1f).setDuration(150L).start();
+                    pill.animate().alpha(1f).setDuration(Appearance85.duration(150L)).start();
                     handler.removeCallbacks(hidePill);
                     handler.postDelayed(hidePill, PILL_VISIBLE_MS);
                 }
@@ -163,7 +164,7 @@ public final class PlayerLock {
         controller.animate().cancel();
         controller.setVisibility(View.VISIBLE);
         controller.setAlpha(0f);
-        controller.animate().alpha(1f).setDuration(180L).start();
+        controller.animate().alpha(1f).setDuration(Appearance85.duration(180L)).start();
         restartAutoHide(controller);
     }
 
@@ -194,7 +195,7 @@ public final class PlayerLock {
         pill.setElevation(dp(activity, 6f));
 
         ImageView icon = new ImageView(activity);
-        icon.setImageDrawable(new LockIcon(true, ACCENT));
+        icon.setImageDrawable(new LockIcon(true, Appearance85.playerAccent(ACCENT)));
         pill.addView(icon, new LinearLayout.LayoutParams(dp(activity, 18f), dp(activity, 18f)));
 
         TextView label = new TextView(activity);

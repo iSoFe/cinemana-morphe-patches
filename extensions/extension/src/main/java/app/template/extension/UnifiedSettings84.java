@@ -23,8 +23,8 @@ import app.template.extension.Preferences84.Option;
 /** Extend only the native settings list. Original three entries, IDs, and listeners stay intact. */
 final class UnifiedSettings84 {
     private static final int TAG=0x7e840001;
-    private static final String[] AR={"المشغل والإيماءات","التنزيلات","الصور ومتابعة المشاهدة","متقدم"};
-    private static final String[] EN={"Player and gestures","Downloads","Artwork and continue watching","Advanced"};
+    private static final String[] AR={"المشغل والإيماءات","التنزيلات","الصور ومتابعة المشاهدة","متقدم","المظهر والثيمات","تخصيص الواجهة","تخصيص المشغل"};
+    private static final String[] EN={"Player and gestures","Downloads","Artwork and continue watching","Advanced","Appearance and themes","Interface customization","Player customization"};
     private UnifiedSettings84(){}
     static void install(View root){
         if(root==null||root.getTag(TAG)!=null)return;
@@ -67,11 +67,11 @@ final class UnifiedSettings84 {
             try{int id=c.getResources().getIdentifier("primaryTextColor","color",c.getPackageName());if(id!=0)value=c.getResources().getColor(id,c.getTheme());}catch(Throwable ignored){}
             boolean dark=value==0?(c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_NO:
                 Color.red(value)+Color.green(value)+Color.blue(value)>384;
-            bg=dark?0xff06151e:0xfff1f4f7;panel=dark?0xff13252f:0xffffffff;ink=dark?0xffeef2f5:0xff182830;
-            muted=dark?0xff9aadb9:0xff647783;line=dark?0xff243640:0xffe0e6ea;accent=dark?0xff82c8f2:0xff246e9e;
+            bg=Appearance85.color(dark?0xff06151e:0xfff1f4f7,Appearance85.BG);panel=Appearance85.color(dark?0xff13252f:0xffffffff,Appearance85.PANEL);ink=Appearance85.color(dark?0xffeef2f5:0xff182830,Appearance85.INK);
+            muted=Appearance85.color(dark?0xff9aadb9:0xff647783,Appearance85.MUTED);line=Appearance85.color(dark?0xff243640:0xffe0e6ea,Appearance85.LINE);accent=Appearance85.accent(dark?0xff82c8f2:0xff246e9e);
         }
     }
-    private static GradientDrawable shape(Context c,int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(c,radius));return d;}
+    private static GradientDrawable shape(Context c,int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(c,Appearance85.radius(radius)));return d;}
     private static LinearLayout column(Context c){LinearLayout l=new LinearLayout(c);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private static TextView text(Context c,String s,int size,int color){
         TextView t=new TextView(c);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);return t;
@@ -103,6 +103,32 @@ final class UnifiedSettings84 {
             .setSingleChoiceItems(labels,selected,(d,which)->{try{Preferences84.put(c,o,values[which]);d.dismiss();refresh.run();}catch(Throwable e){CrashLog.note("Settings84 choice: "+e.getClass().getSimpleName());}})
             .setNegativeButton(arabic(c)?"إلغاء":"Cancel",null).show());
     }
+    private static void colorRow(LinearLayout g,Context c,Palette p,String title,Option option,Runnable refresh){
+        boolean ar=arabic(c);int current=Preferences84.get(c,option);
+        String label=current<0?(ar?"افتراضي":"Default"):String.format(java.util.Locale.ROOT,"#%06X",current);
+        row(g,c,p,title,label,()->{
+            LinearLayout content=column(c);content.setPadding(dp(c,20),dp(c,12),dp(c,20),dp(c,12));
+            android.widget.EditText input=new android.widget.EditText(c);input.setSingleLine(true);input.setHint("#82C8F2");
+            input.setText(current<0?"":label);content.addView(input);
+            TextView preview=text(c,ar?"معاينة اللون":"Color preview",16,p.ink);
+            preview.setPadding(dp(c,12),dp(c,12),dp(c,12),dp(c,12));content.addView(preview);
+            Runnable update=()->{try{int color=parseColor(input.getText().toString());preview.setBackground(shape(c,0xff000000|color,12));preview.setTextColor(Color.luminance(0xff000000|color)>.179?Color.BLACK:Color.WHITE);}catch(IllegalArgumentException ignored){}};
+            input.addTextChangedListener(new android.text.TextWatcher(){
+                public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+                public void onTextChanged(CharSequence s,int start,int before,int count){update.run();}
+                public void afterTextChanged(android.text.Editable e){}
+            });update.run();
+            AlertDialog dialog=new AlertDialog.Builder(c).setTitle(title).setView(content)
+                .setPositiveButton(ar?"حفظ":"Save",null)
+                .setNeutralButton(ar?"افتراضي":"Default",(dd,w)->{Preferences84.put(c,option,-1);refresh.run();})
+                .setNegativeButton(ar?"إلغاء":"Cancel",null).create();
+            dialog.show();dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
+                try{Preferences84.put(c,option,parseColor(input.getText().toString()));dialog.dismiss();refresh.run();}
+                catch(IllegalArgumentException e){input.setError(ar?"اكتب ست خانات HEX":"Enter six HEX digits");}
+            });
+        });
+    }
+    private static int parseColor(String s){String v=s.trim();if(v.startsWith("#"))v=v.substring(1);if(!v.matches("[0-9a-fA-F]{6}"))throw new IllegalArgumentException();return Integer.parseInt(v,16);}
     private static void heading(LinearLayout parent,Context c,Palette p,String s){
         TextView t=text(c,s,13,p.muted);t.setPaddingRelative(dp(c,8),dp(c,14),dp(c,8),dp(c,7));parent.addView(t);
     }
@@ -154,7 +180,7 @@ final class UnifiedSettings84 {
             heading(detail,c,p,ar?"الصفحة الرئيسية":"Home");g=group(c,p);detail.addView(g);
             toggle(g,c,p,ar?"إظهار قسم متابعة المشاهدة":"Show Continue watching shelf",Option.HOME_CONTINUE);
             heading(detail,c,p,ar?"تطبق التغييرات عند فتح صفحة العمل أو العودة للرئيسية.":"Changes apply when reopening details or returning home.");
-        }else{
+        }else if(section==3){
             heading(detail,c,p,ar?"التشخيص والتفضيلات":"Diagnostics and preferences");detail.addView(g);
             row(g,c,p,ar?"تصدير سجل التشخيص":"Export diagnostic log","",()->Diagnostic78.export(c,ar));divider(g,c,p);
             row(g,c,p,ar?"استعادة إعدادات التخصيص":"Reset customization settings","",()->new AlertDialog.Builder(c)
@@ -162,6 +188,46 @@ final class UnifiedSettings84 {
                 .setMessage(ar?"تعود خيارات التخصيص فقط إلى قيمها الأصلية، دون حذف التنزيلات أو الحساب أو الكاش.":"Only customization preferences return to defaults; downloads, account and cache are untouched.")
                 .setPositiveButton(ar?"استعادة":"Reset",(d,w)->{try{Preferences84.reset(c);refresh.run();}catch(Throwable e){CrashLog.note("Settings84 reset: "+e.getClass().getSimpleName());}})
                 .setNegativeButton(ar?"إلغاء":"Cancel",null).show());
+        }else if(section==4){
+            heading(detail,c,p,ar?"الثيم (الواجهات المعدلة)":"Theme (modernized screens)");detail.addView(g);
+            int theme=Preferences84.get(c,Option.THEME);
+            String[] names=ar?new String[]{"Ocean (الحالي)","AMOLED","Graphite","Light"}:new String[]{"Ocean (current)","AMOLED","Graphite","Light"};
+            for(int i=0;i<names.length;i++){
+                final int n=i;LinearLayout r=line(c);
+                int surface=Appearance85.preview(n,0xff13252f,Appearance85.PANEL);
+                TextView sample=text(c,names[i],16,Appearance85.preview(n,0xffeef2f5,Appearance85.INK));
+                sample.setPadding(dp(c,12),dp(c,8),dp(c,12),dp(c,8));sample.setBackground(shape(c,surface,12));
+                r.addView(sample,new LinearLayout.LayoutParams(0,-2,1));
+                if(theme==i)r.addView(text(c,"  ✓",18,p.accent));
+                r.setOnClickListener(v->{Preferences84.put(c,Option.THEME,n);refresh.run();});g.addView(r);
+                if(i<names.length-1)divider(g,c,p);
+            }
+            heading(detail,c,p,ar?"الألوان":"Colors");g=group(c,p);detail.addView(g);
+            colorRow(g,c,p,ar?"لون التمييز":"Accent color",Option.ACCENT,refresh);
+            heading(detail,c,p,ar?"الثيم يخص الواجهات المعدلة؛ مظهر سينمانا الأصلي يبقى ضمن الإعدادات العامة. أغلق التطبيق وافتحه لتطبيق المظهر.":"Themes style modernized screens; native appearance stays in General. Fully reopen the app to apply appearance.");
+        }else if(section==5){
+            detail.addView(g);
+            choice(g,c,p,ar?"حجم الخط داخل سينمانا":"Cinemana font size",Option.FONT,new int[]{90,100,110,115},new String[]{"90%","100%","110%","115%"},refresh);divider(g,c,p);
+            choice(g,c,p,ar?"استدارة البطاقات":"Card corners",Option.RADIUS,new int[]{75,100,125},new String[]{"75%","100%","125%"},refresh);divider(g,c,p);
+            choice(g,c,p,ar?"حجم البوسترات بالرئيسية":"Home poster size",Option.POSTER,new int[]{85,100,115},new String[]{"85%","100%","115%"},refresh);divider(g,c,p);
+            choice(g,c,p,ar?"أعمدة الأعمال (أفقي)":"Works columns (landscape)",Option.GRID,new int[]{4,5,6},new String[]{"4","5","6"},refresh);divider(g,c,p);
+            choice(g,c,p,ar?"شفافية شريط التنقل":"Navigation opacity",Option.NAV_OPACITY,new int[]{160,200,230,255},new String[]{"63%","78%","90%","100%"},refresh);divider(g,c,p);
+            choice(g,c,p,ar?"حجم شريط التنقل":"Navigation size",Option.NAV_SIZE,new int[]{95,100,115},new String[]{"95%","100%","115%"},refresh);divider(g,c,p);
+            choice(g,c,p,ar?"ارتفاع البانر":"Banner height",Option.BANNER,new int[]{90,100,115},new String[]{"90%","100%","115%"},refresh);divider(g,c,p);
+            choice(g,c,p,ar?"أسطر القصة":"Story lines",Option.STORY,new int[]{2,3,5,0},ar?new String[]{"2","3","5","كاملة"}:new String[]{"2","3","5","Full"},refresh);divider(g,c,p);
+            choice(g,c,p,ar?"حجم بطاقة الحلقة":"Episode card size",Option.EPISODE,new int[]{85,100,115},new String[]{"85%","100%","115%"},refresh);divider(g,c,p);
+            choice(g,c,p,ar?"حركات الواجهات المعدلة":"Custom animations",Option.ANIMATION,new int[]{100,70,0},ar?new String[]{"عادية","سريعة","تقليل الحركة"}:new String[]{"Normal","Fast","Reduced motion"},refresh);
+            heading(detail,c,p,ar?"100% يعني الحجم الحالي حسب خط النظام، ولا يعدل إعدادات النظام. أغلق التطبيق وافتحه بعد التغيير.":"100% follows the current system font without changing it. Fully reopen after changes.");
+        }else if(section==6){
+            detail.addView(g);
+            colorRow(g,c,p,ar?"لون المشغل":"Player accent",Option.PLAYER_ACCENT,refresh);divider(g,c,p);
+            toggle(g,c,p,ar?"زر الجودة الإضافي":"Quality shortcut",Option.SHOW_QUALITY);divider(g,c,p);
+            toggle(g,c,p,ar?"زر الترجمة الإضافي":"Subtitle shortcut",Option.SHOW_SUBTITLES);divider(g,c,p);
+            toggle(g,c,p,ar?"زر السرعة الإضافي":"Speed shortcut",Option.SHOW_SPEED);divider(g,c,p);
+            toggle(g,c,p,ar?"زر القفل الإضافي":"Lock shortcut",Option.SHOW_LOCK);divider(g,c,p);
+            toggle(g,c,p,ar?"قائمة المشغل الحديثة":"Modern player menu",Option.MODERN_PLAYER);divider(g,c,p);
+            toggle(g,c,p,ar?"قائمة الجودة الحديثة":"Modern quality menu",Option.MODERN_QUALITY);
+            heading(detail,c,p,ar?"تبقى أزرار التشغيل الأساسية متاحة. تُطبق التغييرات عند إعادة فتح التطبيق.":"Core playback controls remain available. Changes apply on reopening the app.");
         }
     }
 }

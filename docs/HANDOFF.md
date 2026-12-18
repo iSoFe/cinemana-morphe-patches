@@ -1,3 +1,12 @@
+# Stage 85 — appearance customization
+
+Three new settings routes with original defaults and reset. Modernized screens
+can use Ocean/current, AMOLED, Graphite or Light; native General still owns
+native appearance. Custom accent and independent player accent, local-only
+font context (r9 exact lifecycle guard), sizing, story, animations, optional
+shortcuts and native menu fallback. Full restart recommended. No server,
+artwork quality, cache or downloader logic changes. Build and device pending.
+
 # Stage 84 — unified settings foundation
 
 One original account Settings entry, still using native SettingsActivity.

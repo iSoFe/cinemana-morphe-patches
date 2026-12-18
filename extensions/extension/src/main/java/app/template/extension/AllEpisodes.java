@@ -215,7 +215,8 @@ public final class AllEpisodes {
             if(width<=0) width=c.getResources().getDisplayMetrics().widthPixels-dp(c,32);
             int available=width/2-dp(c,28);
             int image=Math.max(dp(c,100),Math.min(dp(c,230),Math.round(available*.44f)));
-            EpisodesRow.restructure(c,child,image);
+            int adjusted=Appearance85.get(Preferences84.Option.EPISODE)==100?image:Math.max(dp(c,80),Math.min(available-dp(c,12),Appearance85.scale(image,Preferences84.Option.EPISODE)));
+            EpisodesRow.restructure(c,child,adjusted);
             EpisodeStills.attach(c,child);
         } catch(Throwable error) { DebugLog.log(list.getContext(),"AllEpisodes41 card: "+error.getClass().getSimpleName()); }
     }

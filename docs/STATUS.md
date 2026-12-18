@@ -1605,3 +1605,28 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   parser; compiled and exercised preference defaults, bounded validation,
   update and reset against an in-memory SharedPreferences stub. These are
   not Android compilation or hardware tests.
+
+### Stage 85 — appearance customization
+
+- Add three routes to unified settings: appearance, interface, player.
+  Current palette/default sizes remain unchanged. AMOLED, Graphite and Light
+  recolor modernized surfaces (account, modern settings and menus/filters).
+  Native app appearance remains controlled by native General; player and hero
+  overlays remain dark for video/text contrast. Custom HEX accent preview,
+  independent player accent, and reset use local Preferences84 storage.
+- Font choices 90/100/110/115% are relative to the existing system font.
+  Verified original r9.attachBaseContext delegates first then calls Activity
+  with p1; a guarded context wrapper applies fontScale only to Cinemana.
+  Never writes Settings.System, changes device configuration or calls
+  Resources.updateConfiguration. At 100% original context returned untouched.
+- Adjust patch-owned card radius, home posters and banner, landscape category
+  works spans, floating navigation opacity/size and corresponding safe insets,
+  story collapsed lines (2/3/5/full), episode cards and patch-owned fades.
+  Empty and short story handling retained. Core playback/download controls
+  stay native; optional player shortcuts can be hidden, native player/quality
+  menus are selectable using existing verified fallbacks.
+- Restart app to apply appearance; no changes to TMDb/cache/server, artwork
+  sizes, download queue or playback logic. No paid service. No new patch count.
+- Local Java syntax and default policy checks plus script apply checks;
+  Android CI and real device tests required, especially font, dialogs,
+  nondefault layouts and optional controls.

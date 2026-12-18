@@ -36,9 +36,9 @@ public final class InterfacePolish76 {
             if(id!=0)c=v.getResources().getColor(id,v.getContext().getTheme());
             boolean dark=c==0?(v.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_NO
                 :Color.red(c)+Color.green(c)+Color.blue(c)>384;
-            panel=dark?0xff13252f:0xffffffff;
-            ink=dark?0xffeef2f5:0xff182830;
-            muted=dark?0xff9aadb9:0xff647783;
+            panel=Appearance85.color(dark?0xff13252f:0xffffffff,Appearance85.PANEL);
+            ink=Appearance85.color(dark?0xffeef2f5:0xff182830,Appearance85.INK);
+            muted=Appearance85.color(dark?0xff9aadb9:0xff647783,Appearance85.MUTED);
         }
     }
     private static void text(View root,String name,int color,float size) {

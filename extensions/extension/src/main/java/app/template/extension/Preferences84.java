@@ -10,7 +10,13 @@ final class Preferences84 {
         VOLUME(1,0,1), BRIGHTNESS(1,0,1), BOOST(1,0,1), AUTO_BRIGHTNESS(1,0,1),
         VOLUME_SENSITIVITY(80,40,120), BRIGHTNESS_SENSITIVITY(80,40,120),
         EDGE(28,16,48), HOLD(200,125,300), SEASON_QUALITY(1080,240,2160),
-        LOGO_LANGUAGE(0,0,1), HOME_CONTINUE(1,0,1);
+        LOGO_LANGUAGE(0,0,1), HOME_CONTINUE(1,0,1),
+        THEME(0,0,3), ACCENT(-1,-1,0xffffff), PLAYER_ACCENT(-1,-1,0xffffff), FONT(100,90,115),
+        RADIUS(100,75,125), POSTER(100,85,115), GRID(5,4,6),
+        NAV_OPACITY(230,160,255), NAV_SIZE(100,95,115), BANNER(100,90,115),
+        STORY(3,0,5), EPISODE(100,85,115), ANIMATION(100,0,100),
+        SHOW_QUALITY(1,0,1), SHOW_SUBTITLES(1,0,1), SHOW_SPEED(1,0,1), SHOW_LOCK(1,0,1),
+        MODERN_PLAYER(1,0,1), MODERN_QUALITY(1,0,1);
         final int defaultValue,min,max;
         Option(int d,int lo,int hi){defaultValue=d;min=lo;max=hi;}
         int valid(int value){
@@ -19,6 +25,14 @@ final class Preferences84 {
             if(this==EDGE&&value!=16&&value!=28&&value!=40)return defaultValue;
             if(this==HOLD&&value!=125&&value!=150&&value!=175&&value!=200&&value!=250&&value!=300)return defaultValue;
             if(this==SEASON_QUALITY && value!=240&&value!=360&&value!=480&&value!=720&&value!=1080&&value!=2160)return defaultValue;
+            if(this==STORY&&value!=0&&value!=2&&value!=3&&value!=5)return defaultValue;
+            if(this==FONT&&value!=90&&value!=100&&value!=110&&value!=115)return defaultValue;
+            if(this==RADIUS&&value!=75&&value!=100&&value!=125)return defaultValue;
+            if((this==POSTER||this==EPISODE)&&value!=85&&value!=100&&value!=115)return defaultValue;
+            if(this==NAV_OPACITY&&value!=160&&value!=200&&value!=230&&value!=255)return defaultValue;
+            if(this==NAV_SIZE&&value!=95&&value!=100&&value!=115)return defaultValue;
+            if(this==BANNER&&value!=90&&value!=100&&value!=115)return defaultValue;
+            if(this==ANIMATION&&value!=0&&value!=70&&value!=100)return defaultValue;
             return value;
         }
     }

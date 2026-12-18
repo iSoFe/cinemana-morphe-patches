@@ -191,14 +191,14 @@ public final class EpisodesRow {
             }
         }
 
-        int cardW = grid ? gridWidth : dp(ctx, CARD_W_DP);
-        int imgH = grid ? Math.round((cardW-dp(ctx,6))*9f/16f)+dp(ctx,6) : dp(ctx, CARD_H_DP);
+        int cardW = grid ? gridWidth : dp(ctx, Appearance85.scale(CARD_W_DP,Preferences84.Option.EPISODE));
+        int imgH = grid ? Math.round((cardW-dp(ctx,6))*9f/16f)+dp(ctx,6) : dp(ctx, Appearance85.scale(CARD_H_DP,Preferences84.Option.EPISODE));
 
         // Stage 32: an outer box holds the white selection frame (OUTSIDE the picture) and the rounded picture card.
         final int ring = dp(ctx, 3);
         FrameLayout frame = new FrameLayout(ctx);
         FrameLayout card = new FrameLayout(ctx);
-        final float radius = dp(ctx, 10);
+        final float radius = dp(ctx, Math.round(Appearance85.radius(10)));
         card.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {

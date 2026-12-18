@@ -167,10 +167,10 @@ final class DetailsBackdrop {
 
         layer.setVisibility(View.VISIBLE);
         layer.image.setAlpha(0f);
-        layer.image.animate().alpha(1f).setDuration(FADE_MS).start();
+        layer.image.animate().alpha(1f).setDuration(Appearance85.duration(FADE_MS)).start();
         if (layer.poster != null) {
             final Layer target = layer;
-            layer.poster.animate().alpha(0f).setDuration(FADE_MS).withEndAction(new Runnable() {
+            layer.poster.animate().alpha(0f).setDuration(Appearance85.duration(FADE_MS)).withEndAction(new Runnable() {
                 @Override
                 public void run() {
                     target.hideOld = true;

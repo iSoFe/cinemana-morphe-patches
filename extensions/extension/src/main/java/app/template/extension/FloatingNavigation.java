@@ -124,8 +124,8 @@ public final class FloatingNavigation {
                         nativeTopPadding = nav.getPaddingTop();
                         nativeBottomPadding = nav.getPaddingBottom();
                         GradientDrawable shape = new GradientDrawable();
-                        shape.setColor(0xe6192a35);
-                        shape.setCornerRadius(dp(nav, 30));
+                        shape.setColor(Appearance85.navColor());
+                        shape.setCornerRadius(dp(nav, Appearance85.scale(30,Preferences84.Option.NAV_SIZE)));
                         shape.setStroke(dp(nav, 1), 0x38c4d8e5);
                         styled = true;
                         nav.setBackgroundTintList(null);
@@ -144,7 +144,7 @@ public final class FloatingNavigation {
                         ? Math.round(parent.getWidth() / nav.getResources().getDisplayMetrics().density)
                         : nav.getResources().getConfiguration().screenWidthDp;
                     ViewGroup.MarginLayoutParams p = (ViewGroup.MarginLayoutParams)nav.getLayoutParams();
-                    int w = dp(nav, widthDp(width)), h = dp(nav, HEIGHT), gap = dp(nav, GAP) + TransparentStatusBar.navigationOverlap(parent);
+                    int w = dp(nav, Math.min(width-16,Appearance85.scale(widthDp(width),Preferences84.Option.NAV_SIZE))), h = dp(nav, Appearance85.navHeight()), gap = dp(nav, GAP) + TransparentStatusBar.navigationOverlap(parent);
                     if (p.width != w || p.height != h || p.bottomMargin != gap) {
                         p.width = w; p.height = h; p.bottomMargin = gap;
                         nav.setLayoutParams(p);
@@ -210,7 +210,7 @@ public final class FloatingNavigation {
                     if (v != null && saved != null) { saved.restore(v); if(v==host)log("Stage67 host inset restored"); }
                 }
             }
-            int extra = dp(nav, HEIGHT + GAP + SAFE) + TransparentStatusBar.navigationOverlap(host);
+            int extra = dp(nav, Appearance85.navHeight() + GAP + SAFE) + TransparentStatusBar.navigationOverlap(host);
             for (View v : found) {
                 if (Downloads65.ownsClearance(v)) {
                     Padding saved = insets.remove(v);

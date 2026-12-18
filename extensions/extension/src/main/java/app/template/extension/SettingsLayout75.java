@@ -51,12 +51,12 @@ public final class SettingsLayout75 {
                 if(id!=0)c=v.getResources().getColor(id,v.getContext().getTheme());
             }catch(Throwable ignored){}
             boolean dark=c==0?((v.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_NO):(Color.red(c)+Color.green(c)+Color.blue(c)>384);
-            panel=dark?0xff13252f:0xffffffff;ink=dark?0xffeef2f5:0xff182830;muted=dark?0xff9aadb9:0xff647783;
-            line=dark?0xff243640:0xffe0e6ea;selected=dark?0xff345067:0xffd4e4ef;chip=dark?0xff203541:0xffeef2f5;red=dark?0xffef737a:0xffb72c38;
+            panel=Appearance85.color(dark?0xff13252f:0xffffffff,Appearance85.PANEL);ink=Appearance85.color(dark?0xffeef2f5:0xff182830,Appearance85.INK);muted=Appearance85.color(dark?0xff9aadb9:0xff647783,Appearance85.MUTED);
+            line=Appearance85.color(dark?0xff243640:0xffe0e6ea,Appearance85.LINE);selected=Appearance85.color(dark?0xff345067:0xffd4e4ef,Appearance85.SELECTED);chip=Appearance85.color(dark?0xff203541:0xffeef2f5,Appearance85.CHIP);red=dark?0xffef737a:0xffb72c38;
         }
     }
     private static GradientDrawable shape(View v,int color,float radius) {
-        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(v,radius));return d;
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(v,Appearance85.radius(radius)));return d;
     }
     private static final class Tx {
         final ArrayList<Runnable> undo=new ArrayList<>();
@@ -123,6 +123,7 @@ public final class SettingsLayout75 {
     private static void list(View root,Palette p,Tx tx)throws Exception{
         String[] ids={"settings_general_item","settings_filter_item","settings_subtitles_item"};View[] rows=new View[3];
         for(int i=0;i<3;i++)rows[i]=need(root,ids[i]);ViewGroup content=parent(rows[0]);same(content,rows);
+        if(Appearance85.get(Preferences84.Option.THEME)!=0)tx.bg(root,new android.graphics.drawable.ColorDrawable(Appearance85.color(0xff06151e,Appearance85.BG)));
         for(int i=0;i<3;i++){
             ViewGroup card=(ViewGroup)rows[i];if(card.getChildCount()!=1)throw new IllegalStateException("card");
             ViewGroup inside=(ViewGroup)card.getChildAt(0);if(inside.getChildCount()!=2)throw new IllegalStateException("row");

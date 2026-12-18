@@ -81,13 +81,13 @@ public final class CategoriesGrid {
             int original = ((Number)readField(manager,"X")).intValue();
             WorksSpan state = new WorksSpan(original,landscape(list));
             WORKS.put(list,state);
-            if (state.wasLandscape) applyWorksSpan(list,5);
+            if (state.wasLandscape) applyWorksSpan(list,Appearance85.get(Preferences84.Option.GRID));
             // Handles an in-place orientation change; no action on ordinary scrolling or layout.
             list.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
                 boolean now = landscape(v);
                 if (now == state.wasLandscape) return;
                 state.wasLandscape = now;
-                applyWorksSpan((ViewGroup)v, now ? 5 : state.original);
+                applyWorksSpan((ViewGroup)v, now ? Appearance85.get(Preferences84.Option.GRID) : state.original);
             });
         } catch (Throwable ignored) {}
     }
@@ -99,7 +99,7 @@ public final class CategoriesGrid {
             if (state != null) {
                 // Native fo3.c uses 1 if the boxed span argument is null.
                 state.original = original == null ? 1 : original;
-                if (landscape(view)) return Integer.valueOf(5);
+                if (landscape(view)) return Integer.valueOf(Appearance85.get(Preferences84.Option.GRID));
             }
         } catch (Throwable ignored) {}
         return original;

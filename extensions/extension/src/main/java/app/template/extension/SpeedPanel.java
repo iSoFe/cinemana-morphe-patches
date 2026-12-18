@@ -68,6 +68,7 @@ public final class SpeedPanel {
                         toggle(activity, button);
                     }
                 });
+                Appearance85.optional(button,Preferences84.Option.SHOW_SPEED);
                 return;
             }
         } catch (Exception ignored) {
@@ -169,7 +170,7 @@ public final class SpeedPanel {
 
     private static void tint(ImageView button, float speed, boolean open) {
         boolean modified = Math.abs(speed - 1f) > 0.01f;
-        button.setImageDrawable(new SpeedIcon(open || modified ? ACCENT : Color.WHITE));
+        button.setImageDrawable(new SpeedIcon(open || modified ? Appearance85.playerAccent(ACCENT) : Color.WHITE));
     }
 
     private static String formatSpeed(float speed) {
@@ -332,7 +333,7 @@ public final class SpeedPanel {
 
             GradientDrawable background = new GradientDrawable();
             background.setColor(0xE613131C);
-            background.setCornerRadius(dp(context, 12f));
+            background.setCornerRadius(dp(context, Appearance85.radius(12f)));
             background.setStroke(Math.max(1, Math.round(0.75f * density)), 0x24FFFFFF);
             setBackground(background);
             setElevation(dp(context, 8f));
@@ -342,11 +343,11 @@ public final class SpeedPanel {
             header.setGravity(Gravity.CENTER_VERTICAL);
 
             ImageView icon = new ImageView(context);
-            icon.setImageDrawable(new SpeedIcon(ACCENT));
+            icon.setImageDrawable(new SpeedIcon(Appearance85.playerAccent(ACCENT)));
             header.addView(icon, new LinearLayout.LayoutParams(dp(context, 14f), dp(context, 14f)));
 
             speedText = new TextView(context);
-            speedText.setTextColor(ACCENT);
+            speedText.setTextColor(Appearance85.playerAccent(ACCENT));
             speedText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
             speedText.setTypeface(Typeface.DEFAULT_BOLD);
             LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -466,7 +467,7 @@ public final class SpeedPanel {
             canvas.drawCircle(activeX, baseY - 7f * d, 7f * d, paint);
 
             paint.setStyle(Paint.Style.STROKE);
-            paint.setColor(ACCENT);
+            paint.setColor(Appearance85.playerAccent(ACCENT));
             paint.setStrokeWidth(2.4f * d);
             canvas.drawLine(activeX, baseY - 15f * d, activeX, baseY + 1.5f * d, paint);
             paint.setStyle(Paint.Style.FILL);
@@ -478,7 +479,7 @@ public final class SpeedPanel {
                 float x = padX + usable * (i / (float) segments);
                 boolean selected = i == active;
                 text.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-                text.setColor(selected ? ACCENT : 0x94FFFFFF);
+                text.setColor(selected ? Appearance85.playerAccent(ACCENT) : 0x94FFFFFF);
                 canvas.drawText(formatSpeed(SPEEDS[i]), x, labelY, text);
             }
         }

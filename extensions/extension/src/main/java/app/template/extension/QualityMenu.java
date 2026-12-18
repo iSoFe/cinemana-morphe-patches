@@ -68,7 +68,7 @@ public final class QualityMenu {
                 TextView row = new TextView(activity);
                 row.setText(text);
                 row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-                row.setTextColor(isCurrent ? ACCENT : Color.WHITE);
+                row.setTextColor(isCurrent ? Appearance85.playerAccent(ACCENT) : Color.WHITE);
                 row.setTypeface(isCurrent ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
                 row.setGravity(Gravity.CENTER);
                 row.setMinWidth(dp(activity, 96f));
@@ -99,7 +99,7 @@ public final class QualityMenu {
 
             GradientDrawable shape = new GradientDrawable();
             shape.setColor(0xE615151C);
-            shape.setCornerRadius(dp(activity, 16f));
+            shape.setCornerRadius(dp(activity, Appearance85.radius(16f)));
             shape.setStroke(Math.max(1, dp(activity, 0.75f)), 0x24FFFFFF);
             FrameLayout panel = new FrameLayout(activity);
             panel.setBackground(shape);

@@ -14,6 +14,7 @@ import android.widget.TextView;
 /** Fit short stories to their natural height; fade the third line only for longer stories. */
 final class CollapsibleStory extends TextView {
     private final Paint mask = new Paint();
+    private final int lines = Appearance85.get(Preferences84.Option.STORY);
     private boolean expanded;
     private boolean overflow;
     private String story = "";
@@ -78,17 +79,17 @@ final class CollapsibleStory extends TextView {
         // text, fallback fonts and explicit newlines.
         super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         Layout layout = getLayout();
-        overflow = layout != null && layout.getLineCount() > 3 && !story.isEmpty();
+        overflow = layout != null && lines > 0 && layout.getLineCount() > lines && !story.isEmpty();
         if (!overflow) expanded = false;
         if (isClickable() != overflow) setClickable(overflow);
         if (isFocusable() != overflow) setFocusable(overflow);
         if (overflow && !expanded) {
             // Preserve the existing three-line collapsed slot and fade for long stories.
             int height = getCompoundPaddingTop() + getCompoundPaddingBottom()
-                    + Math.round(getLineHeight() * 3f);
+                    + Math.round(getLineHeight() * (float)lines);
             // Use actual line bounds when fallback fonts make the three lines taller.
             if (layout != null) height = Math.max(height, getCompoundPaddingTop()
-                    + getCompoundPaddingBottom() + layout.getLineTop(Math.min(3, layout.getLineCount())));
+                    + getCompoundPaddingBottom() + layout.getLineTop(Math.min(lines, layout.getLineCount())));
             setMeasuredDimension(getMeasuredWidth(), resolveSize(height, heightSpec));
         } else {
             // Short stories use the actual TextView height (not a three-line minimum).
@@ -103,7 +104,7 @@ final class CollapsibleStory extends TextView {
             return;
         }
         float bottom = getHeight() - getCompoundPaddingBottom();
-        float start = getCompoundPaddingTop() + getLayout().getLineTop(2);
+        float start = getCompoundPaddingTop() + getLayout().getLineTop(lines-1);
         if (bottom <= start || getWidth() == 0) {
             super.onDraw(canvas);
             return;

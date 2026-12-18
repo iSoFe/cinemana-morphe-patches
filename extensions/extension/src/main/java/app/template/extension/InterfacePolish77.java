@@ -54,12 +54,12 @@ public final class InterfacePolish77 {
             if(rid!=0)color=v.getResources().getColor(rid,v.getContext().getTheme());
             boolean dark=color==0?(v.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_NO:
                 Color.red(color)+Color.green(color)+Color.blue(color)>384;
-            bg=dark?0xff07151d:0xfff1f4f6;panel=dark?0xff13252f:0xffffffff;ink=dark?0xffeef2f5:0xff182830;
-            muted=dark?0xff9aadb9:0xff647783;line=dark?0xff273a45:0xffe1e7ea;accent=dark?0xff7ac5f3:0xff216da2;
+            bg=Appearance85.color(dark?0xff07151d:0xfff1f4f6,Appearance85.BG);panel=Appearance85.color(dark?0xff13252f:0xffffffff,Appearance85.PANEL);ink=Appearance85.color(dark?0xffeef2f5:0xff182830,Appearance85.INK);
+            muted=Appearance85.color(dark?0xff9aadb9:0xff647783,Appearance85.MUTED);line=Appearance85.color(dark?0xff273a45:0xffe1e7ea,Appearance85.LINE);accent=Appearance85.accent(dark?0xff7ac5f3:0xff216da2);
         }
     }
     private static GradientDrawable surface(View v,int color,int radius){
-        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(v,radius));return d;
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(v,Appearance85.radius(radius)));return d;
     }
     private static GradientDrawable topSurface(View v,int color,int radius){
         GradientDrawable d=new GradientDrawable();d.setColor(color);float r=dp(v,radius);

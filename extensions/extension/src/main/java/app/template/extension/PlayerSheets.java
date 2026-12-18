@@ -73,13 +73,14 @@ public final class PlayerSheets {
                 open(activity, v, kind);
             }
         });
+        Appearance85.optional(button,kind==QUALITY?Preferences84.Option.SHOW_QUALITY:Preferences84.Option.SHOW_SUBTITLES);
         return true;
     }
 
     private static void open(Activity activity, View button, int kind) {
         try {
             View controller = findController(button);
-            if (kind == QUALITY && controller != null && QualityMenu.show(activity, button, controller)) return;
+            if (kind == QUALITY && controller != null && Appearance85.get(Preferences84.Option.MODERN_QUALITY)==1 && QualityMenu.show(activity, button, controller)) return;
             Object action = null;
             if (controller != null) {
                 String title = titleOf(activity, kind);
