@@ -1,3 +1,9 @@
+## [1.51.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.50.0...v1.51.0) (2026-12-18)
+
+### ✨ New Features
+
+* **ui:** complete safe unified settings (stage 86) ([52256e1](https://github.com/iSoFe/cinemana-morphe-patches/commit/52256e14f6bb48aadd7bd669ce00d1a49b22feac))
+
 ## [1.50.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.49.0...v1.50.0) (2026-12-18)
 
 ### ✨ New Features
