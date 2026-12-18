@@ -1,3 +1,9 @@
+## [1.47.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.46.1...v1.47.0) (2026-12-18)
+
+### ✨ New Features
+
+* **diagnostics:** persistent local reports and manual export (stage 78) ([943ac1b](https://github.com/iSoFe/cinemana-morphe-patches/commit/943ac1bd66ca4ad293469cd35fb107557ad337c1))
+
 ## [1.46.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.46.0...v1.46.1) (2026-12-18)
 
 ### 🐛 Bug Fixes
