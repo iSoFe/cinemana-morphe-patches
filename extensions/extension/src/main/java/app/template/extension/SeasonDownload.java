@@ -45,6 +45,7 @@ public final class SeasonDownload {
     }
     private static void event(String line){
         String safe=CrashLog.redact(line);
+        try { Diagnostic78.note("DOWNLOAD_QUEUE",safe); } catch(Throwable ignored) {}
         synchronized(EVENTS){
             EVENTS.addLast("["+now()+"ms] Season64 "+safe);
             while(EVENTS.size()>300)EVENTS.removeFirst();

@@ -28,6 +28,7 @@ public final class Downloads65 {
     private static final Map<Object,Integer> RETURN=new WeakHashMap<>();
     private static final ArrayDeque<String> UI67C=new ArrayDeque<>();
     private static void ui67c(String line){
+        try { Diagnostic78.note("DOWNLOAD_UI",line); } catch(Throwable ignored) {}
         synchronized(UI67C){UI67C.addLast(android.os.SystemClock.uptimeMillis()+"ms "+line);while(UI67C.size()>120)UI67C.removeFirst();}
     }
     static String uiDiagnostics(){synchronized(UI67C){StringBuilder s=new StringBuilder();for(String line:UI67C)s.append(line).append('\n');return s.toString();}}

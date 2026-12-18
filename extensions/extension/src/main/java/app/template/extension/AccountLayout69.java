@@ -214,13 +214,14 @@ public final class AccountLayout69 {
             morphe.setPaddingRelative(dp(morphe,18),dp(morphe,9),dp(morphe,18),dp(morphe,9));
             morphe.setCompoundDrawablesRelative(outline(morphe,6,ICON,23),null,outline(morphe,8,MUTED,20),null);
             morphe.setCompoundDrawablePadding(dp(morphe,15));morphe.setFocusable(true);
-            // Stage 69 adds the entry only. No hidden or dummy runtime toggles.
+            // Stage 78: user-initiated diagnostic export; no native account actions changed.
             morphe.setOnClickListener(v->{
                 try{
                     boolean ar=arabic(v);
                     new AlertDialog.Builder(v.getContext()).setTitle(ar?"إعدادات مورفي":"Morphe settings")
-                        .setMessage(ar?"ستُضاف إعدادات مورفي في مرحلة لاحقة.":"Morphe preferences will be added in a later stage.")
-                        .setPositiveButton(ar?"إغلاق":"Close",null).show();
+                        .setMessage(ar?"يحفظ سجل التشخيص المحلي للجلسات الأخيرة في مجلد التنزيلات.":"Export local diagnostics from recent sessions to Downloads.")
+                        .setPositiveButton(ar?"تصدير اللوج":"Export log",(dialog,which)->Diagnostic78.export(v.getContext(),ar))
+                        .setNegativeButton(ar?"إغلاق":"Close",null).show();
                 }catch(Throwable t){CrashLog.note("Account69 settings: "+t.getClass().getSimpleName());}
             });
             ViewGroup.MarginLayoutParams mp=fresh(nativeRows[4],-1,-2,"s","0","u","0","i",String.valueOf(nativeRows[4].getId()));

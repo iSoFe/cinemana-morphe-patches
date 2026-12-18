@@ -1,3 +1,11 @@
+# Stage 78 — persistent diagnostics and manual export
+Owner requested stronger logs after repeated newest-process-only live exports.
+Do not alter filter geometry until the runtime cause is known. Keep bounded
+local journal across normal process restarts, capture stage and PID, lifecycle,
+native exception summary, download diagnostics and existing patch timings.
+Morphe settings provides manual export of a distinct report; the old live file
+stays compatible. No server changes. Test on device before claiming success.
+
 # Stage 77b — filter activation and targeted diagnostics
 Owner reported original filter UI on v1.46.0. Uploaded APK verified Stage77
 native hooks in u4, all five other page hooks, popup, sheet creation, and

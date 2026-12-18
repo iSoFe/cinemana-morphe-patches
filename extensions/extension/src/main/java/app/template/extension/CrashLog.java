@@ -40,6 +40,7 @@ public final class CrashLog {
     public static void note(String line) {
         try {
             String safe = redact(line);
+            try { Diagnostic78.note("PATCH", safe); } catch(Throwable ignored) {}
             if (safe.length() > 500) safe = safe.substring(0, 500);
             synchronized (LINES) {
                 LINES.addLast(safe);
@@ -63,6 +64,7 @@ public final class CrashLog {
                 own = new Handler(app, current);
                 Thread.setDefaultUncaughtExceptionHandler(own);
             }
+            try { Diagnostic78.install(app); } catch(Throwable ignored) {}
             ProcessLog.install(app);
             exportPending(app);
         } catch (Throwable e) { Log.e("MorpheCrash", "install", e); }
@@ -76,6 +78,7 @@ public final class CrashLog {
         @Override public void uncaughtException(Thread thread, Throwable failure) {
             try {
                 if (WRITING.compareAndSet(false, true)) {
+                    try { Diagnostic78.crash(failure); } catch(Throwable ignored) {}
                     StringWriter trace = new StringWriter();
                     failure.printStackTrace(new PrintWriter(trace));
                     String body = "Cinemana Morphe crash\nDate: " + new Date() +
@@ -122,7 +125,7 @@ public final class CrashLog {
                 android.widget.Toast.makeText(ctx, ok ? "Log saved: Downloads/Cinemana-Morphe" : "Could not save log", android.widget.Toast.LENGTH_LONG).show());
         }, "morphe-debug-export").start();
     }
-    private static boolean save(Context ctx, String file, byte[] bytes) {
+    static boolean save(Context ctx, String file, byte[] bytes) {
         Uri uri = null;
         ContentResolver resolver = ctx.getContentResolver();
         try {

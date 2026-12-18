@@ -77,6 +77,9 @@ public final class InterfacePolish77 {
         });
     }
     public static void page(Object owner,View root){
+        try{
+            Diagnostic78.note("UI77_HOOK","page="+(owner==null?"null":owner.getClass().getSimpleName())+" root="+(root==null?"null":root.getClass().getSimpleName()));
+        }catch(Throwable ignored){}
         if(root==null||owner==null)return;
         try{
             String name=owner.getClass().getName();

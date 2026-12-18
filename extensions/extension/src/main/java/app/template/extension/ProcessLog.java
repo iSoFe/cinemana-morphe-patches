@@ -45,8 +45,11 @@ public final class ProcessLog {
         }).scheduleWithFixedDelay(() -> persist(app), 0, 5, TimeUnit.SECONDS);
     }
 
+    static String status78(){return status;}
+
     static void append(String line) {
         if (line == null) return;
+        try { Diagnostic78.nativeLine(line); } catch(Throwable ignored) {}
         // Avoid unlimited lines and avoid copying unredacted network credentials.
         String safe = CrashLog.redact(line);
         if (safe.length() > MAX_LINE) safe = safe.substring(0, MAX_LINE);

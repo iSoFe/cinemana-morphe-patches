@@ -1459,3 +1459,20 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Verify via release/build, landscape filter and existing controls, keyboard,
   rotate, then export live log while running. Source-only script test and
   geometry checks; cannot exercise Android runtime here. No server deploy.
+
+### Stage 78 — persistent diagnostics and manual export
+- Existing live report contained only the newest process startup, losing previous
+  filter tests after restart. Preserve a separate rolling private journal
+  (two 256 KiB files, 128-event bounded queue, background one-second flush).
+  Keep the legacy live file and crash handler; capture a bounded last-fatal
+  stack separately. Activity lifecycle, configuration, Stage77 hook entry,
+  existing patch events, download queue/UI events, cache timings, and native
+  warning/error categories and stack frames share timestamps and PID.
+- Morphe settings now exports a uniquely named diagnostic report on demand
+  to Downloads/Cinemana-Morphe. No upload, new permissions, server, cache,
+  download behavior or UI redesign. Native raw SDK bodies excluded from new
+  report, common credentials redacted; not a guarantee of anonymous data.
+  Abrupt termination may lose the latest unflushed second; app data erasure
+  removes history. Native OS restrictions still apply.
+- Device/CI verification pending; test export after opening filters, then
+  relaunch and export again. Confirm previous PID and UI77_HOOK/UI77b events.
