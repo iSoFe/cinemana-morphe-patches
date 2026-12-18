@@ -1383,3 +1383,22 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   No service endpoints, login/auth behavior, artwork, cache, downloads,
   other buttons or deployment workflow changed. Backend availability and
   Android build/device tests remain pending.
+
+### Stage 75 follow-up: modern settings UI, native comments restored to hidden
+- Owner confirmed comments are permanently disabled at the server, so the
+  earlier Stage75 visibility override is removed exactly; no deletion of native
+  classes, model fields, navigation or backend code.
+- New default-on independently selectable Modern settings and subscriptions
+  patch. Strict fragment and dialog call sites for Cinemana 5.3.3. Preserve
+  native views/handlers and original option sets; use grouped surfaces, outline
+  icons, larger row text, compact tablet label/value alignment, native chips and
+  switches, subtitle preview, and a single-column form with native validation.
+- Native selection/confirmation/color dialogs receive a rounded surface only;
+  no custom dialogs, no substituted choices, no mock slider in place of actual
+  selection controls. Larger 104x156dp tablet / 84x126dp phone subscription
+  posters compared with the 60x90dp notifications; preserve original image URL,
+  title/category, click path and adapter. Keep original layout if validation fails.
+- No settings for login, staff, discover, player, other pages, downloads, artwork
+  quality, local/shared cache, CI workflow or Cloudflare. Static inspection and
+  local script tests only; Android compile and real device layout/function tests
+  pending release. No Worker redeploy needed.

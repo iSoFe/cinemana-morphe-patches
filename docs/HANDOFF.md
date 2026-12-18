@@ -1,3 +1,16 @@
+# Stage 75 follow-up — modern settings and native comments hidden
+Owner confirmed the original comments service was permanently retired. Restore
+DetailsHeroPatch.kt exactly to Stage74: no comments visibility override. Add one
+optional/default-on Modern settings and subscriptions patch, scoped to the
+original settings list, general, filter, subtitle, profile edit and subscription
+item. Native widgets, data bindings, options, IDs, validation, picture URLs,
+clicks and navigation remain. Settings-owned dialogs get only a visual window
+background; leave actual pickers, values, buttons and callbacks unchanged.
+Use original palette/responsive layouts, no unrelated screens or server changes.
+The profile keeps a single-column form to avoid overlapping native validation
+messages. No new settings or replacement subtitle slider. Test device navigation,
+light/dark, RTL/LTR, landscape/portrait, native form and all settings; build pending.
+
 # Stage 75 — restore native Show Comments button
 Both original and modified 5.3.3 hide comments. The native detail binding
 kl1.i reads VideoModel.showComments and sets the original button visibility.
