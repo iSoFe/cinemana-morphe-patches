@@ -20,10 +20,11 @@ private object ProfileCreated69 : Fingerprint(
 @Suppress("unused")
 val accountLayoutPatch = patch(
     name = "Minimal account layout",
-    description = "Modern full-width account cards and outline icons, keeping native account actions and adding a Morphe settings entry.",
+    description = "Modern full-width account cards and outline icons, keeping native account actions and unified native settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CINEMANA)
+    dependsOn(settingsLayoutPatch)
     extendWith("extensions/extension.mpe")
     execute {
         val method = ProfileCreated69.method

@@ -526,7 +526,7 @@ final class TmdbImages {
         JSONArray logos=images==null?null:images.optJSONArray("logos");
         if(logos==null||ArtworkQueue81.cancelled())return new Artwork(null,false);
         boolean failed=false;
-        for(String language:new String[]{"ar","en"})for(int i=0;i<logos.length();i++){
+        for(String language:Preferences84.get(c,Preferences84.Option.LOGO_LANGUAGE)==1?new String[]{"en","ar"}:new String[]{"ar","en"})for(int i=0;i<logos.length();i++){
             if(ArtworkQueue81.cancelled())return new Artwork(null,false);
             JSONObject row=logos.optJSONObject(i);
             if(row==null||!language.equals(row.optString("iso_639_1","")))continue;

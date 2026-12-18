@@ -1,3 +1,15 @@
+# Stage 84 — unified settings foundation
+
+One original account Settings entry, still using native SettingsActivity.
+Preserve all three native sections. Add four customization sections with
+landscape side navigation within the new dialog, and stacked compact navigation.
+Separate local preferences with exact previous defaults for gestures, hold
+speed, initial season quality, logo language order and home Continue watching.
+Diagnostic export moved to Advanced; reset only the patch preference file.
+Minimal account depends on Modern settings to provide this entry.
+No downloader queue, native data, cache, matching, image quality or server
+changes. Full theme/customization controls deferred. Verify build/device.
+
 # Stage 83 — continue watching
 Tablet landscape only; adds an optional local shelf below native slider dots
 and changes only the existing custom Watch now action when native progress

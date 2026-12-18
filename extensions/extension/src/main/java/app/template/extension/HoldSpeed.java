@@ -32,7 +32,6 @@ import java.util.Locale;
  */
 @SuppressWarnings("unused")
 public final class HoldSpeed {
-    private static final float HOLD_SPEED = 2.0f;
     private static final int ACCENT = 0xFF9D7BFF;
 
     private static boolean holding = false;
@@ -64,12 +63,13 @@ public final class HoldSpeed {
             savedSpeed = speedField.getFloat(params);
             savedPitch = pitchField != null ? pitchField.getFloat(params) : 1f;
 
-            setParams.invoke(player, paramsConstructor.newInstance(HOLD_SPEED, savedPitch));
+            float holdSpeed=Preferences84.get(view.getContext(),Preferences84.Option.HOLD)/100f;
+            setParams.invoke(player, paramsConstructor.newInstance(holdSpeed, savedPitch));
             heldPlayer = player;
             holding = true;
 
             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            showPill(view, HOLD_SPEED);
+            showPill(view, holdSpeed);
         } catch (Throwable ignored) {
         }
     }

@@ -1573,3 +1573,35 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   stubs; pure policy tests passed (duration, watched, 95%, exact grouping
   and next-episode ranking). Original APK native save/DAO/navigation
   signatures checked. This is not an Android build or a device test.
+
+### Stage 84 — unified settings foundation and working preferences
+
+- Remove the additional account Morphe settings row; preserve the native
+  account settings row and unchanged settings navigation. Minimal account
+  patch depends on Modern settings and subscriptions to keep the unified
+  entry available. No changes to share/discover, account actions or login.
+- Add four grouped customization routes to the verified native settings
+  list. Native General, Filter and Subtitles retain all original controls,
+  values and callbacks. New routes use a separate scrollable settings dialog
+  with a sidebar on wide landscape screens; compact screens use stacked
+  navigation. This is a safe native-first foundation, not a complete theme engine.
+- Local preferences in a separate morphe_settings84 file: swipe on/off by
+  side, boost and automatic brightness, separate swipe sensitivity, edge
+  margin, hold speed, initial season download quality, Arabic/English logo
+  preference, and home Continue watching shelf visibility. Old behavior is
+  the default; only installed corresponding feature patches respond.
+- Do not auto-start downloads, modify queue concurrency or delay, write native
+  preferences, progress or download databases, change artwork quality, matching
+  or remote cache. Logo choice retains both languages and current CDN sizes.
+  Shelf hiding does not erase progress/index or change the details action.
+- Move existing diagnostics export to Advanced and add reset for this
+  preference file only. No server changes. Repeat player gesture, hold release,
+  actual quality confirmation, home shelf, native settings and account tests
+  on device; Android build and device verification still pending.
+- Deferred: full application themes/accent, adjustable layouts, runtime
+  resource-patch switches, playback/individual download default quality,
+  cache management, backup/import and queue persistence.
+- Local verification: parsed all nine changed Java sources with JDK compiler
+  parser; compiled and exercised preference defaults, bounded validation,
+  update and reset against an in-memory SharedPreferences stub. These are
+  not Android compilation or hardware tests.

@@ -260,7 +260,7 @@ public final class SeasonDownload {
         final View root,nativeButton; final Object fragment, vm; final List<Object> episodes;
         final int season; final Object current; final Context ctx;
         final List<CheckBox> checks=new ArrayList<>();
-        int quality=1080;
+        int quality;
         boolean changingAll,closed;
         Dialog dialog;
         PopupWindow qualityPopup;
@@ -270,6 +270,7 @@ public final class SeasonDownload {
         Hydration qualityRequest;
         Picker(View r,View b,Object f,Object v,int s,Object c,List<Object> items) {
             root=r; nativeButton=b; fragment=f; vm=v; season=s; current=c; episodes=items; ctx=r.getContext();
+            quality=Preferences84.get(ctx,Preferences84.Option.SEASON_QUALITY);
         }
         void show() {
             dialog=new Dialog(ctx);

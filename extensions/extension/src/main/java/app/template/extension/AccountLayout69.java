@@ -1,6 +1,5 @@
 package app.template.extension;
 
-import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -11,7 +10,6 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -84,12 +82,11 @@ public final class AccountLayout69 {
         final View root, avatar, qr, edit, login, discover;
         final ViewGroup content, share, discoverContent;
         final TextView name, discoverTitle, discoverSub;
-        final View[] discoverLogos = new View[3], nativeRows = new View[6], allRows=new View[7];
+        final View[] discoverLogos = new View[3], nativeRows = new View[6], allRows=new View[6];
         final TextView[] labels=new TextView[6];
         final ImageView[] arrows=new ImageView[6];
         final View logout;
         final ArrayList<Runnable> undo=new ArrayList<>();
-        TextView morphe;
         int mask=-1;
         View.OnLayoutChangeListener listener;
         State(View root) throws Exception {
@@ -131,7 +128,6 @@ public final class AccountLayout69 {
         void restore(){
             if(listener!=null)content.removeOnLayoutChangeListener(listener);
             for(int i=undo.size()-1;i>=0;i--)try{undo.get(i).run();}catch(Throwable ignored){}
-            if(morphe!=null&&morphe.getParent()==content)content.removeView(morphe);
         }
         void background(View v,Drawable d){
             Drawable old=v.getBackground(); int a=v.getPaddingStart(),b=v.getPaddingTop(),c=v.getPaddingEnd(),e=v.getPaddingBottom();
@@ -206,29 +202,8 @@ public final class AccountLayout69 {
                 background(row,card(row,CARD,0));
             }
 
-            morphe=new TextView(content.getContext());
-            morphe.setId(View.generateViewId());
-            morphe.setText(arabic(root)?"إعدادات مورفي":"Morphe settings");
-            morphe.setTextColor(INK);morphe.setTextSize(17);
-            morphe.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);morphe.setMinHeight(dp(morphe,56));
-            morphe.setPaddingRelative(dp(morphe,18),dp(morphe,9),dp(morphe,18),dp(morphe,9));
-            morphe.setCompoundDrawablesRelative(outline(morphe,6,ICON,23),null,outline(morphe,8,MUTED,20),null);
-            morphe.setCompoundDrawablePadding(dp(morphe,15));morphe.setFocusable(true);
-            // Stage 78: user-initiated diagnostic export; no native account actions changed.
-            morphe.setOnClickListener(v->{
-                try{
-                    boolean ar=arabic(v);
-                    new AlertDialog.Builder(v.getContext()).setTitle(ar?"إعدادات مورفي":"Morphe settings")
-                        .setMessage(ar?"يحفظ سجل التشخيص المحلي للجلسات الأخيرة في مجلد التنزيلات.":"Export local diagnostics from recent sessions to Downloads.")
-                        .setPositiveButton(ar?"تصدير اللوج":"Export log",(dialog,which)->Diagnostic78.export(v.getContext(),ar))
-                        .setNegativeButton(ar?"إغلاق":"Close",null).show();
-                }catch(Throwable t){CrashLog.note("Account69 settings: "+t.getClass().getSimpleName());}
-            });
-            ViewGroup.MarginLayoutParams mp=fresh(nativeRows[4],-1,-2,"s","0","u","0","i",String.valueOf(nativeRows[4].getId()));
-            mp.setMarginStart(dp(root,16));mp.setMarginEnd(dp(root,16));mp.topMargin=dp(root,1);
-            content.addView(morphe,mp);
-            link(nativeRows[5],"i",morphe.getId());
-            for(int i=0;i<5;i++)allRows[i]=nativeRows[i];allRows[5]=morphe;allRows[6]=nativeRows[5];
+            // Stage84: keep the original settings click and native row chain.
+            System.arraycopy(nativeRows,0,allRows,0,nativeRows.length);
 
             geometry(share,null,null,16,16,18,null);background(share,card(share,CARD,16));
             padding(share,18,16,18,16);
@@ -275,7 +250,7 @@ public final class AccountLayout69 {
                 GradientDrawable d=new GradientDrawable();d.setColor(CARD);
                 d.setCornerRadii(new float[]{top,top,top,top,bot,bot,bot,bot});
                 int a=row.getPaddingStart(),b=row.getPaddingTop(),c=row.getPaddingEnd(),e=row.getPaddingBottom();
-                row.setBackground(i==5?new RippleDrawable(ColorStateList.valueOf(0x20ffffff),d,null):d);
+                row.setBackground(d);
                 row.setPaddingRelative(a,b,c,e);
             }
         }

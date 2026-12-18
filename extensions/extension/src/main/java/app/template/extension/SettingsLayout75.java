@@ -117,6 +117,7 @@ public final class SettingsLayout75 {
                 }
                 root.setTag(TAG,Boolean.TRUE);
             }catch(Throwable e){tx.rollback();CrashLog.note("Settings75 page: "+e.getClass().getSimpleName());}
+            if(type.equals("com.shabakaty.downloader.b34"))UnifiedSettings84.install(root);
         });}catch(Throwable ignored){}
     }
     private static void list(View root,Palette p,Tx tx)throws Exception{

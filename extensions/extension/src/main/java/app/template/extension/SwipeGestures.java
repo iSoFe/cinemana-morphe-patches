@@ -35,10 +35,6 @@ import java.util.Locale;
  */
 @SuppressWarnings("unused")
 public final class SwipeGestures {
-    private static final float EDGE_MARGIN_DP = 28f;
-    /** Fraction of the view height that changes the value by 100%. */
-    private static final float SWIPE_RANGE = 0.8f;
-    private static final boolean ALLOW_VOLUME_BOOST = true;
     private static final float MAX_LEVEL_WITH_BOOST = 1.5f;
     private static final int MILLIBELS_PER_BOOST_PERCENT = 7;
     private static final float AUTO_BRIGHTNESS_LEVEL = -0.08f;
@@ -107,7 +103,9 @@ public final class SwipeGestures {
             }
 
             if (mode == MODE_VOLUME || mode == MODE_BRIGHTNESS) {
-                float height = view.getHeight() * SWIPE_RANGE;
+                float fraction=Preferences84.get(view.getContext(),mode==MODE_VOLUME
+                        ?Preferences84.Option.VOLUME_SENSITIVITY:Preferences84.Option.BRIGHTNESS_SENSITIVITY)/100f;
+                float height = view.getHeight() * fraction;
                 if (height <= 0f) return false;
                 float delta = distanceY / height;
                 if (mode == MODE_VOLUME) {
@@ -123,7 +121,7 @@ public final class SwipeGestures {
     }
 
     private static int startGesture(View view, MotionEvent e1, MotionEvent e2) {
-        float margin = dp(view.getContext(), EDGE_MARGIN_DP);
+        float margin = dp(view.getContext(), Preferences84.get(view.getContext(),Preferences84.Option.EDGE));
         float x = e1.getX();
         int width = view.getWidth();
         if (x < margin || x > width - margin) return MODE_IGNORED;
@@ -133,6 +131,7 @@ public final class SwipeGestures {
         if (dy <= dx) return MODE_IGNORED;
 
         if (x < width / 2f) {
+            if(!Preferences84.enabled(view.getContext(),Preferences84.Option.BRIGHTNESS))return MODE_IGNORED;
             Activity activity = findActivity(view.getContext());
             if (activity == null) return MODE_IGNORED;
             float current = activity.getWindow().getAttributes().screenBrightness;
@@ -140,6 +139,7 @@ public final class SwipeGestures {
             return MODE_BRIGHTNESS;
         }
 
+        if(!Preferences84.enabled(view.getContext(),Preferences84.Option.VOLUME))return MODE_IGNORED;
         AudioManager am = (AudioManager) view.getContext().getSystemService(Context.AUDIO_SERVICE);
         if (am == null) return MODE_IGNORED;
         int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
@@ -152,7 +152,7 @@ public final class SwipeGestures {
         AudioManager am = (AudioManager) view.getContext().getSystemService(Context.AUDIO_SERVICE);
         if (am == null) return;
 
-        boolean boostOk = ALLOW_VOLUME_BOOST && ensureEnhancer();
+        boolean boostOk = Preferences84.enabled(view.getContext(),Preferences84.Option.BOOST) && ensureEnhancer();
         float maxLevel = boostOk ? MAX_LEVEL_WITH_BOOST : 1f;
         level = Math.max(0f, Math.min(maxLevel, level + delta));
 
@@ -173,7 +173,7 @@ public final class SwipeGestures {
         Activity activity = findActivity(view.getContext());
         if (activity == null) return;
 
-        level = Math.max(AUTO_BRIGHTNESS_LEVEL, Math.min(1f, level + delta));
+        level = Math.max(Preferences84.enabled(view.getContext(),Preferences84.Option.AUTO_BRIGHTNESS)?AUTO_BRIGHTNESS_LEVEL:0.01f, Math.min(1f, level + delta));
         Window window = activity.getWindow();
         WindowManager.LayoutParams params = window.getAttributes();
 
@@ -221,6 +221,8 @@ public final class SwipeGestures {
             return false;
         }
     }
+
+    static void clearBoost84(){boostPercent=0;applyBoost(0);}
 
     private static void applyBoost(int percent) {
         if (enhancer == null) return;

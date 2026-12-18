@@ -209,7 +209,7 @@ public final class ContinueWatching83 {
             View old=parent.findViewWithTag(ROW);
             Object ticket=new Object(); HOME.put(parent,ticket);
             Object c=cases(f); String scope=owner(c); Context app=slider.getContext().getApplicationContext();
-            boolean supported=landscape(slider);
+            boolean supported=landscape(slider)&&Preferences84.enabled(app,Preferences84.Option.HOME_CONTINUE);
             if(old!=null&&(!supported||scope.isEmpty()||!scope.equals(HOME_OWNER.get(parent)))) old.setVisibility(View.GONE);
             HOME_OWNER.put(parent,scope);
             IO.execute(() -> {
@@ -225,7 +225,7 @@ public final class ContinueWatching83 {
                     }
                     MAIN.post(() -> {
                         try {
-                            if(HOME.get(parent)!=ticket || !parent.isAttachedToWindow() || !landscape(slider) ||
+                            if(HOME.get(parent)!=ticket || !parent.isAttachedToWindow() || !landscape(slider) || !Preferences84.enabled(app,Preferences84.Option.HOME_CONTINUE) ||
                                     !scope.equals(owner(c))) return;
                             renderHome(parent,dots,f,c,scope,data);
                         } catch(Throwable e) { log(slider,"home render",e); }

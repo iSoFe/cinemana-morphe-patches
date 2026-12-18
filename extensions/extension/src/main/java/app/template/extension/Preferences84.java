@@ -1,0 +1,33 @@
+package app.template.extension;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+/** Separate local preferences. Never touches Cinemana data or native preferences. */
+final class Preferences84 {
+    private static final String FILE = "morphe_settings84";
+    enum Option {
+        VOLUME(1,0,1), BRIGHTNESS(1,0,1), BOOST(1,0,1), AUTO_BRIGHTNESS(1,0,1),
+        VOLUME_SENSITIVITY(80,40,120), BRIGHTNESS_SENSITIVITY(80,40,120),
+        EDGE(28,16,48), HOLD(200,125,300), SEASON_QUALITY(1080,240,2160),
+        LOGO_LANGUAGE(0,0,1), HOME_CONTINUE(1,0,1);
+        final int defaultValue,min,max;
+        Option(int d,int lo,int hi){defaultValue=d;min=lo;max=hi;}
+        int valid(int value){
+            if(value<min||value>max)return defaultValue;
+            if((this==VOLUME_SENSITIVITY||this==BRIGHTNESS_SENSITIVITY)&&value!=60&&value!=80&&value!=100)return defaultValue;
+            if(this==EDGE&&value!=16&&value!=28&&value!=40)return defaultValue;
+            if(this==HOLD&&value!=125&&value!=150&&value!=175&&value!=200&&value!=250&&value!=300)return defaultValue;
+            if(this==SEASON_QUALITY && value!=240&&value!=360&&value!=480&&value!=720&&value!=1080&&value!=2160)return defaultValue;
+            return value;
+        }
+    }
+    private Preferences84(){}
+    private static SharedPreferences prefs(Context c){return c.getApplicationContext().getSharedPreferences(FILE,Context.MODE_PRIVATE);}
+    static int get(Context c,Option o){
+        try{return o.valid(prefs(c).getInt(o.name(),o.defaultValue));}catch(Throwable ignored){return o.defaultValue;}
+    }
+    static boolean enabled(Context c,Option o){return get(c,o)==1;}
+    static void put(Context c,Option o,int value){prefs(c).edit().putInt(o.name(),o.valid(value)).apply();}
+    static void reset(Context c){prefs(c).edit().clear().apply();}
+}
