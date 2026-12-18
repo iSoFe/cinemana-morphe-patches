@@ -1,3 +1,9 @@
+## [1.44.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.6...v1.44.0) (2026-12-18)
+
+### ✨ New Features
+
+* **ui:** modern settings and subscriptions; hide retired comments (stage 75) ([d93b455](https://github.com/iSoFe/cinemana-morphe-patches/commit/d93b4557e8f8699f40efbfbea841a0d5e1d4b110))
+
 ## [1.43.6](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.5...v1.43.6) (2026-12-18)
 
 ### 🐛 Bug Fixes
