@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.45.0** (`main`) · **21 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.46.0** (`main`) · **22 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -23,6 +23,7 @@
 | **Home page layout for tablets** | On tablets, makes the home banner taller, hides the top bar and makes the poster cards bigger, in both portrait and landscape. |
 | **Minimal account layout** | Modern full-width account cards and outline icons, keeping native account actions and adding a Morphe settings entry. |
 | **Minimal interface polish** | Modern native empty states, retry controls, settings toolbar, advanced search filter and logout confirmation. No changes to data, actions or navigation. |
+| **Modern menus and landscape filters** | Split landscape tablet filters, native menu and dialog surfaces, scoped loading indicators and compatible native toasts. |
 | **Modern settings and subscriptions** | Minimal full-width settings, filter, subtitles, profile forms and larger subscription posters. Keeps native controls, dialogs and actions. |
 | **Player lock button** | Adds a lock button to the player that blocks touches until unlocked, and moves the bottom buttons below a full width seek bar. |
 | **Player quality and subtitles buttons** | Adds quality and subtitles buttons to the bottom row of the player. They open the same pages as the player settings. |

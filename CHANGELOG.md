@@ -1,3 +1,9 @@
+## [1.46.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.45.0...v1.46.0) (2026-12-18)
+
+### ✨ New Features
+
+* **ui:** modern menus and landscape filters (stage 77) ([d01ad97](https://github.com/iSoFe/cinemana-morphe-patches/commit/d01ad97bdd93a475cf9d988c72868373174c1658))
+
 ## [1.45.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.44.0...v1.45.0) (2026-12-18)
 
 ### ✨ New Features
