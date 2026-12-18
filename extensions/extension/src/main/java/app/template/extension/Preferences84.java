@@ -16,7 +16,9 @@ final class Preferences84 {
         NAV_OPACITY(230,160,255), NAV_SIZE(100,95,115), BANNER(100,90,115),
         STORY(3,0,5), EPISODE(100,85,115), ANIMATION(100,0,100),
         SHOW_QUALITY(1,0,1), SHOW_SUBTITLES(1,0,1), SHOW_SPEED(1,0,1), SHOW_LOCK(1,0,1),
-        MODERN_PLAYER(1,0,1), MODERN_QUALITY(1,0,1);
+        MODERN_PLAYER(1,0,1), MODERN_QUALITY(1,0,1),
+        HOLD_ENABLED(1,0,1), DOWNLOAD_QUALITY(0,0,2160), REMEMBER_DOWNLOAD(0,0,1), LAST_DOWNLOAD(0,0,2160),
+        SHOW_BACKDROP(1,0,1), SHOW_LOGO(1,0,1), SHOW_STILLS(1,0,1), FLOATING_NAV(1,0,1);
         final int defaultValue,min,max;
         Option(int d,int lo,int hi){defaultValue=d;min=lo;max=hi;}
         int valid(int value){
@@ -25,6 +27,7 @@ final class Preferences84 {
             if(this==EDGE&&value!=16&&value!=28&&value!=40)return defaultValue;
             if(this==HOLD&&value!=125&&value!=150&&value!=175&&value!=200&&value!=250&&value!=300)return defaultValue;
             if(this==SEASON_QUALITY && value!=240&&value!=360&&value!=480&&value!=720&&value!=1080&&value!=2160)return defaultValue;
+            if((this==DOWNLOAD_QUALITY||this==LAST_DOWNLOAD)&&value!=0&&value!=240&&value!=360&&value!=480&&value!=720&&value!=1080&&value!=2160)return defaultValue;
             if(this==STORY&&value!=0&&value!=2&&value!=3&&value!=5)return defaultValue;
             if(this==FONT&&value!=90&&value!=100&&value!=110&&value!=115)return defaultValue;
             if(this==RADIUS&&value!=75&&value!=100&&value!=125)return defaultValue;
@@ -43,5 +46,13 @@ final class Preferences84 {
     }
     static boolean enabled(Context c,Option o){return get(c,o)==1;}
     static void put(Context c,Option o,int value){prefs(c).edit().putInt(o.name(),o.valid(value)).apply();}
+    static void putAll(Context c,java.util.Map<Option,Integer> values){
+        SharedPreferences.Editor e=prefs(c).edit();
+        for(java.util.Map.Entry<Option,Integer> entry:values.entrySet())e.putInt(entry.getKey().name(),entry.getKey().valid(entry.getValue()));
+        e.apply();
+    }
+    static void resetSection(Context c,Option... options){
+        SharedPreferences.Editor e=prefs(c).edit();for(Option o:options)e.putInt(o.name(),o.defaultValue);e.apply();
+    }
     static void reset(Context c){prefs(c).edit().clear().apply();}
 }

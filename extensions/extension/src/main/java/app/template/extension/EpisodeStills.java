@@ -82,6 +82,7 @@ public final class EpisodeStills {
             Watch watch=item.getTag(WATCH_TAG) instanceof Watch?(Watch)item.getTag(WATCH_TAG):null;
             if(watch==null){watch=new Watch(item,still);item.setTag(WATCH_TAG,watch);}
             watch.binding=binding;
+            if(!Preferences84.enabled(ctx,Preferences84.Option.SHOW_STILLS)){watch.stop();cancel(still);still.animate().cancel();still.setTag(null);still.setImageDrawable(null);still.setBackgroundColor(0);still.setAlpha(0f);return;}
             final Object model=findModel(binding);
             final int season=TmdbImages.number(TmdbImages.field(model,"season"));
             final int episode=TmdbImages.number(TmdbImages.field(model,"episodeNummer"));

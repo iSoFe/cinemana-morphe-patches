@@ -55,7 +55,7 @@ public final class HoldSpeed {
     /** Replaces CinemanaPlayerView.onLongPress. */
     public static void onLongPress(View view, MotionEvent event) {
         try {
-            if (holding) return;
+            if (holding || !Preferences84.enabled(view.getContext(),Preferences84.Option.HOLD_ENABLED)) return;
             Object player = callNoArg(view, "getPlayer");
             if (player == null || !resolve(player)) return;
 

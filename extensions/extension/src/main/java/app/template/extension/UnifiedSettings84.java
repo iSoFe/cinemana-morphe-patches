@@ -23,8 +23,8 @@ import app.template.extension.Preferences84.Option;
 /** Extend only the native settings list. Original three entries, IDs, and listeners stay intact. */
 final class UnifiedSettings84 {
     private static final int TAG=0x7e840001;
-    private static final String[] AR={"المشغل والإيماءات","التنزيلات","الصور ومتابعة المشاهدة","متقدم","المظهر والثيمات","تخصيص الواجهة","تخصيص المشغل"};
-    private static final String[] EN={"Player and gestures","Downloads","Artwork and continue watching","Advanced","Appearance and themes","Interface customization","Player customization"};
+    private static final String[] AR={"المظهر والتخصيص","المشغل والإيماءات","التنزيلات","الصور والكاش","الإعدادات المتقدمة"};
+    private static final String[] EN={"Appearance and customization","Player and gestures","Downloads","Artwork and cache","Advanced"};
     private UnifiedSettings84(){}
     static void install(View root){
         if(root==null||root.getTag(TAG)!=null)return;
@@ -151,10 +151,97 @@ final class UnifiedSettings84 {
                 t.setMinimumHeight(dp(c,46));t.setPaddingRelative(dp(c,12),dp(c,8),dp(c,12),dp(c,8));if(i==section[0])t.setBackground(shape(c,p.panel,12));
                 t.setOnClickListener(v->{section[0]=n;show[0].run();scroll.scrollTo(0,0);});nav.addView(t);}
             TextView h=text(c,ar?AR[section[0]]:EN[section[0]],23,p.ink);h.setTypeface(null,Typeface.BOLD);detail.addView(h);
-            fill(detail,c,p,ar,section[0],show[0]);
+            fill86(detail,c,p,ar,section[0],show[0]);
         };
         show[0].run();dialog.setContentView(root);dialog.show();
         Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawable(new ColorDrawable(p.bg));w.setLayout(-1,-1);}
+    }
+    private static final Option[][] RESET86={
+        {Option.THEME,Option.ACCENT,Option.FONT,Option.RADIUS,Option.POSTER,Option.GRID,Option.NAV_OPACITY,Option.NAV_SIZE,Option.BANNER,Option.STORY,Option.EPISODE,Option.ANIMATION,Option.FLOATING_NAV},
+        {Option.VOLUME,Option.BRIGHTNESS,Option.BOOST,Option.AUTO_BRIGHTNESS,Option.VOLUME_SENSITIVITY,Option.BRIGHTNESS_SENSITIVITY,Option.EDGE,Option.HOLD,Option.HOLD_ENABLED,Option.PLAYER_ACCENT,Option.SHOW_QUALITY,Option.SHOW_SUBTITLES,Option.SHOW_SPEED,Option.SHOW_LOCK,Option.MODERN_PLAYER,Option.MODERN_QUALITY},
+        {Option.SEASON_QUALITY,Option.DOWNLOAD_QUALITY,Option.REMEMBER_DOWNLOAD,Option.LAST_DOWNLOAD},
+        {Option.LOGO_LANGUAGE,Option.HOME_CONTINUE,Option.SHOW_BACKDROP,Option.SHOW_LOGO,Option.SHOW_STILLS}
+    };
+    private static void fill86(LinearLayout detail,Context c,Palette p,boolean ar,int section,Runnable refresh){
+        if(section==0){
+            fill(detail,c,p,ar,4,refresh);fill(detail,c,p,ar,5,refresh);
+        }else if(section==1){
+            LinearLayout nativeGroup=group(c,p);heading(detail,c,p,ar?"التشغيل":"Playback");detail.addView(nativeGroup);
+            String current=Settings86.quality(c);
+            row(nativeGroup,c,p,ar?"الجودة المفضلة للتشغيل":"Preferred playback quality",current==null?"":current,()->{
+                int[] values={240,360,480,720,1080,2160};
+                String[] labels={"240p","360p","480p","720p","1080p","2160p"};
+                new AlertDialog.Builder(c).setTitle(ar?"جودة التشغيل المفضلة":"Preferred playback quality")
+                    .setItems(labels,(d,w)->{try{Settings86.quality(c,values[w]);refresh.run();}catch(Throwable e){feedback86(c,ar?"تعذر تغيير الجودة":"Unable to set quality");}})
+                    .setNegativeButton(ar?"إلغاء":"Cancel",null).show();
+            });
+            divider(nativeGroup,c,p);
+            LinearLayout r=line(c);TextView t=text(c,ar?"تشغيل الحلقة التالية تلقائياً":"Autoplay next episode",16,p.ink);
+            r.addView(t,new LinearLayout.LayoutParams(0,-2,1));Switch sw=new Switch(c);sw.setChecked(Settings86.autoplay(c));sw.setContentDescription(t.getText());r.addView(sw);
+            sw.setOnCheckedChangeListener((b,on)->{try{Settings86.autoplay(c,on);}catch(Throwable e){CrashLog.note("Settings86 autoplay unavailable");}});
+            nativeGroup.addView(r);
+            heading(detail,c,p,ar?"يستخدم المشغل تفضيل الجودة الأصلي ويتذكر اختيارك اليدوي؛ إن لم تتوفر الجودة يختار التطبيق جودته الأصلية البديلة.":"Native player remembers your manual quality; if unavailable, its original fallback is used.");
+            fill(detail,c,p,ar,0,refresh);
+            heading(detail,c,p,ar?"مظهر المشغل والأزرار":"Player appearance and shortcuts");fill(detail,c,p,ar,6,refresh);
+        }else if(section==2){
+            fill(detail,c,p,ar,1,refresh);
+        }else if(section==3){
+            fill(detail,c,p,ar,2,refresh);
+        }else{
+            fill(detail,c,p,ar,3,refresh);
+        }
+        if(section<RESET86.length){
+            heading(detail,c,p,ar?"إدارة القسم":"Section management");LinearLayout g=group(c,p);detail.addView(g);
+            row(g,c,p,ar?"استعادة تخصيصات هذا القسم":"Reset this section's customizations","",()->new AlertDialog.Builder(c)
+                .setTitle(ar?"استعادة تخصيصات القسم؟":"Reset section preferences?")
+                .setMessage(ar?"تعود خيارات الباتش فقط؛ إعدادات سينمانا الأصلية والتنزيلات لا تتغير.":"Only patch preferences reset; native settings and downloads stay unchanged.")
+                .setPositiveButton(ar?"استعادة":"Reset",(d,w)->{Preferences84.resetSection(c,RESET86[section]);if(section==1)SwipeGestures.clearBoost84();refresh.run();})
+                .setNegativeButton(ar?"إلغاء":"Cancel",null).show());
+        }
+    }
+    private static void feedback86(Context c,String message){android.widget.Toast.makeText(c,message,android.widget.Toast.LENGTH_LONG).show();}
+    private static void export86(Context c,boolean ar){
+        try{
+            String raw=Settings86.exportPrefs(c);
+            android.content.ClipboardManager cb=(android.content.ClipboardManager)c.getSystemService(Context.CLIPBOARD_SERVICE);
+            if(cb==null)throw new IllegalStateException();
+            cb.setPrimaryClip(android.content.ClipData.newPlainText("Cinemana settings",raw));
+            feedback86(c,ar?"تم نسخ إعدادات الباتش؛ احفظ النص في مكان آمن.":"Patch settings copied; keep the text somewhere safe.");
+        }catch(Exception e){feedback86(c,ar?"تعذر نسخ الإعدادات":"Unable to export settings");}
+    }
+    private static void import86(Context c,boolean ar,Runnable refresh){
+        android.widget.EditText input=new android.widget.EditText(c);input.setMinLines(4);input.setMaxLines(9);
+        input.setHint(ar?"الصق نص النسخة الاحتياطية":"Paste backup text");
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(16384)});
+        AlertDialog d=new AlertDialog.Builder(c).setTitle(ar?"استيراد إعدادات الباتش":"Import patch settings").setView(input)
+            .setPositiveButton(ar?"استيراد":"Import",null).setNegativeButton(ar?"إلغاء":"Cancel",null).create();
+        d.show();d.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
+            try{Settings86.importPrefs(c,input.getText().toString());SwipeGestures.clearBoost84();d.dismiss();refresh.run();
+                feedback86(c,ar?"تم الاستيراد. أغلق التطبيق وافتحه.":"Imported. Reopen the app to apply all changes.");}
+            catch(Exception e){input.setError(ar?"نسخة غير صالحة؛ لم تتغير الإعدادات":"Invalid backup; settings unchanged");}
+        });
+    }
+    private static void cache86(LinearLayout detail,Context c,Palette p,boolean ar,Runnable refresh){
+        heading(detail,c,p,ar?"الكاش المحلي للصور":"Local artwork cache");LinearLayout g=group(c,p);detail.addView(g);
+        long bytes=TmdbImages.imageCacheSize86(c);
+        String size=bytes<0?(ar?"غير متاح":"Unavailable"):String.format(java.util.Locale.ROOT,"%.1f MB",bytes/1048576.0);
+        row(g,c,p,ar?"مسح كاش الصور المؤقتة":"Clear temporary artwork cache",size,()->new AlertDialog.Builder(c)
+            .setTitle(ar?"مسح كاش الصور؟":"Clear artwork cache?")
+            .setMessage(ar?"تُحذف الصور المؤقتة الخاصة بالباتش فقط. تبقى التنزيلات والبيانات والكاش الخارجي كما هي. قد تعود الصور مع الطلبات الجارية.":"Only temporary patch image files are cleared. Downloads, data and shared cache stay intact. In-flight requests may repopulate the cache.")
+            .setPositiveButton(ar?"مسح":"Clear",(d,w)->{
+                new Thread(()->{int count;try{count=TmdbImages.clearImages86(c.getApplicationContext());}catch(Throwable e){count=-1;}final int result=count;new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
+                    feedback86(c,result<0?(ar?"تعذر مسح الكاش":"Unable to clear cache"):(ar?"الملفات المحذوفة: ":"Files removed: ")+result);refresh.run();});},"morphe-cache86").start();
+            }).setNegativeButton(ar?"إلغاء":"Cancel",null).show());
+        String recent=TmdbImages.recentTitle86();String token=TmdbImages.recentToken86();
+        if(!recent.isEmpty()){
+            divider(g,c,p);
+            row(g,c,p,ar?"تحديث بيانات صور آخر عمل":"Refresh last opened title's artwork data",recent,()->new AlertDialog.Builder(c)
+                .setTitle(recent).setMessage(ar?"مسح بيانات الصور المحلية لهذا العمل فقط. أعد فتح صفحة العمل. قد يستمر الكاش الخارجي بتقديم الصور القديمة إلى انتهاء صلاحيته.":"Invalidate local artwork metadata only. Reopen details. Shared cache may still serve older metadata until expiry.")
+                .setPositiveButton(ar?"تحديث محلي":"Refresh locally",(d,w)->{
+                    boolean found;try{found=TmdbImages.refreshRecent86(c,token);}catch(Throwable e){found=false;}
+                    feedback86(c,found?(ar?"تم مسح بيانات الصور المحلية":"Local artwork metadata invalidated"):(ar?"لا توجد مطابقة محلية محفوظة لهذا العمل":"No saved identity for this title"));
+                }).setNegativeButton(ar?"إلغاء":"Cancel",null).show());
+        }else heading(detail,c,p,ar?"افتح صفحة عمل أولاً لتظهر إمكانية تحديث بيانات صوره هنا.":"Open a title first to enable targeted local artwork refresh.");
     }
     private static void fill(LinearLayout detail,Context c,Palette p,boolean ar,int section,Runnable refresh){
         LinearLayout g=group(c,p);
@@ -169,24 +256,34 @@ final class UnifiedSettings84 {
             choice(g,c,p,ar?"حساسية السطوع":"Brightness sensitivity",Option.BRIGHTNESS_SENSITIVITY,new int[]{60,80,100},sensitivity,refresh);divider(g,c,p);
             choice(g,c,p,ar?"المسافة عن الحواف":"Edge margin",Option.EDGE,new int[]{16,28,40},new String[]{"16 dp","28 dp","40 dp"},refresh);
             heading(detail,c,p,ar?"الضغط المطوّل":"Hold to speed");g=group(c,p);detail.addView(g);
+            toggle(g,c,p,ar?"التسريع بالضغط المطوّل":"Hold to speed",Option.HOLD_ENABLED);divider(g,c,p);
             choice(g,c,p,ar?"سرعة الضغط المطوّل":"Hold speed",Option.HOLD,new int[]{125,150,175,200,250,300},new String[]{"1.25×","1.5×","1.75×","2×","2.5×","3×"},refresh);
         }else if(section==1){
             heading(detail,c,p,ar?"الجودة الافتراضية للموسم":"Default season quality");detail.addView(g);
             choice(g,c,p,ar?"تنزيل الموسم":"Season downloads",Option.SEASON_QUALITY,new int[]{240,360,480,720,1080,2160},new String[]{"240p","360p","480p","720p","1080p","2160p"},refresh);
-            heading(detail,c,p,ar?"اختيار مبدئي فقط؛ تبقى قائمة الجودات الفعلية والتأكيد اليدوي كما هي.":"Initial preference only; real available qualities and confirmation remain.");
+            heading(detail,c,p,ar?"الحلقات والأفلام":"Movies and individual episodes");g=group(c,p);detail.addView(g);
+            choice(g,c,p,ar?"الجودة المفضلة (تمييز في القائمة)":"Preferred quality (highlight in menu)",Option.DOWNLOAD_QUALITY,new int[]{0,240,360,480,720,1080,2160},ar?new String[]{"بدون تفضيل","240p","360p","480p","720p","1080p","2160p"}:new String[]{"No preference","240p","360p","480p","720p","1080p","2160p"},refresh);
+            divider(g,c,p);toggle(g,c,p,ar?"تذكر آخر جودة تنزيل":"Remember last download quality",Option.REMEMBER_DOWNLOAD);
+            heading(detail,c,p,ar?"يُميَّز الخيار في قائمة تنزيل التابلت الأفقي. يبقى الاختيار والتأكيد اليدوي والجودات المتاحة كما هي؛ لا يبدأ التنزيل تلقائياً.":"Highlights the choice in the landscape tablet download menu. Manual confirmation and actual available qualities remain; no automatic transfer.");
         }else if(section==2){
             heading(detail,c,p,ar?"الصور":"Artwork");detail.addView(g);
             choice(g,c,p,ar?"لغة Clear Logo المفضلة":"Preferred Clear Logo language",Option.LOGO_LANGUAGE,new int[]{0,1},ar?new String[]{"العربية ثم الإنجليزية","الإنجليزية ثم العربية"}:new String[]{"Arabic then English","English then Arabic"},refresh);
+            divider(g,c,p);toggle(g,c,p,ar?"صور TMDb السينمائية":"TMDb cinematic backdrops",Option.SHOW_BACKDROP);
+            divider(g,c,p);toggle(g,c,p,ar?"إظهار Clear Logo":"Show Clear Logo",Option.SHOW_LOGO);
+            divider(g,c,p);toggle(g,c,p,ar?"صور حلقات TMDb":"TMDb episode stills",Option.SHOW_STILLS);
             heading(detail,c,p,ar?"الصفحة الرئيسية":"Home");g=group(c,p);detail.addView(g);
             toggle(g,c,p,ar?"إظهار قسم متابعة المشاهدة":"Show Continue watching shelf",Option.HOME_CONTINUE);
-            heading(detail,c,p,ar?"تطبق التغييرات عند فتح صفحة العمل أو العودة للرئيسية.":"Changes apply when reopening details or returning home.");
+            heading(detail,c,p,ar?"أغلق التطبيق وافتحه لتطبيق تغييرات الصور. الصور الأصلية تبقى متاحة.":"Reopen the app to apply artwork changes. Native images remain available.");
+            cache86(detail,c,p,ar,refresh);
         }else if(section==3){
             heading(detail,c,p,ar?"التشخيص والتفضيلات":"Diagnostics and preferences");detail.addView(g);
+            row(g,c,p,ar?"نسخ إعدادات الباتش والثيم":"Copy patch settings and theme","",()->export86(c,ar));divider(g,c,p);
+            row(g,c,p,ar?"استيراد إعدادات الباتش":"Import patch settings","",()->import86(c,ar,refresh));divider(g,c,p);
             row(g,c,p,ar?"تصدير سجل التشخيص":"Export diagnostic log","",()->Diagnostic78.export(c,ar));divider(g,c,p);
             row(g,c,p,ar?"استعادة إعدادات التخصيص":"Reset customization settings","",()->new AlertDialog.Builder(c)
                 .setTitle(ar?"استعادة الإعدادات؟":"Reset preferences?")
                 .setMessage(ar?"تعود خيارات التخصيص فقط إلى قيمها الأصلية، دون حذف التنزيلات أو الحساب أو الكاش.":"Only customization preferences return to defaults; downloads, account and cache are untouched.")
-                .setPositiveButton(ar?"استعادة":"Reset",(d,w)->{try{Preferences84.reset(c);refresh.run();}catch(Throwable e){CrashLog.note("Settings84 reset: "+e.getClass().getSimpleName());}})
+                .setPositiveButton(ar?"استعادة":"Reset",(d,w)->{try{Preferences84.reset(c);SwipeGestures.clearBoost84();refresh.run();}catch(Throwable e){CrashLog.note("Settings84 reset: "+e.getClass().getSimpleName());}})
                 .setNegativeButton(ar?"إلغاء":"Cancel",null).show());
         }else if(section==4){
             heading(detail,c,p,ar?"الثيم (الواجهات المعدلة)":"Theme (modernized screens)");detail.addView(g);
@@ -211,6 +308,7 @@ final class UnifiedSettings84 {
             choice(g,c,p,ar?"استدارة البطاقات":"Card corners",Option.RADIUS,new int[]{75,100,125},new String[]{"75%","100%","125%"},refresh);divider(g,c,p);
             choice(g,c,p,ar?"حجم البوسترات بالرئيسية":"Home poster size",Option.POSTER,new int[]{85,100,115},new String[]{"85%","100%","115%"},refresh);divider(g,c,p);
             choice(g,c,p,ar?"أعمدة الأعمال (أفقي)":"Works columns (landscape)",Option.GRID,new int[]{4,5,6},new String[]{"4","5","6"},refresh);divider(g,c,p);
+            toggle(g,c,p,ar?"شريط التنقل العائم":"Floating navigation",Option.FLOATING_NAV);divider(g,c,p);
             choice(g,c,p,ar?"شفافية شريط التنقل":"Navigation opacity",Option.NAV_OPACITY,new int[]{160,200,230,255},new String[]{"63%","78%","90%","100%"},refresh);divider(g,c,p);
             choice(g,c,p,ar?"حجم شريط التنقل":"Navigation size",Option.NAV_SIZE,new int[]{95,100,115},new String[]{"95%","100%","115%"},refresh);divider(g,c,p);
             choice(g,c,p,ar?"ارتفاع البانر":"Banner height",Option.BANNER,new int[]{90,100,115},new String[]{"90%","100%","115%"},refresh);divider(g,c,p);
@@ -225,6 +323,7 @@ final class UnifiedSettings84 {
             toggle(g,c,p,ar?"زر الترجمة الإضافي":"Subtitle shortcut",Option.SHOW_SUBTITLES);divider(g,c,p);
             toggle(g,c,p,ar?"زر السرعة الإضافي":"Speed shortcut",Option.SHOW_SPEED);divider(g,c,p);
             toggle(g,c,p,ar?"زر القفل الإضافي":"Lock shortcut",Option.SHOW_LOCK);divider(g,c,p);
+            heading(detail,c,p,ar?"التوافق (خيارات سابقة)":"Compatibility (existing options)");g=group(c,p);detail.addView(g);
             toggle(g,c,p,ar?"قائمة المشغل الحديثة":"Modern player menu",Option.MODERN_PLAYER);divider(g,c,p);
             toggle(g,c,p,ar?"قائمة الجودة الحديثة":"Modern quality menu",Option.MODERN_QUALITY);
             heading(detail,c,p,ar?"تبقى أزرار التشغيل الأساسية متاحة. تُطبق التغييرات عند إعادة فتح التطبيق.":"Core playback controls remain available. Changes apply on reopening the app.");

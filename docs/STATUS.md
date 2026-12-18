@@ -1630,3 +1630,41 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Local Java syntax and default policy checks plus script apply checks;
   Android CI and real device tests required, especially font, dialogs,
   nondefault layouts and optional controls.
+
+### Stage 86 — unified settings completion (safe scope)
+
+- Native General, Filter and Subtitles remain unchanged and first. Consolidate
+  seven customization sections into five: appearance, player, downloads,
+  artwork/cache, advanced. Keep existing stored options and defaults; previous
+  modern/native menu selections remain under compatibility, not duplicated.
+- Expose native autoplay and preferred playback resolution using only exact
+  verified native keys: APK 5.3.3 df3.a/ff3, CinemanaPlayerView.i/y and
+  CinemanaPlayerControllerView.p/b. Native defaults are true/240p; the original
+  player selects available resolution and remembers subsequent manual choices.
+  Do not store/copy quality URLs, force playback, or add another autoplay engine.
+- Add opt-in download quality highlight for existing landscape tablet
+  individual movie/episode menu, and optional last manually confirmed quality
+  memory shared with season picker. Preserve confirmation, original available
+  quality checks and fallback, existing scheduler, native callbacks, queues,
+  concurrency, transfer and completed-file protections. Preference save failure
+  must never disrupt original download callback or scheduler.
+- Hold-speed switch, floating navigation switch (native bar restored when off),
+  optional detail hero TMDb backdrop/logo/episode stills with original poster/
+  title fallback. Enable by default. Download artwork fetch unchanged. No
+  change to CDN paths, resolution, matching or external cache.
+- Local temporary image cache size and explicit clear limited to exact
+  tmdb34_ SHA-256 files and patch bitmap memory; concurrent tasks may refill.
+  Last opened detail title local artwork refresh: retain verified identity,
+  expire only its detail and season response entries. Requires saved identity;
+  reopen details; shared cache may remain stale until TTL. No remote deletion,
+  no admin endpoint and no credentials. Native cache and downloaded files untouched.
+- Validated, bounded versioned text backup of patch settings (including themes):
+  clipboard export/paste import, all values validated before a single editor
+  apply; native/account/progress/download/cache data excluded. Per-section and
+  whole patch reset preserve other native settings. No new service or plan.
+- Do not force automatic download start, modify player lock gesture semantics,
+  rewrite native screens for full-app themes, or add speculative controls.
+- Local verification: Java source parse, in-memory SharedPreferences tests of
+  defaults, native key isolation, quality memory, backup roundtrip, invalid
+  import atomicity and per-section reset; script apply/repeat checks. Android
+  CI and on-device playback, download and UI verification still required.

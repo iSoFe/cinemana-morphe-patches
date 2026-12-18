@@ -1,3 +1,14 @@
+# Stage 86 — unified settings completion (safe scope)
+
+Native General/Filter/Subtitles preserved; five consolidated customization
+sections. Native playback quality preference and autoplay keys verified in
+original 5.3.3 APK. Download quality highlight and optional last-choice memory
+only; no automatic transfer. Hold-speed, floating nav, TMDb visible artwork
+switches; patch-only clipboard backup/import and reset by section. Clear only
+exact temporary patch image cache files; last-opened-title refresh is local
+metadata only (shared worker TTL unchanged). No server/quality/matching or
+scheduler changes. Compatibility toggles retained. Android build/device pending.
+
 # Stage 85 — appearance customization
 
 Three new settings routes with original defaults and reset. Modernized screens

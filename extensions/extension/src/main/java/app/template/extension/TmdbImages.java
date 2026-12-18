@@ -39,6 +39,7 @@ final class TmdbImages {
     };
     // Small in-memory negative cache only; successful identities keep the existing cache.
     private static final LruCache<String, Long> RESOLVE_MISSES = new LruCache<>(128);
+    private static volatile Media recentDetails86;
     private static final WeakHashMap<View, Media> PAGES = new WeakHashMap<>();
     private static final Pattern IMDB = Pattern.compile("tt[0-9]+");
     private static final Pattern YEAR = Pattern.compile("(?:19|20)[0-9]{2}");
@@ -102,10 +103,10 @@ final class TmdbImages {
         if (!next.valid()) return old;
         if (next.same(old)) {
             Media merged = new Media(old,next);
-            PAGES.put(page,merged);
+            PAGES.put(page,merged);recentDetails86=merged;
             return merged;
         }
-        PAGES.put(page, next);
+        PAGES.put(page, next);recentDetails86=next;
         return next;
     }
 
@@ -134,6 +135,7 @@ final class TmdbImages {
     // resolver serves the logo and backdrop, so this cannot duplicate a request.
     static synchronized void warmPage(Context context,Media media){
         if(media==null||!media.valid())return;
+        if(!Preferences84.enabled(context,Preferences84.Option.SHOW_BACKDROP)&&!Preferences84.enabled(context,Preferences84.Option.SHOW_LOGO)&&!Preferences84.enabled(context,Preferences84.Option.SHOW_STILLS))return;
         String key=media.identityKey();
         if(key.equals(warmKey)&&warmTask!=null&&!warmTask.isDone())return;
         ArtworkQueue81.cancel(warmTask);warmKey=key;
@@ -510,7 +512,7 @@ final class TmdbImages {
     }
     static Artwork heroImage(Context c, Media m) throws Exception {
         String p = "";boolean retry=false;
-        try { Metadata81 d=detailUi(c,m,x->!backdrop(x).isEmpty());p=backdrop(d.data);retry=d.stale; }
+        try { if(Preferences84.enabled(c,Preferences84.Option.SHOW_BACKDROP)){Metadata81 d=detailUi(c,m,x->!backdrop(x).isEmpty());p=backdrop(d.data);retry=d.stale;} }
         catch (Exception e) { retry=true; log(c,"hero lookup: "+e.getClass().getSimpleName()); }
         if(ArtworkQueue81.cancelled())return new Artwork(null,false);
         if(!p.isEmpty())try { Bitmap b=image(c,CDN+"w1280"+p,1280);if(b!=null)return new Artwork(b,retry);retry=true; }
@@ -521,6 +523,7 @@ final class TmdbImages {
         return new Artwork(null,retry);
     }
     static Artwork logo(Context c, Media m) throws Exception {
+        if(!Preferences84.enabled(c,Preferences84.Option.SHOW_LOGO))return new Artwork(null,false);
         Metadata81 d=detailUi(c,m,TmdbImages::hasLogo);
         JSONObject images=d.data==null?null:d.data.optJSONObject("images");
         JSONArray logos=images==null?null:images.optJSONArray("logos");
@@ -540,6 +543,7 @@ final class TmdbImages {
         log(c,"logo absent: "+m.title);return new Artwork(null,d.stale);
     }
     static Artwork still(Context c, Media m,int season,int episode)throws Exception{
+        if(!Preferences84.enabled(c,Preferences84.Option.SHOW_STILLS))return new Artwork(null,false);
         JSONObject id=resolve(c,m,true);
         if(id==null||ArtworkQueue81.cancelled())return new Artwork(null,false);
         String p="";boolean retry=false;
@@ -573,6 +577,28 @@ final class TmdbImages {
         return null;
     }
 
+    static long imageCacheSize86(Context c){
+        try{File[] files=c.getCacheDir().listFiles((dir,name)->name.matches("tmdb34_[0-9a-f]{64}"));
+        long bytes=0;if(files!=null)for(File file:files)if(file.isFile())bytes+=file.length();return bytes;}catch(Throwable e){return -1;}
+    }
+    static synchronized int clearImages86(Context c){
+        MEMORY.evictAll();File[] files=c.getCacheDir().listFiles((dir,name)->name.matches("tmdb34_[0-9a-f]{64}"));
+        int removed=0;if(files!=null)for(File file:files)if(file.isFile()&&file.delete())removed++;return removed;
+    }
+    static String recentTitle86(){Media m=recentDetails86;return m==null?"":first(m.alt,m.title);}
+    static String recentToken86(){Media m=recentDetails86;return m==null?"":m.identityKey();}
+    static synchronized boolean refreshRecent86(Context c,String shownToken){
+        Media m=recentDetails86;if(m==null||!m.valid()||!m.identityKey().equals(shownToken))return false;
+        JSONObject identity=read(c,m.identityKey(),30*24*HOUR);
+        if(identity==null)return false;
+        long id=identity.optLong("id",0);String type=identity.optString("type");
+        if(id<=0||!(m.tv?"tv":"movie").equals(type))return false;
+        String detail="json|"+detailRoute(type,id),seasonPrefix="json|/tv/"+id+"/season/";
+        SharedPreferences p=prefs(c);SharedPreferences.Editor edit=p.edit();edit.remove(detail);
+        if(m.tv)for(String key:p.getAll().keySet())if(key.startsWith(seasonPrefix))edit.remove(key);
+        edit.apply();
+        return true;
+    }
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS,0); }
     private static JSONObject read(Context c,String key,long age) {
         try {

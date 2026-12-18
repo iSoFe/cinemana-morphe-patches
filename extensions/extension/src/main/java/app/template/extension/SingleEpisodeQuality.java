@@ -117,9 +117,13 @@ public final class SingleEpisodeQuality {
             background.setStroke(dp(context,1),0x22FFFFFF);
             list.setBackground(background);
             int rowHeight=dp(context,42),width=dp(context,104);
+            int preferred=Settings86.downloadPreference(context);
             for(Option q:options){
                 TextView row=new TextView(context);
-                row.setText(q.label);row.setGravity(Gravity.CENTER);row.setTextColor(Color.WHITE);
+                int h=SeasonDownloadPolicy.height(str(q.quality,"resolution"),str(q.quality,"name"));
+                boolean suggested=preferred>0&&preferred==h;
+                row.setText(q.label+(suggested?"  ✓":""));row.setGravity(Gravity.CENTER);row.setTextColor(Color.WHITE);
+                if(suggested)row.setTextColor(Appearance85.accent(0xff82c8f2));
                 row.setTextSize(14);row.setSingleLine(true);row.setPadding(dp(context,7),0,dp(context,7),0);
                 row.setOnClickListener(v->select(q));list.addView(row,new LinearLayout.LayoutParams(-1,rowHeight));
             }
@@ -151,6 +155,7 @@ public final class SingleEpisodeQuality {
                 // wx1.a(Quality) is the very same handler used by the original sheet:
                 // it updates the native button, sets wantedQuality, and requests the transfer.
                 invoke(construct(P+"wx1",scope),"a",option.quality);
+                Settings86.rememberDownload(context,SeasonDownloadPolicy.height(str(option.quality,"resolution"),str(option.quality,"name")));
                 DebugLog.log(context,"DownloadQuality52: original download selected "+option.label);
             }catch(Throwable e){
                 cancel(scope);Toast.makeText(context,"تعذر بدء التنزيل",Toast.LENGTH_SHORT).show();

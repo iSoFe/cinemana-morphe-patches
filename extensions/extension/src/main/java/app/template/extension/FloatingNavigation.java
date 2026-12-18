@@ -34,7 +34,7 @@ public final class FloatingNavigation {
     }
     private static boolean enabled(View v) {
         Configuration c = v.getResources().getConfiguration();
-        return enabled(c.smallestScreenWidthDp, c.orientation);
+        return Preferences84.enabled(v.getContext(),Preferences84.Option.FLOATING_NAV) && enabled(c.smallestScreenWidthDp, c.orientation);
     }
     private static View named(View root, String name) {
         int id = root.getResources().getIdentifier(name, "id", root.getContext().getPackageName());

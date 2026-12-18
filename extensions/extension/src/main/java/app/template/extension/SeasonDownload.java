@@ -271,6 +271,7 @@ public final class SeasonDownload {
         Picker(View r,View b,Object f,Object v,int s,Object c,List<Object> items) {
             root=r; nativeButton=b; fragment=f; vm=v; season=s; current=c; episodes=items; ctx=r.getContext();
             quality=Preferences84.get(ctx,Preferences84.Option.SEASON_QUALITY);
+            if(Preferences84.enabled(ctx,Preferences84.Option.REMEMBER_DOWNLOAD)){int remembered=Preferences84.get(ctx,Preferences84.Option.LAST_DOWNLOAD);if(remembered>0)quality=remembered;}
         }
         void show() {
             dialog=new Dialog(ctx);
@@ -352,6 +353,7 @@ public final class SeasonDownload {
                     String seriesTitle=str(current,"arTitle");if(seriesTitle.isEmpty())seriesTitle=str(current,"enTitle");
                     Batch batch=new Batch(ctx.getApplicationContext(),repo,k,season,seriesTitle,chosen,quality,user(repo));
                     BATCHES.put(k,batch);
+                    Settings86.rememberDownload(ctx,quality);
                     event("enqueue batch="+batch.serial+" season="+season+" episodes="+chosen.size()+" quality="+quality);
                     dialog.dismiss();startScheduler();batch.show(ctx);
                 }catch(Throwable e){log(ctx,"enqueue",e);toast(ctx,"تعذر إضافة الموسم");}
