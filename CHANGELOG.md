@@ -1,3 +1,9 @@
+## [1.52.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.51.0...v1.52.0) (2026-12-18)
+
+### ✨ New Features
+
+* **ui:** centralize app themes and refine settings (stage 87) ([7510abe](https://github.com/iSoFe/cinemana-morphe-patches/commit/7510abebbee885087c9f7562e3a1cf3a2e075004))
+
 ## [1.51.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.50.0...v1.51.0) (2026-12-18)
 
 ### ✨ New Features
