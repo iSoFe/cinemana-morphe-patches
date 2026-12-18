@@ -1,5 +1,11 @@
 name: Deploy free TMDb cache
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'services/tmdb-cache/**'
+      - '!services/tmdb-cache/**.md'
+      - '.github/workflows/deploy-tmdb-cache.yml'
   workflow_dispatch:
     inputs:
       confirm_free:
@@ -14,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: ${{ inputs.confirm_free && github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_free == true)) }}
     runs-on: ubuntu-latest
     environment: tmdb-cache
     timeout-minutes: 10

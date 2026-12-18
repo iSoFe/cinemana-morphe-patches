@@ -1358,3 +1358,17 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   D1/upstream reads, partial recovery, old matching and quota guards.
   Static Java review and isolated git patch checks only; Android
   compile/device timing and real failure recovery pending.
+
+### Stage 74: automatic free cache deployment
+- Owner requested automatic deployment on server changes only. Existing
+  deploy workflow now runs on main pushes that change server files (not
+  Markdown) or the deploy workflow itself (including this setup commit).
+  Android-only and release metadata pushes do not trigger deployment.
+  Manual main dispatch retains explicit Free confirmation; no PR trigger.
+- Reuse the existing environment, secrets, Free account, Worker, D1 ID,
+  schema initialization, test gate, concurrency and standard runner.
+  No new resources, plan changes or schedules. Public repository standard
+  Actions runners are free; Cloudflare Free limits still apply. Existing
+  environment protection rules may require owner approval if configured.
+- No Android code, image sizes, download or cache logic changes. Local
+  workflow structure and Git script tests; actual Actions run pending.

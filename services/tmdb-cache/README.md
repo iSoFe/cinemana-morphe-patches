@@ -17,10 +17,15 @@ issue payloads, or public GitHub Actions logs.
    In the GitHub repository create environment `tmdb-cache` with secrets
    CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN and TMDB_TOKEN, plus variable
    D1_DATABASE_ID. Never paste these into chat or commit them.
-4. Manually run "Deploy free TMDb cache" on main, confirming the account is
-   Free. It runs fixtures, initializes the existing D1 schema, deploys Worker
-   and sets the runtime secret. It does not run automatically on pushes. The
-   workflow uses GitHub-hosted runners (public repository); no Termux server.
+4. Once Free setup is complete, "Deploy free TMDb cache" now runs on main
+   pushes changing server files (excluding Markdown) or this deployment
+   workflow. For initial setup/recovery, manual dispatch is still available
+   and requires the Free confirmation. Both modes run fixtures, initialize
+   the existing D1 schema, deploy the same Worker and set its runtime secret.
+   No Android-only update or release metadata push deploys the server.
+   The workflow uses standard GitHub-hosted runners (public repository);
+   no Termux server or new paid resources. Keep the Cloudflare account Free.
+   Existing GitHub environment protection rules still apply.
 5. Copy only the public https://…workers.dev URL from the job. Check /health
    and a known bundle on the deployed endpoint. Do not enable the Android
    endpoint until those tests pass and the native fallback has been checked.

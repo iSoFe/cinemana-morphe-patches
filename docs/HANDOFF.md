@@ -1,3 +1,11 @@
+# Stage 74 — automatic free cache deployment
+Deploy free TMDb cache now runs on main changes to server files (excluding
+Markdown) or its own deployment workflow. Manual confirmed deployment remains
+for initial setup/recovery. No app-only or release metadata deploys. Same
+existing Free Worker/D1, secrets, tests, concurrency and quotas. Initial
+setup commit automatically deploys Stage73 server; check Actions success.
+No Android/runtime/paid-service changes.
+
 # Stage 73 — artwork recovery and repeat cache speed
 Device timings confirmed 3 bundles and 26 image transfers. Replaced global
 30s remote gate with exact-request cooldown, added bounded visible-image
