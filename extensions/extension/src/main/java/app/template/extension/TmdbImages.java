@@ -19,8 +19,6 @@ import java.util.regex.*;
 
 /** A single resolver and image cache shared by the hero, logo and every episode. */
 final class TmdbImages {
-    private static final String KEY = "ca5b3d61e09a8f6ce14e5d1c10bffc83";
-    private static final String API = "https://api.themoviedb.org/3";
     private static final String CDN = "https://image.tmdb.org/t/p/";
     private static final String PREFS = "cinemana_tmdb_v34";
     private static final long HOUR = 3600000L;
@@ -553,12 +551,7 @@ final class TmdbImages {
             JSONObject a=read(c,k,ttl);
             if(a!=null) return a;
             long started=android.os.SystemClock.elapsedRealtime();
-            JSONObject j;
-            if(TmdbRemote70.enabled()) j=TmdbRemote70.lookup(route);
-            else {
-                String url=API+route+(route.contains("?")?"&":"?")+"api_key="+KEY;
-                j=new JSONObject(new String(bytes(url,4*1024*1024),"UTF-8"));
-            }
+            JSONObject j=TmdbRemote70.lookup(route);
             save(c,k,j);
             log(c,"Stage70 metadata "+(android.os.SystemClock.elapsedRealtime()-started)+"ms");
             return j;

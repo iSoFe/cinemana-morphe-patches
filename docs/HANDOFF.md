@@ -1,3 +1,14 @@
+# Stage 70b — live shared TMDb metadata
+The owner deployed the Free Worker and D1. Activation script requires a live
+health check and two complete known artwork bundles plus a lookup before
+changing the Android client; initial live checks failed with HTTP 503, so the
+isolated Cloudflare probe confirmed redirect=manual works (HTTP 200);
+redirect=error failed immediately. Worker uses manual mode and rejects 3xx.
+The client uses the public Worker URL, removes the prior embedded credential,
+and retains local metadata, encoded image cache, native fallback, all image
+sizes, downloads and playback unchanged. No build/device success claimed.
+See STATUS Stage70b and services/tmdb-cache/README.md.
+
 # Stage 70a — image queue and free shared cache preparation
 User explicitly approves free-only performance work; preserve artwork quality
 and previous stages. TmdbImages and EpisodeStills now bound/cancel stale queued

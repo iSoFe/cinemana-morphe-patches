@@ -1278,3 +1278,28 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   build and device test pending. Test cold/warm pages, fast scrolling,
   backdrop/clear logo/episode images, offline downloaded episodes, stage68
   completed downloads, and Stage69 account layout. Send Stage70 timing log.
+
+### Stage 70b: guarded activation of deployed free metadata cache
+- Owner reported successful deployment after correcting the UTC compatibility
+  date. Live /health returned 200, but initial lookup and bundles returned
+  503. The owner verified the same GitHub secret (HTTP 200); an isolated
+  free Cloudflare probe returned 200 with manual redirects in 58ms and an
+  immediate redirect error using production options. The temporary probe
+  was removed successfully. Worker now uses redirect=manual, rejects any
+  3xx response and never forwards authorization across redirects. No new
+  persistent service, paid resource or quota change.
+- Activation script only commits after live health, known title identity,
+  backdrop/logo, episode stills, repeated bundle consistency and direct lookup
+  pass. Exact Stage70a file hashes and clean main required. Existing Worker
+  compatibility date fix and release metadata preserved.
+- Endpoint enabled, old embedded TMDb credential removed. Local-first metadata,
+  stale artwork, image bytes/CDN sizing, Stage65 persistent offline artwork
+  and native Cinemana fallback stay unchanged. A cache service outage means
+  uncached optional TMDb artwork may temporarily fall back to native artwork;
+  no direct embedded-key fallback. Lookup/bundle read ceilings allow for cold
+  upstream fetches; warm response speed still needs real device measurement.
+- Keep the account on Free; quotas cannot guarantee unlimited public demand.
+  Before public release, verify TMDb licensing/attribution and old build/key
+  rotation impact. Test cold/warm series, logo/backdrop/stills, offline
+  completed episodes, active downloads and Stage68/69 regression. No claim
+  that Morphe CI or Android device tests have been completed.

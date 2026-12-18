@@ -1,4 +1,4 @@
-# Stage 70 — free shared TMDb cache (prepared, not activated)
+# Stage 70 — free shared TMDb cache (Stage 70b)
 This Worker accepts only Cinemana's artwork/identity lookup routes. It stores
 small projected metadata and validated fast-path identities, never video,
 images, account IDs, user lists or playback information. Images remain on the
@@ -24,8 +24,8 @@ issue payloads, or public GitHub Actions logs.
 5. Copy only the public https://…workers.dev URL from the job. Check /health
    and a known bundle on the deployed endpoint. Do not enable the Android
    endpoint until those tests pass and the native fallback has been checked.
-   A subsequent reviewed Stage 70b change sets TmdbRemote70.ENDPOINT and removes
-   the old embedded TMDb key. Revoke/rotate that previously published key only
+   Stage 70b activation script verifies live artwork and sets TmdbRemote70.ENDPOINT,
+   removing the old embedded TMDb key. Revoke/rotate that previously published key only
    after the owner confirms the migration and old builds' impact.
 
 ## Bounded operation
@@ -40,7 +40,7 @@ exact validated route or complete identity evidence. Coalescing is per Worker
 isolate, not guaranteed across regions. Ambiguous or non-fast-path identities
 fall back to the existing Stage44 Java resolver using allowlisted lookup data.
 No persistent negative results for identity matching. Cache TTL: identity 30d,
-details 12h, season/aliases 3h, search/find 10min. Test fixture only; real
-Cloudflare/TMDb/device latency unverified. Free limits and licensing may change.
+details 12h, season/aliases 3h, search/find 10min. Live endpoint preflight is required before activation; sustained
+Cloudflare/TMDb/device latency remains unverified. Free limits and licensing may change.
 When enabled, server failure falls back to the device's bounded caches and
 native Cinemana artwork/text, never touches playback/download engine.
