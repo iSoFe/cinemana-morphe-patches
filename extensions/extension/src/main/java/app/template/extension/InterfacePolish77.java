@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Typeface;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
@@ -15,6 +16,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.os.Build;
 import android.view.View;
+import android.view.Gravity;
+import android.util.TypedValue;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.NumberPicker;
@@ -34,6 +37,7 @@ public final class InterfacePolish77 {
     private static final Set<Object> DETAIL_SHEETS=Collections.newSetFromMap(new WeakHashMap<>());
     private InterfacePolish77(){}
     private static int dp(View v,float n){return Math.round(n*v.getResources().getDisplayMetrics().density);}
+    private static int sp(View v,float n){return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,n,v.getResources().getDisplayMetrics()));}
     private static View find(View v,String name){
         int id=v.getResources().getIdentifier(name,"id",v.getContext().getPackageName());
         return id==0?null:v.findViewById(id);
@@ -198,8 +202,14 @@ public final class InterfacePolish77 {
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->state.update());
         root.getViewTreeObserver().addOnGlobalLayoutListener(state.initialLayout);
         root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
-            @Override public void onViewAttachedToWindow(View v){state.update();}
-            @Override public void onViewDetachedFromWindow(View v){state.stopInitial();}
+            @Override public void onViewAttachedToWindow(View v){
+                if(state.applied&&v.getViewTreeObserver().isAlive())v.getViewTreeObserver().addOnPreDrawListener(state.ratingDraw);
+                state.update();
+            }
+            @Override public void onViewDetachedFromWindow(View v){
+                state.stopInitial();
+                if(v.getViewTreeObserver().isAlive())v.getViewTreeObserver().removeOnPreDrawListener(state.ratingDraw);
+            }
         });
         state.update();
     }
@@ -210,7 +220,18 @@ public final class InterfacePolish77 {
         final Drawable[][] oldIcons=new Drawable[4][];final int[] oldIconPadding=new int[4];
         final int[] labelIndices={0,4,6,8};
         final Palette p;final Constructor<?> ctor;final Field top,start;
-        int lastW=-1,lastH=-1,lastDir=-1;boolean applied=false,failed=false;
+        int lastW=-1,lastH=-1,lastDir=-1;float lastFont=-1;boolean applied=false,failed=false;
+        final FilterStyle79 style;Panels panels;float lastRating=Float.NaN;
+        final java.lang.reflect.Method ratingGetter;
+        final android.view.ViewTreeObserver.OnPreDrawListener ratingDraw;
+        private boolean updateRating(){
+            if(applied&&panels!=null&&ratingGetter!=null){
+                try{float number=((Number)ratingGetter.invoke(v[7])).floatValue();
+                    if(Float.compare(number,lastRating)!=0){lastRating=number;panels.value=number;group.invalidate();}
+                }catch(Throwable ignored){}
+            }
+            return true;
+        }
         String lastReport="";
         View sheet;int originalSheetWidth;boolean widened=false;
         final android.view.ViewTreeObserver.OnGlobalLayoutListener initialLayout=()->update();
@@ -247,6 +268,10 @@ public final class InterfacePolish77 {
         }
         FilterState(View root,View scroll,ViewGroup g,View[] views,Palette p)throws Exception{
             this.root=root;this.scroll=scroll;group=g;v=views;this.p=p;
+            style=new FilterStyle79(root,v,p);
+            java.lang.reflect.Method getter=null;
+            try{getter=v[7].getClass().getMethod("getValue");}catch(Throwable ignored){}
+            ratingGetter=getter;ratingDraw=this::updateRating;
             oldBackground=g.getBackground();oldMinHeight=g.getMinimumHeight();
             oldPaddingL=g.getPaddingStart();oldPaddingT=g.getPaddingTop();oldPaddingR=g.getPaddingEnd();oldPaddingB=g.getPaddingBottom();
             Class<?> type=v[0].getLayoutParams().getClass();
@@ -272,6 +297,8 @@ public final class InterfacePolish77 {
         }
         void restore(){
             if(!applied)return;
+            if(root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnPreDrawListener(ratingDraw);
+            panels=null;lastRating=Float.NaN;style.restore();
             for(int i=0;i<v.length;i++)v[i].setLayoutParams(original[i]);
             group.setMinimumHeight(oldMinHeight);group.setBackground(oldBackground);
             group.setPaddingRelative(oldPaddingL,oldPaddingT,oldPaddingR,oldPaddingB);
@@ -279,7 +306,7 @@ public final class InterfacePolish77 {
                 TextView label=(TextView)v[labelIndices[i]];Drawable[] d=oldIcons[i];
                 label.setCompoundDrawablesRelative(d[0],d[1],d[2],d[3]);label.setCompoundDrawablePadding(oldIconPadding[i]);
             }
-            applied=false;lastW=lastH=lastDir=-1;
+            applied=false;lastW=lastH=lastDir=-1;lastFont=-1;
         }
         void update(){
             if(failed||!root.isAttachedToWindow())return;
@@ -297,48 +324,72 @@ public final class InterfacePolish77 {
                 boolean tablet=c.smallestScreenWidthDp>=600||
                     (c.screenWidthDp>=800&&c.screenHeightDp>=480)||
                     (wd>=800&&hd>=360);
-                if(!landscape||!tablet||c.fontScale>1.2f){
-                    restore();restoreSheet();if(w>0&&h>0)stopInitial();report("filter native mode"+dims);return;
+                if(!landscape||!tablet){
+                    restore();restoreSheet();if(w>0&&h>0)stopInitial();report("filter native mode (portrait/non-tablet)"+dims);return;
                 }
                 if(wd<720&&widenIfNeeded())return;
                 if(wd<600||h<=0){
                     restore();if(w>0&&h>0)stopInitial();report("filter waiting/compact"+dims);return;
                 }
-                if(w==lastW&&h==lastH&&dir==lastDir){stopInitial();return;}
-                int edge=dp(root,16),gap=dp(root,14),inside=dp(root,16),footer=dp(root,72);
-                // Content always fits its full native scroll range; keyboard or
-                // compact height can scroll rather than clipping the original controls.
-                int area=Math.max(dp(root,400),h-footer-edge-dp(root,4));
+                if(w==lastW&&h==lastH&&dir==lastDir&&Float.compare(lastFont,c.fontScale)==0){stopInitial();return;}
+                int edge=dp(root,20),gap=dp(root,16),inside=dp(root,22),y=edge;
                 int col1=(int)((w-2*edge-gap)*0.46f),col2=w-2*edge-gap-col1;
-                int x1=edge,x2=edge+col1+gap,y=edge;
-                int row=(area-2*gap)/3;
+                int x1=edge,x2=edge+col1+gap;
                 int inner1=col1-2*inside,inner2=col2-2*inside;
-                int wheelGap=dp(root,40),wheelW=(inner1-wheelGap)/2,wheelH=Math.min(dp(root,240),Math.max(dp(root,120),area-dp(root,100)));
-                int wheelY=y+(area-wheelH)/2+dp(root,10);
+                // Follow system sp (including nonlinear scaling on Android 14).
+                // Expand the rows and scroll instead of forcing a smaller font.
+                int labelH=Math.max(dp(root,36),sp(root,18)+dp(root,16));
+                int fieldH=Math.max(dp(root,48),sp(root,17)+dp(root,20));
+                int buttonH=Math.max(dp(root,48),sp(root,18)+dp(root,20));
+                int rangeH=Math.max(dp(root,18),sp(root,12)+dp(root,4));
+                int labelTop=dp(root,12),rowBottom=dp(root,14);
+                int minRow=labelTop+labelH+dp(root,12)+fieldH+rangeH+rowBottom;
+                int area=Math.max(3*minRow+2*gap,h-buttonH-2*edge-dp(root,14));
+                int row=(area-2*gap)/3;area=3*row+2*gap;
+                int wheelGap=Math.max(dp(root,36),sp(root,15)*2),wheelW=(inner1-wheelGap)/2;
+                // Only reject when actual text/control width cannot fit both columns,
+                // not merely because the user's preferred font is large.
+                int valueWidth=Math.max(dp(root,54),sp(root,22)*2);
+                if(wheelW<sp(root,24)*3||inner2-valueWidth<sp(root,18)*8){
+                    restore();restoreSheet();stopInitial();report("UI79 insufficient width for text"+dims);return;
+                }
+                int wheelH=Math.max(dp(root,180),sp(root,24)*5);
+                wheelH=Math.min(wheelH,area-labelH-dp(root,40));
+                int wheelY=y+labelTop+labelH+(area-labelTop-labelH-wheelH)/2;
                 int row2=y+row+gap,row3=y+2*(row+gap);
-                int fieldY=row-dp(root,65),labelH=dp(root,42);
-                int buttonY=y+area+dp(root,12);
+                int fieldY=labelTop+labelH+(row-labelTop-labelH-fieldH-rowBottom)/2;
+                int sliderY=labelTop+labelH+(row-labelTop-labelH-fieldH-rangeH-rowBottom)/2;
+                int buttonY=y+area+dp(root,14);
                 ViewGroup.MarginLayoutParams[] next=new ViewGroup.MarginLayoutParams[]{
-                    params(inner1,labelH,x1+inside,y+dp(root,8)),
+                    params(inner1,labelH,x1+inside,y+labelTop),
                     params(wheelW,wheelH,x1+inside,wheelY),
                     params(wheelGap,labelH,x1+inside+wheelW,wheelY+(wheelH-labelH)/2),
                     params(wheelW,wheelH,x1+inside+wheelW+wheelGap,wheelY),
-                    params(inner2,labelH,x2+inside,y+dp(root,4)),
-                    params(inner2,dp(root,52),x2+inside,y+fieldY),
-                    params(inner2,labelH,x2+inside,row2+dp(root,4)),
-                    params(inner2,dp(root,52),x2+inside,row2+fieldY),
-                    params(inner2,labelH,x2+inside,row3+dp(root,4)),
-                    params(inner2,dp(root,52),x2+inside,row3+fieldY),
-                    params(w-2*edge,dp(root,54),edge,buttonY)
+                    params(inner2,labelH,x2+inside,y+labelTop),
+                    params(inner2,fieldH,x2+inside,y+fieldY),
+                    params(inner2-valueWidth,labelH,x2+inside,row2+labelTop),
+                    params(inner2,fieldH,x2+inside,row2+sliderY),
+                    params(inner2,labelH,x2+inside,row3+labelTop),
+                    params(inner2,fieldH,x2+inside,row3+fieldY),
+                    params(w-2*edge,buttonH,edge,buttonY)
                 };
                 // Prevalidate all parameters, then update in place. Preserve IDs,
                 // bindings, listeners, selection, focus, scroll and original parents.
+                boolean wasApplied=applied;
                 applied=true;
+                if(!wasApplied||Float.compare(lastFont,c.fontScale)!=0){
+                    style.restore();style.apply();lastRating=Float.NaN;
+                }
+                if(!wasApplied)root.getViewTreeObserver().addOnPreDrawListener(ratingDraw);
                 for(int i=0;i<v.length;i++)v[i].setLayoutParams(next[i]);
-                group.setMinimumHeight(buttonY+dp(root,64));
-                group.setBackground(new Panels(p,w,dir==View.LAYOUT_DIRECTION_RTL,new int[][]{
+                group.setMinimumHeight(buttonY+buttonH+edge);
+                panels=new Panels(p,w,dir==View.LAYOUT_DIRECTION_RTL,new int[][]{
                     {x1,y,col1,area},{x2,y,col2,row},{x2,row2,col2,row},{x2,row3,col2,row}
-                },dp(root,16)));
+                },dp(root,18),Math.max(1,dp(root,1)),sp(root,23),sp(root,12),
+                    x2+inside,inner2,row2+labelTop+labelH/2,row2+sliderY+fieldH+rangeH/2,
+                    style.rating("getValueFrom"),style.rating("getValueTo"));
+                lastRating=Float.NaN;
+                group.setBackground(panels);
                 group.setPadding(0,0,0,0);
                 for(int i=0;i<4;i++){
                     TextView label=(TextView)v[labelIndices[i]];
@@ -346,20 +397,142 @@ public final class InterfacePolish77 {
                     label.setCompoundDrawablesRelative(icon,oldIcons[i][1],oldIcons[i][2],oldIcons[i][3]);
                     label.setCompoundDrawablePadding(dp(root,9));
                 }
-                lastW=w;lastH=h;lastDir=dir;
-                stopInitial();report("filter split applied"+dims);
+                lastW=w;lastH=h;lastDir=dir;lastFont=c.fontScale;
+                stopInitial();report("UI79 filter split applied"+dims+" rowDp="+Math.round(row/root.getResources().getDisplayMetrics().density));
             }catch(Throwable e){try{restore();restoreSheet();stopInitial();}catch(Throwable ignored){}failed=true;note("filter error "+e.getClass().getSimpleName());}
         }
     }
-    private static final class Panels extends Drawable {
-        final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);final Palette p;final int width,radius;final boolean rtl;final int[][] cards;
-        Panels(Palette p,int width,boolean rtl,int[][] cards,int radius){this.p=p;this.width=width;this.rtl=rtl;this.cards=cards;this.radius=radius;}
-        @Override public void draw(Canvas c){
-            paint.setColor(p.bg);c.drawRect(getBounds(),paint);
-            for(int[] card:cards){
-                int x=rtl?width-card[0]-card[2]:card[0];paint.setColor(p.panel);
-                c.drawRoundRect(x,card[1],x+card[2],card[1]+card[3],radius,radius,paint);
+    /** Only visual properties, each saved before mutation. No native listener,
+        value, focus, adapter, parent, or resource/configuration is replaced. */
+    private static final class FilterStyle79 {
+        final View root;final View[] v;final Palette p;
+        final java.util.ArrayList<Runnable> undo=new java.util.ArrayList<>();
+        int styled;
+        FilterStyle79(View root,View[] v,Palette p){this.root=root;this.v=v;this.p=p;}
+        void restore(){
+            for(int i=undo.size()-1;i>=0;i--)try{undo.get(i).run();}catch(Throwable ignored){}
+            undo.clear();styled=0;
+        }
+        void text(View view,float size,int color,boolean bold,boolean center){
+            if(!(view instanceof TextView))return;
+            try{
+                TextView t=(TextView)view;float oldSize=t.getTextSize();ColorStateList old=t.getTextColors();
+                Typeface face=t.getTypeface();int gravity=t.getGravity();
+                undo.add(()->{t.setTextSize(TypedValue.COMPLEX_UNIT_PX,oldSize);t.setTextColor(old);t.setTypeface(face);t.setGravity(gravity);});
+                t.setTextSize(size);t.setTextColor(color);
+                t.setTypeface(Typeface.create(bold?"sans-serif-medium":"sans-serif",Typeface.NORMAL));
+                if(center)t.setGravity(Gravity.CENTER);
+                else t.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                styled++;
+            }catch(Throwable ignored){}
+        }
+        void field(View view){
+            try{
+                Drawable old=view.getBackground();ColorStateList tint=view.getBackgroundTintList();
+                int l=view.getPaddingStart(),t=view.getPaddingTop(),r=view.getPaddingEnd(),b=view.getPaddingBottom();
+                undo.add(()->{view.setBackground(old);view.setBackgroundTintList(tint);view.setPaddingRelative(l,t,r,b);});
+                GradientDrawable shape=surface(view,p.bg,12);shape.setStroke(Math.max(1,dp(root,1)),p.line);
+                view.setBackgroundTintList(null);view.setBackground(shape);
+                view.setPaddingRelative(Math.max(l,dp(root,16)),t,Math.max(r,dp(root,16)),b);styled++;
+            }catch(Throwable ignored){}
+        }
+        // Use only paired native getter/setter properties. Missing on older
+        // Android or library versions means leave that property unchanged.
+        void prop(View view,String getter,String setter,Class<?> type,Object value){
+            try{
+                java.lang.reflect.Method get=view.getClass().getMethod(getter),set=view.getClass().getMethod(setter,type);
+                Object before=get.invoke(view);if(before==null){note("UI79 no original "+propertyName(view,setter));return;}
+                undo.add(()->{try{set.invoke(view,before);}catch(Throwable ignored){}});
+                set.invoke(view,value);styled++;
+            }catch(Throwable ignored){note("UI79 visual property unavailable "+propertyName(view,setter));}
+        }
+        private String propertyName(View view,String setter){return view.getClass().getSimpleName()+"."+setter;}
+        void color(View view,String property,int color){
+            prop(view,"get"+property,"set"+property,ColorStateList.class,ColorStateList.valueOf(color));
+        }
+        void wheel(View view){
+            try{
+                Drawable old=view.getBackground();int l=view.getPaddingStart(),t=view.getPaddingTop(),r=view.getPaddingEnd(),b=view.getPaddingBottom();
+                undo.add(()->{view.setBackground(old);view.setPaddingRelative(l,t,r,b);});
+                background(view,new WheelSelection(p.line,dp(root,12),Math.max(dp(root,48),sp(root,24)+dp(root,18))));
+                styled++;
+            }catch(Throwable ignored){}
+            prop(view,"getSelectionDividerHeight","setSelectionDividerHeight",int.class,0);
+            prop(view,"getTextColor","setTextColor",int.class,p.ink);
+            prop(view,"getTextSize","setTextSize",float.class,(float)sp(root,24));
+            if(view instanceof ViewGroup){
+                ViewGroup g=(ViewGroup)view;
+                for(int i=0;i<g.getChildCount();i++)if(g.getChildAt(i) instanceof TextView)
+                    text(g.getChildAt(i),24,p.ink,true,true);
             }
+        }
+        float rating(String getter){
+            try{return ((Number)v[7].getClass().getMethod(getter).invoke(v[7])).floatValue();}
+            catch(Throwable ignored){return Float.NaN;}
+        }
+        void apply(){
+            for(int i:new int[]{0,4,6,8})text(v[i],18,p.ink,true,false);
+            text(v[2],15,p.muted,false,true);
+            wheel(v[1]);wheel(v[3]);
+            text(v[5],17,p.ink,false,false);field(v[5]);
+            prop(v[5],"getArrowTint","setArrowTint",int.class,p.muted);
+            text(v[9],17,p.ink,false,false);field(v[9]);
+            View slider=v[7];
+            color(slider,"TrackActiveTintList",p.accent);color(slider,"TrackInactiveTintList",p.line);
+            color(slider,"TickActiveTintList",p.bg);color(slider,"TickInactiveTintList",p.muted);
+            color(slider,"ThumbTintList",0xffeef2f5);color(slider,"ThumbStrokeColor",p.accent);
+            prop(slider,"getThumbStrokeWidth","setThumbStrokeWidth",float.class,(float)dp(root,2));
+            prop(slider,"getThumbRadius","setThumbRadius",int.class,dp(root,10));
+            prop(slider,"getTrackHeight","setTrackHeight",int.class,dp(root,5));
+            View button=v[10];text(button,18,Color.WHITE,true,true);
+            prop(button,"getBackgroundTintList","setBackgroundTintList",ColorStateList.class,
+                new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{p.line,0xff216b98}));
+            prop(button,"getCornerRadius","setCornerRadius",int.class,dp(root,14));
+            text(find(root,"textView12"),20,p.ink,true,true);
+            text(find(root,"filter_clear_all_button"),16,p.accent,false,true);
+            note("UI79 visual properties applied="+styled);
+        }
+    }
+    private static final class WheelSelection extends Drawable{
+        final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);final int height,radius;
+        WheelSelection(int color,int radius,int height){paint.setColor(color);this.radius=radius;this.height=height;}
+        @Override public void draw(Canvas c){Rect b=getBounds();float mid=b.exactCenterY(),half=Math.min(height,b.height())/2f;
+            c.drawRoundRect(b.left,mid-half,b.right,mid+half,radius,radius,paint);}
+        @Override public void setAlpha(int a){paint.setAlpha(a);}
+        @Override public void setColorFilter(ColorFilter f){paint.setColorFilter(f);}
+        @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+    }
+    private static final class Panels extends Drawable {
+        final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);final Palette p;
+        final int width,radius,stroke,valueSize,rangeSize,ratingX,ratingWidth,valueY,rangeY;
+        final boolean rtl;final int[][] cards;final float min,max;float value=Float.NaN;
+        Panels(Palette p,int w,boolean rtl,int[][] cards,int radius,int stroke,int valueSize,int rangeSize,
+            int ratingX,int ratingWidth,int valueY,int rangeY,float min,float max){
+            this.p=p;width=w;this.rtl=rtl;this.cards=cards;this.radius=radius;this.stroke=stroke;
+            this.valueSize=valueSize;this.rangeSize=rangeSize;this.ratingX=ratingX;this.ratingWidth=ratingWidth;
+            this.valueY=valueY;this.rangeY=rangeY;this.min=min;this.max=max;
+        }
+        private static String number(float n){return n==Math.round(n)?String.valueOf(Math.round(n)):String.format(java.util.Locale.ROOT,"%.1f",n);}
+        private void label(Canvas c,float n,int x,int y,boolean right,int size,int color,boolean bold){
+            if(Float.isNaN(n))return;
+            paint.setStyle(Paint.Style.FILL);paint.setColor(color);paint.setTextSize(size);
+            paint.setTypeface(Typeface.create(bold?"sans-serif-medium":"sans-serif",Typeface.NORMAL));
+            paint.setTextAlign(right?Paint.Align.RIGHT:Paint.Align.LEFT);
+            c.drawText(number(n),x,y-(paint.ascent()+paint.descent())/2f,paint);
+        }
+        @Override public void draw(Canvas c){
+            paint.setStyle(Paint.Style.FILL);paint.setColor(p.bg);c.drawRect(getBounds(),paint);
+            for(int[] card:cards){
+                int x=rtl?width-card[0]-card[2]:card[0];paint.setColor(p.panel);paint.setStyle(Paint.Style.FILL);
+                c.drawRoundRect(x,card[1],x+card[2],card[1]+card[3],radius,radius,paint);
+                paint.setColor(p.line);paint.setStrokeWidth(stroke);paint.setStyle(Paint.Style.STROKE);
+                c.drawRoundRect(x+stroke/2f,card[1]+stroke/2f,x+card[2]-stroke/2f,card[1]+card[3]-stroke/2f,radius,radius,paint);
+            }
+            int left=rtl?width-ratingX-ratingWidth:ratingX,right=left+ratingWidth;
+            label(c,value,rtl?left:right,valueY,!rtl,valueSize,p.accent,true);
+            label(c,rtl?max:min,left,rangeY,false,rangeSize,p.muted,false);
+            label(c,rtl?min:max,right,rangeY,true,rangeSize,p.muted,false);
+            paint.setStyle(Paint.Style.FILL);
         }
         @Override public void setAlpha(int a){}
         @Override public void setColorFilter(ColorFilter f){}

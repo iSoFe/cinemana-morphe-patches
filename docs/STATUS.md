@@ -1476,3 +1476,20 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   removes history. Native OS restrictions still apply.
 - Device/CI verification pending; test export after opening filters, then
   relaunch and export again. Confirm previous PID and UI77_HOOK/UI77b events.
+
+### Stage 79 — accessible landscape filter styling
+- Stage78 reports prove native hook and resource/constraint structure work:
+  tablet 1155x680dp, scroll 1155x624dp, fontScale=1.25 triggered the old
+  >1.2 fallback. Owner temporarily reduced font and confirmed split layout
+  appeared, but visuals were insufficiently modern. Do not change system font.
+- Size typography in sp and derive minimum field/label/row heights from scaled
+  fonts; allow scroll on compact height. Only use native fallback when
+  portrait/non-tablet or actual available width cannot accommodate the controls.
+- Refine panel outlines, typography, rounded fields, header, blue apply button,
+  slider tints/value/range and year wheel center highlight using reversible
+  native visual properties. Keep the exact native picker, slider, category,
+  text input, IDs, callbacks and selection. Native wheel still draws/scrolls
+  its own items; this is a styled native approximation, not a custom wheel.
+- Stage79 diagnostics record applied properties and measured font/row. Verify
+  at original 125% font, RTL, portrait, slider values, clear/apply, keyboard,
+  and sheet reopening. Source/static checks only; device CI pending.

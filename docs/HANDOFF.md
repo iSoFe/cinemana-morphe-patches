@@ -1,3 +1,10 @@
+# Stage 79 — adapt filter font and refine native visuals
+Stage78 report confirmed filter native mode at fontScale 1.25 despite valid
+tablet width and verified structure. Remove arbitrary font cutoff; derive
+minimum geometry from scaled text, retain scroll and genuine width fallback.
+Style native widgets reversibly; no new controls, callbacks, or system setting
+changes. Preserve native values and previous patches. Device verification pending.
+
 # Stage 78 — persistent diagnostics and manual export
 Owner requested stronger logs after repeated newest-process-only live exports.
 Do not alter filter geometry until the runtime cause is known. Keep bounded
