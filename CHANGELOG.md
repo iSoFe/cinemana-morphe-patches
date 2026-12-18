@@ -1,3 +1,9 @@
+## [1.50.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.49.0...v1.50.0) (2026-12-18)
+
+### ✨ New Features
+
+* **ui:** add local appearance customization (stage 85) ([50aa361](https://github.com/iSoFe/cinemana-morphe-patches/commit/50aa3610f26d596e7be4daaf5a771f74f08613ee))
+
 ## [1.49.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.48.0...v1.49.0) (2026-12-18)
 
 ### ✨ New Features
