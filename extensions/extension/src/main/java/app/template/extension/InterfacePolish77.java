@@ -340,7 +340,9 @@ public final class InterfacePolish77 {
                 // Expand the rows and scroll instead of forcing a smaller font.
                 int labelH=Math.max(dp(root,36),sp(root,18)+dp(root,16));
                 int fieldH=Math.max(dp(root,48),sp(root,17)+dp(root,20));
-                int buttonH=Math.max(dp(root,48),sp(root,18)+dp(root,20));
+                // The native MaterialButton has internal insets/padding. Reserve
+                // enough actual vertical space for scaled Arabic glyphs and touch.
+                int buttonH=Math.max(dp(root,64),sp(root,18)+dp(root,30));
                 int rangeH=Math.max(dp(root,18),sp(root,12)+dp(root,4));
                 int labelTop=dp(root,12),rowBottom=dp(root,14);
                 int minRow=labelTop+labelH+dp(root,12)+fieldH+rangeH+rowBottom;
@@ -353,7 +355,12 @@ public final class InterfacePolish77 {
                 if(wheelW<sp(root,24)*3||inner2-valueWidth<sp(root,18)*8){
                     restore();restoreSheet();stopInitial();report("UI79 insufficient width for text"+dims);return;
                 }
-                int wheelH=Math.max(dp(root,180),sp(root,24)*5);
+                // Native NumberPicker advances through selector slots based on
+                // measured height. Shorten the travel per year by about 30%
+                // without changing fling internals, selection or callbacks.
+                // Three full font-sized rows still fit at larger font scales.
+                int wheelH=Math.max(dp(root,126),Math.max(Math.round(sp(root,24)*3.5f),
+                    3*(sp(root,24)+dp(root,8))));
                 wheelH=Math.min(wheelH,area-labelH-dp(root,40));
                 int wheelY=y+labelTop+labelH+(area-labelTop-labelH-wheelH)/2;
                 int row2=y+row+gap,row3=y+2*(row+gap);
@@ -398,7 +405,19 @@ public final class InterfacePolish77 {
                     label.setCompoundDrawablePadding(dp(root,9));
                 }
                 lastW=w;lastH=h;lastDir=dir;lastFont=c.fontScale;
-                stopInitial();report("UI79 filter split applied"+dims+" rowDp="+Math.round(row/root.getResources().getDisplayMetrics().density));
+                final int expectedButtonHeight=buttonH;
+                v[10].post(()->{
+                    if(!applied||v[10].getHeight()!=expectedButtonHeight||!(v[10] instanceof TextView))return;
+                    try{
+                        TextView b=(TextView)v[10];
+                        Paint.FontMetricsInt m=b.getPaint().getFontMetricsInt();
+                        note("UI80 button layout heightPx="+b.getHeight()+" paddingTopPx="+b.getCompoundPaddingTop()+
+                            " paddingBottomPx="+b.getCompoundPaddingBottom()+" fontHeightPx="+(m.bottom-m.top));
+                    }catch(Throwable ignored){}
+                });
+                stopInitial();report("UI80 filter split applied"+dims+" rowDp="+Math.round(row/root.getResources().getDisplayMetrics().density)
+                    +" buttonDp="+Math.round(buttonH/root.getResources().getDisplayMetrics().density)
+                    +" wheelDp="+Math.round(wheelH/root.getResources().getDisplayMetrics().density));
             }catch(Throwable e){try{restore();restoreSheet();stopInitial();}catch(Throwable ignored){}failed=true;note("filter error "+e.getClass().getSimpleName());}
         }
     }
@@ -454,7 +473,7 @@ public final class InterfacePolish77 {
             try{
                 Drawable old=view.getBackground();int l=view.getPaddingStart(),t=view.getPaddingTop(),r=view.getPaddingEnd(),b=view.getPaddingBottom();
                 undo.add(()->{view.setBackground(old);view.setPaddingRelative(l,t,r,b);});
-                background(view,new WheelSelection(p.line,dp(root,12),Math.max(dp(root,48),sp(root,24)+dp(root,18))));
+                background(view,new WheelSelection(p.line,dp(root,12),Math.max(dp(root,36),sp(root,24)+dp(root,10))));
                 styled++;
             }catch(Throwable ignored){}
             prop(view,"getSelectionDividerHeight","setSelectionDividerHeight",int.class,0);
@@ -470,6 +489,22 @@ public final class InterfacePolish77 {
             try{return ((Number)v[7].getClass().getMethod(getter).invoke(v[7])).floatValue();}
             catch(Throwable ignored){return Float.NaN;}
         }
+        void buttonSpacing(View button){
+            if(!(button instanceof TextView))return;
+            try{
+                TextView t=(TextView)button;
+                final int l=t.getPaddingStart(),top=t.getPaddingTop(),r=t.getPaddingEnd(),bottom=t.getPaddingBottom();
+                final boolean fontPadding=t.getIncludeFontPadding();
+                // Restore native padding after restoring MaterialButton insets:
+                // its setInset* methods also adjust padding.
+                undo.add(()->{t.setIncludeFontPadding(fontPadding);t.setPaddingRelative(l,top,r,bottom);});
+                prop(button,"getInsetTop","setInsetTop",int.class,0);
+                prop(button,"getInsetBottom","setInsetBottom",int.class,0);
+                t.setIncludeFontPadding(true);
+                t.setPaddingRelative(l,dp(root,6),r,dp(root,6));
+                styled++;
+            }catch(Throwable ignored){}
+        }
         void apply(){
             for(int i:new int[]{0,4,6,8})text(v[i],18,p.ink,true,false);
             text(v[2],15,p.muted,false,true);
@@ -484,7 +519,7 @@ public final class InterfacePolish77 {
             prop(slider,"getThumbStrokeWidth","setThumbStrokeWidth",float.class,(float)dp(root,2));
             prop(slider,"getThumbRadius","setThumbRadius",int.class,dp(root,10));
             prop(slider,"getTrackHeight","setTrackHeight",int.class,dp(root,5));
-            View button=v[10];text(button,18,Color.WHITE,true,true);
+            View button=v[10];text(button,18,Color.WHITE,true,true);buttonSpacing(button);
             prop(button,"getBackgroundTintList","setBackgroundTintList",ColorStateList.class,
                 new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{p.line,0xff216b98}));
             prop(button,"getCornerRadius","setCornerRadius",int.class,dp(root,14));

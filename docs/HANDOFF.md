@@ -1,3 +1,10 @@
+# Stage 80 — filter apply caption and year gesture travel
+Owner screenshot shows split styling correctly but crop on native apply
+button. Reserve scaled height, reset only its native vertical insets and
+padding reversibly. Shorten picker selector travel by about 30%, respecting
+large fonts and keeping native year selection and callbacks. Device tests
+pending, no other patch changes.
+
 # Stage 79 — adapt filter font and refine native visuals
 Stage78 report confirmed filter native mode at fontScale 1.25 despite valid
 tablet width and verified structure. Remove arbitrary font cutoff; derive

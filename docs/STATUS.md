@@ -1493,3 +1493,18 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Stage79 diagnostics record applied properties and measured font/row. Verify
   at original 125% font, RTL, portrait, slider values, clear/apply, keyboard,
   and sheet reopening. Source/static checks only; device CI pending.
+
+### Stage 80 — filter apply button and year gesture travel
+- Owner screenshot showed Stage79 filter split at enlarged font, with the
+  original MaterialButton text clipped. Keep the native button and action;
+  allocate at least 64dp or scaled text plus 30dp, remove native vertical
+  insets only on the verified landscape filter button, and center the text
+  with explicit safe vertical padding. Restore original properties on fallback.
+- Reduce native NumberPicker measured height/selector travel from minimum
+  180dp to 126dp (30% shorter), scaling upwards for large text to preserve
+  three legible slots. Tune visual selection highlight accordingly. No private
+  fling/scroller manipulation, listener changes, value limits or callback
+  changes. Gestural feel is a device-test target, not a measured 30% FPS gain.
+- Record actual button font/padding/height and wheel geometry in diagnostic
+  report. Test at owner's 125% system font, apply/clear, picker movement and
+  portrait fallback. No server, download, cache or unrelated UI changes.
