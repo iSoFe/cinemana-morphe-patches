@@ -1,3 +1,9 @@
+## [1.43.6](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.5...v1.43.6) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **details:** restore native comments button (stage 75) ([a563526](https://github.com/iSoFe/cinemana-morphe-patches/commit/a5635260de570d6e4188a28e8b0db5b252565d8c))
+
 ## [1.43.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.4...v1.43.5) (2026-12-18)
 
 ### 🐛 Bug Fixes
