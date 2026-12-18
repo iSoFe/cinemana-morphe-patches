@@ -1,3 +1,9 @@
+## [1.43.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.4...v1.43.5) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **artwork:** isolate failures and accelerate shared cache (stage 73) ([867ba17](https://github.com/iSoFe/cinemana-morphe-patches/commit/867ba17f0efdeab23261deb6ef51ba9759034f30))
+
 ## [1.43.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.3...v1.43.4) (2026-12-18)
 
 ### 🐛 Bug Fixes
