@@ -1,3 +1,9 @@
+## [1.47.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.47.1...v1.47.2) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **ui:** fit filter apply text and shorten year wheel travel (stage 80) ([2a7eefc](https://github.com/iSoFe/cinemana-morphe-patches/commit/2a7eefca2c0ed6a5429ea6d39b19a6768f274f74))
+
 ## [1.47.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.47.0...v1.47.1) (2026-12-18)
 
 ### 🐛 Bug Fixes
