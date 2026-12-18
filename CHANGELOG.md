@@ -1,3 +1,9 @@
+## [1.43.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.3...v1.43.4) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **account:** use TV icon for series subscriptions (stage 72) ([1dd85f0](https://github.com/iSoFe/cinemana-morphe-patches/commit/1dd85f09b98150587db263337181d5e77433e6a2))
+
 ## [1.43.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.2...v1.43.3) (2026-12-18)
 
 ### 🐛 Bug Fixes
