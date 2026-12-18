@@ -364,7 +364,7 @@ final class TmdbImages {
         if(m==null || !m.valid()) return null;
         String key=m.identityKey(), missKey=key+"|"+m.imdbIds;
         JSONObject cached=read(c,key,30*24*HOUR);
-        if(cached!=null) return cached;
+        if(cached!=null) { CrashLog.note("Stage73 identity local"); return cached; }
         Long missed=RESOLVE_MISSES.get(missKey);
         if(missed!=null && missed>System.currentTimeMillis()) return null;
         return once(key,()->{
@@ -387,13 +387,31 @@ final class TmdbImages {
                     save(c,key,identity); RESOLVE_MISSES.remove(missKey);
                     log(c,"Stage70 bundle "+(android.os.SystemClock.elapsedRealtime()-started)+"ms"); return identity;
                 }
+            } catch(TmdbRemote70.Failure unavailable) {
+                // Respect explicit quota failure; never multiply requests for this title.
+                if(unavailable.status==429) throw unavailable;
             } catch(Exception ignored) { /* local/native fallback remains available */ }
-            Resolution result=resolveUncached(m,(route,ttl)->request(c,route,ttl));
+            // One failed lookup stops further network attempts for THIS resolution,
+            // not for other titles. The existing exact matching rules are unchanged.
+            final boolean[] failed={false};
+            Resolution result=resolveUncached(m,(route,ttl)->{
+                if(failed[0]) {
+                    JSONObject local=read(c,"json|"+route,ttl);
+                    if(local!=null)return local;
+                    throw new IOException("resolution interrupted");
+                }
+                try { return request(c,route,ttl); }
+                catch(Exception e) { failed[0]=true; throw e; }
+            });
             JSONObject found=result.identity;
             if(found!=null) {
                 save(c,key,found);
                 RESOLVE_MISSES.remove(missKey);
-            } else RESOLVE_MISSES.put(missKey,System.currentTimeMillis()+(result.incomplete?15000L:120000L));
+            } else if(result.incomplete || failed[0]) {
+                // A transport failure is not evidence that an artwork is absent.
+                // Exact request cooldown handles retries, not a negative identity.
+                throw new IOException("resolution incomplete");
+            } else RESOLVE_MISSES.put(missKey,System.currentTimeMillis()+120000L);
             log(c,"resolve "+m.title+" ("+m.year+", "+(m.tv?"TV":"movie")+") -> "+
                     (found==null?result.method+(result.incomplete?" (lookup incomplete)":""):
                     found.optString("type")+"/"+found.optLong("id")+" ["+result.method+"]"));
@@ -433,21 +451,28 @@ final class TmdbImages {
         return "";
     }
 
-    static Bitmap heroImage(Context c, Media m) throws Exception {
+    static final class Artwork {
+        final Bitmap bitmap;
+        final boolean retry;
+        Artwork(Bitmap bitmap,boolean retry) { this.bitmap=bitmap; this.retry=retry; }
+    }
+    static Artwork heroImage(Context c, Media m) throws Exception {
         String p = "";
-        try { p = backdrop(detail(c,m)); } catch (Exception e) { log(c,"hero lookup: "+e.getClass().getSimpleName()); }
-        if (!p.isEmpty()) try { Bitmap b = image(c,CDN+"w1280"+p,1280); if (b != null) return b; } catch (Exception ignored) {}
+        boolean retry=false;
+        try { p = backdrop(detail(c,m)); } catch (Exception e) { retry=true; log(c,"hero lookup: "+e.getClass().getSimpleName()); }
+        if (!p.isEmpty()) try { Bitmap b = image(c,CDN+"w1280"+p,1280); if (b != null) return new Artwork(b,false); retry=true; } catch (Exception ignored) { retry=true; }
         // Never leave the flattened hero without the original poster just because TMDb failed.
         if (m != null && (m.poster.startsWith("https://") || m.poster.startsWith("http://"))) {
-            try { return image(c,m.poster,1280); } catch (Exception ignored) {}
+            try { return new Artwork(image(c,m.poster,1280),retry); } catch (Exception ignored) { retry=true; }
         }
-        return null;
+        return new Artwork(null,retry);
     }
     static Bitmap logo(Context c, Media m) throws Exception {
         JSONObject d = detail(c,m);
         JSONObject images = d == null ? null : d.optJSONObject("images");
         JSONArray logos = images == null ? null : images.optJSONArray("logos");
         if (logos == null) return null;
+        boolean failed=false;
         for (String language : new String[]{"ar","en"}) {
             for (int i=0;i<logos.length();i++) {
                 JSONObject row = logos.optJSONObject(i);
@@ -455,16 +480,18 @@ final class TmdbImages {
                 String p = path(row,"file_path");
                 if (p.endsWith(".svg")) p = p.substring(0,p.length()-4)+".png";
                 if (p.isEmpty()) continue;
-                try { Bitmap b = image(c,CDN+"w500"+p,700); if (b != null) return b; } catch (Exception ignored) {}
+                try { Bitmap b = image(c,CDN+"w500"+p,700); if (b != null) return b; failed=true; } catch (Exception ignored) { failed=true; }
             }
         }
+        if(failed)throw new IOException("logo image unavailable");
         log(c,"logo absent: "+m.title);
         return null;
     }
-    static Bitmap still(Context c, Media m, int season, int episode) throws Exception {
+    static Artwork still(Context c, Media m, int season, int episode) throws Exception {
         JSONObject id = resolve(c,m);
-        if (id == null) return null;
+        if (id == null) return new Artwork(null,false);
         String p = "";
+        boolean retry=false;
         if ("tv".equals(id.optString("type"))) {
             try {
                 JSONObject data = artworkRequest(c,seasonRoute(id.optLong("id"),season),SEASON_TTL);
@@ -473,14 +500,15 @@ final class TmdbImages {
                     JSONObject row = rows.optJSONObject(i);
                     if(row != null && row.optInt("episode_number",-1)==episode) { p=path(row,"still_path"); break; }
                 }
-            } catch(Exception e) { log(c,"season "+season+": "+e.getClass().getSimpleName()); }
+            } catch(Exception e) { retry=true; log(c,"season "+season+": "+e.getClass().getSimpleName()); }
         }
         if (!p.isEmpty()) {
-            try { Bitmap b=image(c,CDN+"w780"+p,780); if(b!=null) return b; } catch(Exception ignored) {}
-            try { Bitmap b=image(c,CDN+"original"+p,780); if(b!=null) return b; } catch(Exception ignored) {}
+            try { Bitmap b=image(c,CDN+"w780"+p,780); if(b!=null) return new Artwork(b,false); } catch(Exception ignored) {}
+            try { Bitmap b=image(c,CDN+"original"+p,780); if(b!=null) return new Artwork(b,false); } catch(Exception ignored) {}
+            retry=true;
         }
         p = backdrop(detail(c,m));
-        return p.isEmpty()?null:image(c,CDN+"w780"+p,780);
+        return new Artwork(p.isEmpty()?null:image(c,CDN+"w780"+p,780),retry);
     }
 
     // Downloads artwork must be a real low-resolution still, never a backdrop.
@@ -567,9 +595,10 @@ final class TmdbImages {
         } finally { if(existing==null) IN_FLIGHT.remove(k,mine); }
     }
     private static Bitmap image(Context c,String url,int width) throws Exception {
+        long startedLocal=android.os.SystemClock.elapsedRealtime();
         String k="img|"+url;
         Bitmap mem=MEMORY.get(k);
-        if(mem!=null) return mem;
+        if(mem!=null) { CrashLog.note("Stage73 image memory "+(android.os.SystemClock.elapsedRealtime()-startedLocal)+"ms"); return mem; }
         return once(k,()->{
             Bitmap a=MEMORY.get(k);
             if(a!=null) return a;
@@ -579,7 +608,7 @@ final class TmdbImages {
             File f=new File(c.getCacheDir(),name.toString());
             if(f.isFile()) {
                 a=decode(f,width);
-                if(a!=null) { f.setLastModified(System.currentTimeMillis()); MEMORY.put(k,a); return a; }
+                if(a!=null) { f.setLastModified(System.currentTimeMillis()); MEMORY.put(k,a); CrashLog.note("Stage73 image disk "+(android.os.SystemClock.elapsedRealtime()-startedLocal)+"ms"); return a; }
                 f.delete();
             }
             File tmp=File.createTempFile("tmdb34tmp_",".part",c.getCacheDir());
@@ -613,12 +642,16 @@ final class TmdbImages {
         for(File f:files) { long length=f.length(); if(f.delete()) total-=length; if(total<=100L*1024*1024) break; }
     }
     private static byte[] bytes(String url,int max) throws Exception {return bytes(url,max,5000,8000);}
+    static final class HttpStatus extends IOException {
+        final int status;
+        HttpStatus(int status) { super("HTTP "+status); this.status=status; }
+    }
     static byte[] bytes(String url,int max,int connectTimeout,int readTimeout) throws Exception {
         HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();
         conn.setConnectTimeout(connectTimeout); conn.setReadTimeout(readTimeout);
         try {
             int status=conn.getResponseCode();
-            if(status!=200) throw new IOException("HTTP "+status);
+            if(status!=200) throw new HttpStatus(status);
             if(conn.getContentLength()>max) throw new IOException("response too large");
             try(InputStream in=conn.getInputStream(); ByteArrayOutputStream out=new ByteArrayOutputStream()) {
                 byte[] b=new byte[8192]; int n;

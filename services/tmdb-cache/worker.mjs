@@ -206,7 +206,20 @@ export default {
         if(edge)ctx.waitUntil(edge.put(edgeKey,result.clone()).catch(()=>{}));
         return result;
       }
-      if(u.pathname==="/v1/bundle")return json(await bundle(env,parseBundle(u.searchParams.get("q"))));
+      if(u.pathname==="/v1/bundle"){
+        const m=parseBundle(u.searchParams.get("q"));
+        // Same verified query, same region: skip repeated D1 identity/detail/season
+        // reads. Never cache partial or failed bundles, nor change the image URLs.
+        const edge=globalThis.caches?.default;
+        const key=new Request(u.origin+"/v1/bundle?q="+encodeURIComponent(JSON.stringify(m)));
+        if(edge)try{const hit=await edge.match(key);if(hit)return hit;}catch{}
+        const value=await bundle(env,m);
+        const complete=value.identity && value.detail?.id===value.identity.id &&
+          (m.type!=="tv"||m.season===0||value.season?.season_number===m.season);
+        const result=json(value,200,complete?300:0);
+        if(edge&&complete)try{ctx.waitUntil(edge.put(key,result.clone()).catch(()=>{}));}catch{}
+        return result;
+      }
       return json({error:"not found"},404);
     }catch(e){return json({error:e instanceof Limit?"temporarily limited":"request unavailable",reason:e instanceof Unavailable?e.message:e instanceof Limit?"limit":"request"},e instanceof Limit?429:503);}
   },

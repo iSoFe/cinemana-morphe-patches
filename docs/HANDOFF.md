@@ -1,3 +1,13 @@
+# Stage 73 — artwork recovery and repeat cache speed
+Device timings confirmed 3 bundles and 26 image transfers. Replaced global
+30s remote gate with exact-request cooldown, added bounded visible-image
+retries and local timing/failure log events. Complete verified Worker
+bundles may be cached at the same edge for 300s; partial not cached.
+Deploy free TMDb cache manually after push, then build/install Morphe.
+No image size/quality, storage format, download or account layout changes.
+The initial outage was not recorded; verify transient recovery and speed
+on the real device. Worker fixtures pass; Android build pending.
+
 # Stage 72 — series subscription icon
 User clarified subscriptions are followed series/new-episode notifications,
 not payments. Only AccountLayout69 Symbol case 1 changes from card to outline

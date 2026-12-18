@@ -1326,3 +1326,35 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   two feet using the same outline stroke, color and dimensions. Only that
   symbol changed; native subscription action and all other icons untouched.
 - Static diff and isolated Git script checks; visual device check pending.
+
+### Stage 73: isolated artwork recovery and faster shared bundles
+- Device log 07:09:33: 3 successful bundles (1036/1074/1246ms),
+  one season lookup 653ms, 26 image transfers 100–787ms (mean 314ms).
+  Revisited pages had no new transfer logs. Initial reported all-artwork
+  outage was not captured. Found global 30s Android retry gate on ANY
+  exception; removed it, not proof that it was the sole cause.
+- Limit failure cooldown to the exact remote request (2s; explicit HTTP
+  429 60s), monotonic clock, bounded 128 entries. Other titles and local
+  cache remain usable. Stop repeated network lookups after a failed
+  lookup within the same resolution; incomplete results are not cached
+  as absent. Exact matching, TTLs, eviction, URLs and image decode
+  dimensions remain unchanged.
+- Visible backdrop/logo/episode requests retry transient failures at
+  most twice (2.5s/6s), guarded by view attachment and generation.
+  Keep native/previous usable artwork on retry, no perpetual request
+  loop. Existing episode executor bounds remain. Stage73 diagnostic
+  failure and local image timing events omit titles, URLs and secrets.
+- Worker caches only complete verified bundles at the same edge for
+  300s, using canonical validated queries. Partial responses and errors
+  are never edge-cached; D1 remains authoritative. No additional
+  service, paid resource, upstream allowance or schedule changes.
+  Deploy existing free cache workflow on latest main to enable edge
+  speedup; Android recovery works with the old Worker too.
+- Playback, actual download pipeline, completed download protection,
+  on-disk Stage65 offline artwork layout and all other patches untouched.
+  Shared metadata resolver also handles optional download thumbnails
+  but no media file downloads are routed through the Worker.
+- Worker tests (8) passed including canonical warm hits with zero
+  D1/upstream reads, partial recovery, old matching and quota guards.
+  Static Java review and isolated git patch checks only; Android
+  compile/device timing and real failure recovery pending.

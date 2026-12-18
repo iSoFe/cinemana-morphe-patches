@@ -66,8 +66,9 @@ public final class EpisodeStills {
                 return;
             }
             final String token=media.key+"|"+media.imdb+"|"+season+"|"+episode;
-            if(!token.equals(still.getTag()))still.setTag(RETRIES_TAG,null);
-            if(token.equals(still.getTag())) {
+            boolean same=token.equals(still.getTag());
+            if(!same)still.setTag(RETRIES_TAG,null);
+            if(same) {
                 Object retry=still.getTag(key);
                 if(!(retry instanceof Long) || System.currentTimeMillis() < (Long)retry) return;
             }
@@ -75,33 +76,45 @@ public final class EpisodeStills {
             still.setTag(key,null);
             still.animate().cancel();
             still.setTag(token);
-            still.setImageDrawable(null);
-            still.setBackgroundColor(0xFF14242E); // local skeleton, never blocks the card
-            still.setAlpha(1f);
+            if(!same || still.getDrawable()==null) {
+                still.setImageDrawable(null);
+                still.setBackgroundColor(0xFF14242E); // local skeleton, never blocks the card
+                still.setAlpha(1f);
+            }
             final Context app=ctx.getApplicationContext();
             final Object generation=new Object();
             still.setTag(GENERATION_TAG,generation);
             Future<?> task=TmdbImages.episode(() -> {
-                Bitmap result=null;
+                TmdbImages.Artwork result=new TmdbImages.Artwork(null,true);
                 try { result=TmdbImages.still(app,media,season,episode); }
                 catch(Throwable error) { TmdbImages.log(app,"S"+season+"E"+episode+": "+error.getClass().getSimpleName()); }
-                final Bitmap bmp=result;
+                final Bitmap bmp=result.bitmap;
+                final boolean retry=result.retry;
                 still.post(() -> {
                     if(still.getTag(GENERATION_TAG)!=generation||!token.equals(still.getTag())) return;
-                    still.setTag(TASK_TAG,null);still.setTag(RETRIES_TAG,null);
+                    still.setTag(TASK_TAG,null);
                     still.setBackgroundColor(0x00000000);
-                    if(bmp==null) {
-                        still.setImageDrawable(null);
-                        still.setAlpha(0f); // app poster remains underneath
-                        still.setTag(key,Long.valueOf(System.currentTimeMillis()+30000L));
-                    } else {
+                    if(bmp!=null) {
                         still.setImageBitmap(bmp);
                         still.setAlpha(1f);
+                    } else if(still.getDrawable()==null) {
+                        still.setAlpha(0f); // app poster remains underneath
                     }
+                    int attempts=still.getTag(RETRIES_TAG) instanceof Integer?(Integer)still.getTag(RETRIES_TAG):0;
+                    if(retry && attempts<2) {
+                        still.setTag(RETRIES_TAG,attempts+1);
+                        long delay=attempts==0?2500L:6000L;
+                        still.setTag(key,Long.valueOf(System.currentTimeMillis()+delay));
+                        still.postDelayed(()->{
+                            if(still.isAttachedToWindow()&&still.getTag(GENERATION_TAG)==generation)attach(ctx,item,binding);
+                        },delay+50L);
+                    } else if(retry || bmp==null) {
+                        still.setTag(key,Long.valueOf(System.currentTimeMillis()+30000L));
+                    } else still.setTag(RETRIES_TAG,null);
                 });
             });
             if(task==null) {
-                still.setBackgroundColor(0x00000000);still.setAlpha(0f);
+                still.setBackgroundColor(0x00000000);if(still.getDrawable()==null)still.setAlpha(0f);
                 int retries=still.getTag(RETRIES_TAG) instanceof Integer?(Integer)still.getTag(RETRIES_TAG):0;
                 still.setTag(RETRIES_TAG,retries+1);
                 long delay=retries<2?1200L:30000L;

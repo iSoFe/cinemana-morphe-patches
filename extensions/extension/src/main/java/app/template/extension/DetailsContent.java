@@ -81,7 +81,8 @@ final class DetailsContent {
                     column.logo.setImageDrawable(null);
                     column.logo.setVisibility(View.GONE);
                     column.titleText.setVisibility(View.VISIBLE);
-                    loadLogo(column, media, identity);
+                    column.logoGeneration = new Object();
+                    loadLogo(column, media, identity, column.logoGeneration, 0);
                 }
             }
         } catch (Throwable t) {
@@ -102,6 +103,7 @@ final class DetailsContent {
         DetailsLayout geometry;
         TmdbImages.Media media;
         String imdb;
+        Object logoGeneration;
         String story;
         String durationSeconds;
         String shownCategories;
@@ -711,7 +713,7 @@ final class DetailsContent {
 
     // ---------- title logo from TMDb: Arabic first, then English, one download ----------
 
-    private static void loadLogo(final Column column, final TmdbImages.Media media, final String identity) {
+    private static void loadLogo(final Column column, final TmdbImages.Media media, final String identity, final Object generation, final int attempt) {
         final Context app = column.getContext().getApplicationContext();
         TmdbImages.hero(new Runnable() {
             @Override public void run() {
@@ -720,7 +722,7 @@ final class DetailsContent {
                     if (bitmap == null) return;
                     column.post(new Runnable() {
                         @Override public void run() {
-                            if (!identity.equals(column.imdb)) return;
+                            if (column.logoGeneration!=generation || !identity.equals(column.imdb)) return;
                             int h=dp(app,96);
                             int w=Math.min(dp(app,340), h*bitmap.getWidth()/Math.max(1,bitmap.getHeight()));
                             column.logo.setLayoutParams(new FrameLayout.LayoutParams(Math.max(1,w), h, Gravity.START | Gravity.CENTER_VERTICAL));
@@ -729,7 +731,14 @@ final class DetailsContent {
                             column.titleText.setVisibility(View.GONE);
                         }
                     });
-                } catch (Throwable error) { TmdbImages.log(app, "logo: " + error.getClass().getSimpleName()); }
+                } catch (Throwable error) {
+                    TmdbImages.log(app, "logo: " + error.getClass().getSimpleName());
+                    if(attempt<2) column.postDelayed(()->{
+                        if(column.isAttachedToWindow() && column.logoGeneration==generation
+                                && identity.equals(column.imdb))
+                            loadLogo(column,media,identity,generation,attempt+1);
+                    },attempt==0?2500L:6000L);
+                }
             }
         });
     }

@@ -44,7 +44,7 @@ final class DetailsBackdrop {
             if (layer != null && identity.equals(layer.imdb)) {
                 if (layer.retryAt > 0 && System.currentTimeMillis() >= layer.retryAt) {
                     layer.retryAt = 0;
-                    fetch(context.getApplicationContext(), media, identity, layer);
+                    fetch(context.getApplicationContext(), media, identity, layer, layer.generation, 0);
                 }
                 return true;
             }
@@ -67,7 +67,8 @@ final class DetailsBackdrop {
             size(layer);
             layer.setVisibility(View.VISIBLE);
             layer.setAlpha(1f);
-            if (media != null) fetch(context.getApplicationContext(), media, identity, layer);
+            layer.generation = new Object();
+            if (media != null) fetch(context.getApplicationContext(), media, identity, layer, layer.generation, 0);
             return true;
         } catch (Throwable t) {
             try {
@@ -86,16 +87,17 @@ final class DetailsBackdrop {
         return null;
     }
 
-    private static void fetch(final Context app, final TmdbImages.Media media, final String identity, final Layer layer) {
+    private static void fetch(final Context app, final TmdbImages.Media media, final String identity, final Layer layer, final Object generation, final int attempt) {
         TmdbImages.hero(new Runnable() {
             @Override public void run() {
-                Bitmap result = null;
+                TmdbImages.Artwork result = new TmdbImages.Artwork(null,true);
                 try { result = TmdbImages.heroImage(app, media); }
                 catch (Throwable t) { TmdbImages.log(app, "backdrop: " + t.getClass().getSimpleName()); }
-                final Bitmap bitmap = result;
+                final Bitmap bitmap = result.bitmap;
+                final boolean retry = result.retry;
                 layer.post(new Runnable() {
                     @Override public void run() {
-                        if (!identity.equals(layer.imdb)) return;
+                        if (generation!=layer.generation || !identity.equals(layer.imdb)) return;
                         if (bitmap != null) show(layer, bitmap);
                         else {
                             // No perpetual loading state: keep the stable space and use the app's poster drawable if available.
@@ -105,9 +107,15 @@ final class DetailsBackdrop {
                                 if (d.getConstantState() != null) layer.image.setImageDrawable(d.getConstantState().newDrawable());
                             }
                             layer.image.setBackgroundColor(DetailsHero.pageColor(layer.getContext()));
-                            layer.retryAt = System.currentTimeMillis() + 30000L;
                             TmdbImages.log(layer.getContext(), "backdrop unavailable: " + media.title);
                         }
+                        if(retry && attempt<2) {
+                            layer.postDelayed(()->{
+                                if(layer.isAttachedToWindow() && layer.generation==generation
+                                        && identity.equals(layer.imdb))
+                                    fetch(app,media,identity,layer,generation,attempt+1);
+                            },attempt==0?2500L:6000L);
+                        } else if(retry || bitmap==null) layer.retryAt=System.currentTimeMillis()+30000L;
                     }
                 });
             }
@@ -176,6 +184,7 @@ final class DetailsBackdrop {
     private static final class Layer extends FrameLayout {
         String imdb;
         long retryAt;
+        Object generation;
         ViewGroup coordinator;
         View appbar;
         View scroll;

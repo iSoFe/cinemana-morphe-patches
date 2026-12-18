@@ -118,3 +118,48 @@ test("Cloudflare manual redirect mode serves normal responses and never follows 
     assert.deepEqual(await good.json(),{id:550});
   }finally{globalThis.fetch=original;}
 });
+
+test("stage73 complete canonical bundles reuse edge without D1 or upstream; partial bundles do not",async()=>{
+  const oldFetch=globalThis.fetch, original=Object.getOwnPropertyDescriptor(globalThis,"caches");
+  const hits=new Map(),pending=[];
+  Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{
+    async match(req){return hits.get(req.url)?.clone();},
+    async put(req,res){hits.set(req.url,res.clone());}
+  }}});
+  const DB=fakeDB(),prepare=DB.prepare;let reads=0,calls=0,broken=false;
+  DB.prepare=function(sql){if(sql.startsWith("SELECT"))reads++;return prepare.call(this,sql);};
+  const ctx={waitUntil(p){pending.push(p);}},env={DB,TMDB_TOKEN:"fixture"};
+  globalThis.fetch=async url=>{
+    calls++;
+    const p=new URL(url).pathname;
+    if(p.includes("/find/"))return Response.json({tv_results:[{id:42}]});
+    if(p.includes("/season/")){
+      if(broken)return new Response("",{status:503});
+      return Response.json({season_number:Number(p.split("/").pop()),episodes:[{episode_number:1,still_path:"/still.jpg"}]});
+    }
+    return Response.json({id:42,backdrop_path:"/bg.jpg",images:{logos:[{file_path:"/logo.png",iso_639_1:"ar"}]}});
+  };
+  const q={type:"tv",title:"Test",year:"2024",season:1,aliases:["Test"],imdb:["tt123"]};
+  const req=x=>new Request("https://test.workers.dev/v1/bundle?q="+encodeURIComponent(JSON.stringify(x)));
+  try{
+    const first=await worker.fetch(req(q),env,ctx),value=await first.json();
+    assert.equal(first.headers.get("cache-control"),"public, max-age=300");
+    assert.equal(value.detail.images.logos[0].file_path,"/logo.png");
+    await Promise.all(pending);const before=[reads,calls];
+    const reordered={season:1,imdb:q.imdb,aliases:q.aliases,year:q.year,title:q.title,type:q.type};
+    assert.deepEqual(await (await worker.fetch(req(reordered),env,ctx)).json(),value);
+    assert.deepEqual([reads,calls],before);
+    broken=true;
+    const partial=await worker.fetch(req({...q,season:2}),env,ctx);
+    assert.equal(partial.headers.get("cache-control"),"no-store");
+    assert.equal((await partial.json()).season,null);
+    await Promise.all(pending);assert.equal(hits.size,1);
+    broken=false;
+    const recovered=await worker.fetch(req({...q,season:2}),env,ctx);
+    assert.equal((await recovered.json()).season.season_number,2);
+    await Promise.all(pending);assert.equal(hits.size,2);
+  }finally{
+    globalThis.fetch=oldFetch;
+    if(original)Object.defineProperty(globalThis,"caches",original);else delete globalThis.caches;
+  }
+});
