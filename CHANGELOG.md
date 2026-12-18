@@ -1,3 +1,9 @@
+## [1.52.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.52.0...v1.52.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **ui:** preserve language and unify customization dialogs (stage 88) ([63aea43](https://github.com/iSoFe/cinemana-morphe-patches/commit/63aea435ecd5d49f5f25680d8b781acfebe364f9))
+
 ## [1.52.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.51.0...v1.52.0) (2026-12-18)
 
 ### ✨ New Features
