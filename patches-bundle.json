@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T06:01:24",
-  "description": "## [1.46.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.45.0...v1.46.0) (2026-12-18)\n\n### ✨ New Features\n\n* **ui:** modern menus and landscape filters (stage 77) ([d01ad97](https://github.com/iSoFe/cinemana-morphe-patches/commit/d01ad97bdd93a475cf9d988c72868373174c1658))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.46.0/patches-1.46.0.mpp",
+  "created_at": "2026-12-18T06:33:55",
+  "description": "## [1.46.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.46.0...v1.46.1) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* **ui:** recover landscape filter activation and log native surfaces (stage 77b) ([75827b3](https://github.com/iSoFe/cinemana-morphe-patches/commit/75827b3b9f196e146546793f65f98ea9b6f307f9))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.46.1/patches-1.46.1.mpp",
   "signature_download_url": "",
-  "version": "1.46.0"
+  "version": "1.46.1"
 }
