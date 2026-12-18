@@ -1,3 +1,9 @@
+## [1.46.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.46.0...v1.46.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **ui:** recover landscape filter activation and log native surfaces (stage 77b) ([75827b3](https://github.com/iSoFe/cinemana-morphe-patches/commit/75827b3b9f196e146546793f65f98ea9b6f307f9))
+
 ## [1.46.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.45.0...v1.46.0) (2026-12-18)
 
 ### ✨ New Features
