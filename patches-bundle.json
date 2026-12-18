@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T16:09:51",
-  "description": "## [1.50.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.49.0...v1.50.0) (2026-12-18)\n\n### ✨ New Features\n\n* **ui:** add local appearance customization (stage 85) ([50aa361](https://github.com/iSoFe/cinemana-morphe-patches/commit/50aa3610f26d596e7be4daaf5a771f74f08613ee))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.50.0/patches-1.50.0.mpp",
+  "created_at": "2026-12-18T17:19:16",
+  "description": "## [1.51.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.50.0...v1.51.0) (2026-12-18)\n\n### ✨ New Features\n\n* **ui:** complete safe unified settings (stage 86) ([52256e1](https://github.com/iSoFe/cinemana-morphe-patches/commit/52256e14f6bb48aadd7bd669ce00d1a49b22feac))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.51.0/patches-1.51.0.mpp",
   "signature_download_url": "",
-  "version": "1.50.0"
+  "version": "1.51.0"
 }
