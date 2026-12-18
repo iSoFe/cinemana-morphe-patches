@@ -1,3 +1,9 @@
+## [1.47.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.47.0...v1.47.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **ui:** adaptive font and modern native filter styling (stage 79) ([ae5bab2](https://github.com/iSoFe/cinemana-morphe-patches/commit/ae5bab2fa9afc79eef4082def91acc57feb44431))
+
 ## [1.47.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.46.1...v1.47.0) (2026-12-18)
 
 ### ✨ New Features
