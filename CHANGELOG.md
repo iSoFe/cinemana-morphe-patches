@@ -1,3 +1,9 @@
+## [1.43.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.2...v1.43.3) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **account:** preserve View register at lifecycle hook (stage 71) ([546b372](https://github.com/iSoFe/cinemana-morphe-patches/commit/546b372dde315f4ef4f0f36ed439b72618ef30c3))
+
 ## [1.43.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.1...v1.43.2) (2026-12-18)
 
 ### 🐛 Bug Fixes
