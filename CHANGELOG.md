@@ -1,3 +1,9 @@
+## [1.47.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.47.3...v1.47.4) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **ui:** adapt story height to actual content (stage 82) ([104ac61](https://github.com/iSoFe/cinemana-morphe-patches/commit/104ac6153fd3e071dbd35f933840f569878b91fa))
+
 ## [1.47.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.47.2...v1.47.3) (2026-12-18)
 
 ### 🐛 Bug Fixes
