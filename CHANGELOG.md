@@ -1,3 +1,9 @@
+## [1.48.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.47.4...v1.48.0) (2026-12-18)
+
+### ✨ New Features
+
+* **ui:** add native continue watching (stage 83) ([9bbeaf6](https://github.com/iSoFe/cinemana-morphe-patches/commit/9bbeaf66b1ccc5f8581c7ffd7e7bd8dc4639e4f4))
+
 ## [1.47.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.47.3...v1.47.4) (2026-12-18)
 
 ### 🐛 Bug Fixes
