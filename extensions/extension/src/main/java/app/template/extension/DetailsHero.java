@@ -84,6 +84,7 @@ public final class DetailsHero {
                         if (page == null) return;
                         Object model = findModel(binding);
                         TmdbImages.Media media = TmdbImages.page(page, model);
+                        TmdbImages.warmPage(page.getContext(),media);
                         String english = stringField(model, "enTitle");
                         boolean arabic = "ar".equals(java.util.Locale.getDefault().getLanguage());
                         String content = stringField(model, arabic ? "arContent" : "enContent");

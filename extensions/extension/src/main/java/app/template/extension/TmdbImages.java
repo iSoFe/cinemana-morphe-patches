@@ -22,10 +22,14 @@ final class TmdbImages {
     private static final String CDN = "https://image.tmdb.org/t/p/";
     private static final String PREFS = "cinemana_tmdb_v34";
     private static final long HOUR = 3600000L;
-    private static final ExecutorService HERO = Executors.newFixedThreadPool(2);
-    // Separate bounded episode queue, so recycled cards cannot flood the network.
-    private static final ThreadPoolExecutor EPISODES = new ThreadPoolExecutor(4,4,0L,
-            TimeUnit.MILLISECONDS,new ArrayBlockingQueue<>(32));
+    private static final ArtworkQueue81 HERO = new ArtworkQueue81(2,8);
+    // Keep dedicated visible-episode workers; never compete with native downloads.
+    private static final ArtworkQueue81 EPISODES = new ArtworkQueue81(4,32);
+    private static final ArtworkQueue81 WARM = new ArtworkQueue81(1,1);
+    private static final ArtworkQueue81 REFRESH = new ArtworkQueue81(1,8);
+    private static final java.util.Set<String> REFRESHING=java.util.Collections.newSetFromMap(new ConcurrentHashMap<String,Boolean>());
+    private static Future<?> warmTask;
+    private static String warmKey="";
     private static final long DETAIL_TTL = 12*HOUR, SEASON_TTL = 3*HOUR;
     private static final long STALE_ARTWORK = 7*24*HOUR;
     private static final java.util.concurrent.atomic.AtomicLong PREF_TRIM = new java.util.concurrent.atomic.AtomicLong();
@@ -123,14 +127,27 @@ final class TmdbImages {
         return new Media(model);
     }
 
-    static void hero(Runnable action) { HERO.execute(action); }
-    static Future<?> episode(Runnable action) {
-        try { return EPISODES.submit(action); } catch(RejectedExecutionException e) { return null; }
-    }
-    static void cancelEpisode(Future<?> task) {
-        if(task==null)return;
-        task.cancel(false);
-        if(task instanceof Runnable)EPISODES.remove((Runnable)task);
+    static Future<?> hero(Runnable action) { return HERO.submit(action); }
+    static Future<?> episode(Runnable action) { return EPISODES.submit(action); }
+    static void cancelEpisode(Future<?> task) { ArtworkQueue81.cancel(task); }
+    // Only the actual details page, not every list item. The same single-flight
+    // resolver serves the logo and backdrop, so this cannot duplicate a request.
+    static synchronized void warmPage(Context context,Media media){
+        if(media==null||!media.valid())return;
+        String key=media.identityKey();
+        if(key.equals(warmKey)&&warmTask!=null&&!warmTask.isDone())return;
+        ArtworkQueue81.cancel(warmTask);warmKey=key;
+        Context app=context.getApplicationContext();
+        warmTask=WARM.submit(()->{
+            if(ArtworkQueue81.cancelled())return;
+            long start=android.os.SystemClock.elapsedRealtime();
+            try {
+                JSONObject found=resolve(app,media,true);
+                if(found!=null&&!ArtworkQueue81.cancelled())
+                    artworkRequestUi(app,detailRoute(found.optString("type"),found.optLong("id")),DETAIL_TTL,x->!backdrop(x).isEmpty()||hasLogo(x));
+                CrashLog.note("Stage81 prefetch "+(android.os.SystemClock.elapsedRealtime()-start)+"ms");
+            }catch(Exception ignored){}
+        });
     }
 
     static String field(Object o, String name) {
@@ -360,7 +377,8 @@ final class TmdbImages {
         return new Resolution(null,"no unambiguous match",incomplete);
     }
 
-    private static JSONObject resolve(Context c, Media m) throws Exception {
+    private static JSONObject resolve(Context c, Media m) throws Exception {return resolve(c,m,false);}
+    private static JSONObject resolve(Context c, Media m,boolean heroFirst) throws Exception {
         if(m==null || !m.valid()) return null;
         String key=m.identityKey(), missKey=key+"|"+m.imdbIds;
         JSONObject cached=read(c,key,30*24*HOUR);
@@ -374,7 +392,7 @@ final class TmdbImages {
             if(recent!=null && recent>System.currentTimeMillis()) return null;
             if(TmdbRemote70.enabled()) try {
                 long started=android.os.SystemClock.elapsedRealtime();
-                JSONObject bundle=TmdbRemote70.bundle(m);
+                JSONObject bundle=TmdbRemote70.bundle(m,heroFirst);
                 JSONObject identity=bundle.optJSONObject("identity");
                 if(identity!=null && (m.tv?"tv":"movie").equals(identity.optString("type"))
                         && identity.optLong("id",0)>0) {
@@ -385,7 +403,8 @@ final class TmdbImages {
                     if(m.tv && m.season>0 && season!=null && season.optInt("season_number",-1)==m.season)
                         save(c,"json|"+seasonRoute(n,m.season),season);
                     save(c,key,identity); RESOLVE_MISSES.remove(missKey);
-                    log(c,"Stage70 bundle "+(android.os.SystemClock.elapsedRealtime()-started)+"ms"); return identity;
+                    log(c,"Stage70 bundle "+(android.os.SystemClock.elapsedRealtime()-started)+"ms");
+                    CrashLog.note("Stage81 "+(heroFirst?"hero-first":"full")+" identity/detail ready"); return identity;
                 }
             } catch(TmdbRemote70.Failure unavailable) {
                 // Respect explicit quota failure; never multiply requests for this title.
@@ -419,24 +438,57 @@ final class TmdbImages {
         });
     }
 
-    private static JSONObject detail(Context c, Media m) throws Exception {
-        JSONObject id = resolve(c,m);
-        if (id == null) return null;
-        return artworkRequest(c,detailRoute(id.optString("type"),id.optLong("id")),DETAIL_TTL);
-    }
     private static String detailRoute(String type,long id) {
         return "/"+type+"/"+id+"?append_to_response=images&include_image_language=ar,en,null&language=en-US";
     }
     private static String seasonRoute(long id,int season) {
         return "/tv/"+id+"/season/"+season+"?language=en-US";
     }
-    private static JSONObject artworkRequest(Context c,String route,long ttl)throws Exception {
-        try { return request(c,route,ttl); }
-        catch(Exception e) {
-            JSONObject stale=read(c,"json|"+route,STALE_ARTWORK);
-            if(stale!=null)return stale;
-            throw e;
+    private interface Usable81 {boolean test(JSONObject data);}
+    private static final class Metadata81 {
+        final JSONObject data;final boolean stale;
+        Metadata81(JSONObject d,boolean s){data=d;stale=s;}
+    }
+    private static boolean hasLogo(JSONObject data){
+        JSONObject images=data==null?null:data.optJSONObject("images");
+        JSONArray rows=images==null?null:images.optJSONArray("logos");
+        if(rows!=null)for(int i=0;i<rows.length();i++){
+            JSONObject row=rows.optJSONObject(i);
+            if(row!=null&&("ar".equals(row.optString("iso_639_1"))||"en".equals(row.optString("iso_639_1")))&&!path(row,"file_path").isEmpty())return true;
         }
+        return false;
+    }
+    private static String stillPath(JSONObject data,int episode){
+        JSONArray rows=data==null?null:data.optJSONArray("episodes");
+        if(rows!=null)for(int i=0;i<rows.length();i++){
+            JSONObject row=rows.optJSONObject(i);
+            if(row!=null&&row.optInt("episode_number",-1)==episode)return path(row,"still_path");
+        }
+        return "";
+    }
+    private static Metadata81 artworkRequestUi(Context c,String route,long ttl,Usable81 usable)throws Exception{
+        String key="json|"+route;
+        JSONObject fresh=read(c,key,ttl);
+        if(fresh!=null)return new Metadata81(fresh,false);
+        JSONObject old=read(c,key,STALE_ARTWORK);
+        if(old!=null&&usable.test(old)){
+            if(REFRESHING.add(route)){
+                Context app=c.getApplicationContext();
+                Future<?> refresh=REFRESH.submit(()->{
+                    try{request(app,route,ttl);}catch(Exception ignored){}finally{REFRESHING.remove(route);}
+                });
+                if(refresh==null)REFRESHING.remove(route);
+            }
+            CrashLog.note("Stage81 stale artwork served");
+            return new Metadata81(old,true);
+        }
+        try{return new Metadata81(request(c,route,ttl),false);}
+        catch(Exception e){if(old!=null&&usable.test(old))return new Metadata81(old,true);throw e;}
+    }
+    private static Metadata81 detailUi(Context c,Media m,Usable81 usable)throws Exception{
+        JSONObject id=resolve(c,m,true);
+        if(id==null||ArtworkQueue81.cancelled())return new Metadata81(null,false);
+        return artworkRequestUi(c,detailRoute(id.optString("type"),id.optLong("id")),DETAIL_TTL,usable);
     }
     private static String backdrop(JSONObject d) {
         if (d == null) return "";
@@ -457,58 +509,53 @@ final class TmdbImages {
         Artwork(Bitmap bitmap,boolean retry) { this.bitmap=bitmap; this.retry=retry; }
     }
     static Artwork heroImage(Context c, Media m) throws Exception {
-        String p = "";
-        boolean retry=false;
-        try { p = backdrop(detail(c,m)); } catch (Exception e) { retry=true; log(c,"hero lookup: "+e.getClass().getSimpleName()); }
-        if (!p.isEmpty()) try { Bitmap b = image(c,CDN+"w1280"+p,1280); if (b != null) return new Artwork(b,false); retry=true; } catch (Exception ignored) { retry=true; }
-        // Never leave the flattened hero without the original poster just because TMDb failed.
-        if (m != null && (m.poster.startsWith("https://") || m.poster.startsWith("http://"))) {
-            try { return new Artwork(image(c,m.poster,1280),retry); } catch (Exception ignored) { retry=true; }
-        }
+        String p = "";boolean retry=false;
+        try { Metadata81 d=detailUi(c,m,x->!backdrop(x).isEmpty());p=backdrop(d.data);retry=d.stale; }
+        catch (Exception e) { retry=true; log(c,"hero lookup: "+e.getClass().getSimpleName()); }
+        if(ArtworkQueue81.cancelled())return new Artwork(null,false);
+        if(!p.isEmpty())try { Bitmap b=image(c,CDN+"w1280"+p,1280);if(b!=null)return new Artwork(b,retry);retry=true; }
+        catch(Exception ignored){retry=true;}
+        if(ArtworkQueue81.cancelled())return new Artwork(null,false);
+        if(m!=null&&(m.poster.startsWith("https://")||m.poster.startsWith("http://")))
+            try{return new Artwork(image(c,m.poster,1280),retry);}catch(Exception ignored){retry=true;}
         return new Artwork(null,retry);
     }
-    static Bitmap logo(Context c, Media m) throws Exception {
-        JSONObject d = detail(c,m);
-        JSONObject images = d == null ? null : d.optJSONObject("images");
-        JSONArray logos = images == null ? null : images.optJSONArray("logos");
-        if (logos == null) return null;
+    static Artwork logo(Context c, Media m) throws Exception {
+        Metadata81 d=detailUi(c,m,TmdbImages::hasLogo);
+        JSONObject images=d.data==null?null:d.data.optJSONObject("images");
+        JSONArray logos=images==null?null:images.optJSONArray("logos");
+        if(logos==null||ArtworkQueue81.cancelled())return new Artwork(null,false);
         boolean failed=false;
-        for (String language : new String[]{"ar","en"}) {
-            for (int i=0;i<logos.length();i++) {
-                JSONObject row = logos.optJSONObject(i);
-                if (row == null || !language.equals(row.optString("iso_639_1",""))) continue;
-                String p = path(row,"file_path");
-                if (p.endsWith(".svg")) p = p.substring(0,p.length()-4)+".png";
-                if (p.isEmpty()) continue;
-                try { Bitmap b = image(c,CDN+"w500"+p,700); if (b != null) return b; failed=true; } catch (Exception ignored) { failed=true; }
-            }
+        for(String language:new String[]{"ar","en"})for(int i=0;i<logos.length();i++){
+            if(ArtworkQueue81.cancelled())return new Artwork(null,false);
+            JSONObject row=logos.optJSONObject(i);
+            if(row==null||!language.equals(row.optString("iso_639_1","")))continue;
+            String p=path(row,"file_path");
+            if(p.endsWith(".svg"))p=p.substring(0,p.length()-4)+".png";
+            if(p.isEmpty())continue;
+            try{Bitmap b=image(c,CDN+"w500"+p,700);if(b!=null)return new Artwork(b,d.stale);failed=true;}
+            catch(Exception ignored){failed=true;}
         }
         if(failed)throw new IOException("logo image unavailable");
-        log(c,"logo absent: "+m.title);
-        return null;
+        log(c,"logo absent: "+m.title);return new Artwork(null,d.stale);
     }
-    static Artwork still(Context c, Media m, int season, int episode) throws Exception {
-        JSONObject id = resolve(c,m);
-        if (id == null) return new Artwork(null,false);
-        String p = "";
-        boolean retry=false;
-        if ("tv".equals(id.optString("type"))) {
-            try {
-                JSONObject data = artworkRequest(c,seasonRoute(id.optLong("id"),season),SEASON_TTL);
-                JSONArray rows = data.optJSONArray("episodes");
-                if (rows != null) for(int i=0;i<rows.length();i++) {
-                    JSONObject row = rows.optJSONObject(i);
-                    if(row != null && row.optInt("episode_number",-1)==episode) { p=path(row,"still_path"); break; }
-                }
-            } catch(Exception e) { retry=true; log(c,"season "+season+": "+e.getClass().getSimpleName()); }
-        }
-        if (!p.isEmpty()) {
-            try { Bitmap b=image(c,CDN+"w780"+p,780); if(b!=null) return new Artwork(b,false); } catch(Exception ignored) {}
-            try { Bitmap b=image(c,CDN+"original"+p,780); if(b!=null) return new Artwork(b,false); } catch(Exception ignored) {}
+    static Artwork still(Context c, Media m,int season,int episode)throws Exception{
+        JSONObject id=resolve(c,m,true);
+        if(id==null||ArtworkQueue81.cancelled())return new Artwork(null,false);
+        String p="";boolean retry=false;
+        if("tv".equals(id.optString("type")))try{
+            Metadata81 d=artworkRequestUi(c,seasonRoute(id.optLong("id"),season),SEASON_TTL,x->!stillPath(x,episode).isEmpty());
+            p=stillPath(d.data,episode);retry=d.stale;
+        }catch(Exception e){retry=true;log(c,"season "+season+": "+e.getClass().getSimpleName());}
+        if(ArtworkQueue81.cancelled())return new Artwork(null,false);
+        if(!p.isEmpty()){
+            try{Bitmap b=image(c,CDN+"w780"+p,780);if(b!=null)return new Artwork(b,retry);}catch(Exception ignored){}
+            if(ArtworkQueue81.cancelled())return new Artwork(null,false);
+            try{Bitmap b=image(c,CDN+"original"+p,780);if(b!=null)return new Artwork(b,retry);}catch(Exception ignored){}
             retry=true;
         }
-        p = backdrop(detail(c,m));
-        return new Artwork(p.isEmpty()?null:image(c,CDN+"w780"+p,780),retry);
+        Metadata81 d=detailUi(c,m,x->!backdrop(x).isEmpty());p=backdrop(d.data);
+        return new Artwork(p.isEmpty()||ArtworkQueue81.cancelled()?null:image(c,CDN+"w780"+p,780),retry||d.stale);
     }
 
     // Downloads artwork must be a real low-resolution still, never a backdrop.
@@ -617,7 +664,9 @@ final class TmdbImages {
                 byte[] data=bytes(url,12*1024*1024);
                 log(c,"Stage70 image "+(android.os.SystemClock.elapsedRealtime()-started)+"ms "+data.length+"B");
                 try(FileOutputStream out=new FileOutputStream(tmp)) { out.write(data); }
+                long decodeStart=android.os.SystemClock.elapsedRealtime();
                 a=decode(tmp,width);
+                CrashLog.note("Stage81 image decode "+(android.os.SystemClock.elapsedRealtime()-decodeStart)+"ms");
                 if(a!=null) {
                     tmp.renameTo(f); MEMORY.put(k,a); trim(c);
                 }
@@ -660,5 +709,5 @@ final class TmdbImages {
             }
         } finally { conn.disconnect(); }
     }
-    static void log(Context c,String s) { try { DebugLog.log(c,"TMDb34: "+s); } catch(Throwable ignored) {} }
+    static void log(Context c,String s) { try { CrashLog.note("TMDb34: "+s); } catch(Throwable ignored) {} }
 }

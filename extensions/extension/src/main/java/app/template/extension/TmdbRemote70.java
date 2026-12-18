@@ -20,9 +20,10 @@ final class TmdbRemote70 {
     private TmdbRemote70() {}
     static boolean enabled() { return ENDPOINT.startsWith("https://") && ENDPOINT.endsWith(".workers.dev"); }
     private static String encode(String value) throws Exception { return URLEncoder.encode(value, "UTF-8"); }
-    static JSONObject bundle(TmdbImages.Media m) throws Exception {
+    static JSONObject bundle(TmdbImages.Media m) throws Exception { return bundle(m,false); }
+    static JSONObject bundle(TmdbImages.Media m,boolean heroFirst) throws Exception {
         JSONObject q=new JSONObject().put("type",m.tv?"tv":"movie")
-            .put("title",m.title).put("year",m.year).put("season",m.tv?Math.max(0,m.season):0)
+            .put("title",m.title).put("year",m.year).put("season",m.tv&&!heroFirst?Math.max(0,m.season):0)
             .put("aliases",new org.json.JSONArray(m.aliases)).put("imdb",new org.json.JSONArray(m.imdbIds));
         return get("/v1/bundle?q="+encode(q.toString()), 10000);
     }

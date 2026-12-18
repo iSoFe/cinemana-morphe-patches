@@ -4,13 +4,15 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.graphics.Rect;
 import android.widget.ImageView;
 import java.lang.reflect.Field;
 import java.util.concurrent.Future;
 
 /** The episode binding and the attached card both refresh the same image token. */
 public final class EpisodeStills {
-    private static final int TASK_TAG=0x7e700001, GENERATION_TAG=0x7e700002, RETRIES_TAG=0x7e700003;
+    private static final int TASK_TAG=0x7e700001, GENERATION_TAG=0x7e700002, RETRIES_TAG=0x7e700003, WATCH_TAG=0x7e810001;
     private EpisodeStills() {}
     private static void cancel(ImageView v){Object task=v.getTag(TASK_TAG);if(task instanceof Future)TmdbImages.cancelEpisode((Future<?>)task);v.setTag(TASK_TAG,null);v.setTag(GENERATION_TAG,null);}
 
@@ -50,6 +52,26 @@ public final class EpisodeStills {
         }
     }
 
+    // Wait for an actual visible card; recycling/detaching invalidates only that UI consumer.
+    private static final class Watch implements View.OnAttachStateChangeListener,ViewTreeObserver.OnPreDrawListener{
+        final View item; final ImageView still; Object binding; ViewTreeObserver observer;
+        Watch(View item,ImageView still){this.item=item;this.still=still;item.addOnAttachStateChangeListener(this);}
+        boolean visible(){return item.isAttachedToWindow()&&item.isShown()&&item.getGlobalVisibleRect(new Rect());}
+        void await(){
+            if(!item.isAttachedToWindow()||observer!=null)return;
+            observer=item.getViewTreeObserver();observer.addOnPreDrawListener(this);
+        }
+        void stop(){if(observer!=null&&observer.isAlive())observer.removeOnPreDrawListener(this);observer=null;}
+        @Override public boolean onPreDraw(){
+            if(visible()){stop();attach(item.getContext(),item,binding);}return true;
+        }
+        @Override public void onViewAttachedToWindow(View view){attach(item.getContext(),item,binding);}
+        @Override public void onViewDetachedFromWindow(View view){
+            stop();
+            if(still.getTag(TASK_TAG)!=null){cancel(still);still.setTag(null);}
+        }
+    }
+
     private static void attach(Context ctx, View item, Object binding) {
         try {
             int key=idOf(ctx,"video_info_episode_number");
@@ -57,16 +79,24 @@ public final class EpisodeStills {
             Object tagged=item.getTag(key);
             if(!(tagged instanceof ImageView)) return;
             final ImageView still=(ImageView)tagged;
+            Watch watch=item.getTag(WATCH_TAG) instanceof Watch?(Watch)item.getTag(WATCH_TAG):null;
+            if(watch==null){watch=new Watch(item,still);item.setTag(WATCH_TAG,watch);}
+            watch.binding=binding;
             final Object model=findModel(binding);
             final int season=TmdbImages.number(TmdbImages.field(model,"season"));
             final int episode=TmdbImages.number(TmdbImages.field(model,"episodeNummer"));
             final TmdbImages.Media media=TmdbImages.forItem(item,model);
             if(model==null || !media.valid() || season<=0 || episode<=0) {
-                cancel(still); still.animate().cancel(); still.setTag(null); still.setImageDrawable(null); still.setAlpha(0f);
+                watch.stop(); cancel(still); still.animate().cancel(); still.setTag(null); still.setImageDrawable(null); still.setAlpha(0f);
                 return;
             }
             final String token=media.key+"|"+media.imdb+"|"+season+"|"+episode;
             boolean same=token.equals(still.getTag());
+            if(!watch.visible()){
+                if(!same){cancel(still);still.setTag(null);still.setImageDrawable(null);still.setAlpha(0f);}
+                watch.await();return;
+            }
+            watch.stop();
             if(!same)still.setTag(RETRIES_TAG,null);
             if(same) {
                 Object retry=still.getTag(key);
@@ -84,6 +114,7 @@ public final class EpisodeStills {
             final Context app=ctx.getApplicationContext();
             final Object generation=new Object();
             still.setTag(GENERATION_TAG,generation);
+            long started=android.os.SystemClock.elapsedRealtime();
             Future<?> task=TmdbImages.episode(() -> {
                 TmdbImages.Artwork result=new TmdbImages.Artwork(null,true);
                 try { result=TmdbImages.still(app,media,season,episode); }
@@ -96,6 +127,7 @@ public final class EpisodeStills {
                     still.setBackgroundColor(0x00000000);
                     if(bmp!=null) {
                         still.setImageBitmap(bmp);
+                        CrashLog.note("Stage81 displayed still "+(android.os.SystemClock.elapsedRealtime()-started)+"ms");
                         still.setAlpha(1f);
                     } else if(still.getDrawable()==null) {
                         still.setAlpha(0f); // app poster remains underneath

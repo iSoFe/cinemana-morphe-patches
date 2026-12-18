@@ -1,3 +1,15 @@
+# Stage 81 — artwork latency and verified identity reuse
+The owner's Stage80 report showed roughly 1.4s median bundle time and 0.64s
+median network image time; measurements are separate, not guaranteed visible
+latency. UI now requests a hero-only bundle, keeps existing single-flight,
+and starts the season independently for visible episode cards. Bounded queues
+cancel obsolete UI consumers without interrupting shared requests. Reuse
+usable stale paths while refreshing in the background; no change to image
+sizes, language preference, verified matching rules or download path. Server
+adds a typed verified IMDb index in existing D1, with the same free limits.
+Deploy automatically through Stage74. Test device timing and all existing
+artwork/download behavior before treating this as production-validated.
+
 # Stage 80 — filter apply caption and year gesture travel
 Owner screenshot shows split styling correctly but crop on native apply
 button. Reserve scaled height, reset only its native vertical insets and

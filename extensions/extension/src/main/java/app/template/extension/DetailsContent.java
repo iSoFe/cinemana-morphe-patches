@@ -77,6 +77,7 @@ final class DetailsContent {
             if (media != null) {
                 String identity = media.key + "|" + media.imdb;
                 if (!identity.equals(column.imdb)) {
+                    ArtworkQueue81.cancel(column.logoTask);
                     column.imdb = identity;
                     column.logo.setImageDrawable(null);
                     column.logo.setVisibility(View.GONE);
@@ -104,6 +105,8 @@ final class DetailsContent {
         TmdbImages.Media media;
         String imdb;
         Object logoGeneration;
+        java.util.concurrent.Future<?> logoTask;
+        boolean recoverLogo;
         String story;
         String durationSeconds;
         String shownCategories;
@@ -195,6 +198,7 @@ final class DetailsContent {
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
+            if(recoverLogo&&media!=null&&imdb!=null){recoverLogo=false;loadLogo(this,media,imdb,logoGeneration,0);}
             try {
                 if (!guardOn && root != null) {
                     guardObserver = getViewTreeObserver();
@@ -208,6 +212,8 @@ final class DetailsContent {
         @Override
         protected void onDetachedFromWindow() {
             super.onDetachedFromWindow();
+            recoverLogo=media!=null&&(logoTask!=null||logo.getDrawable()==null);
+            ArtworkQueue81.cancel(logoTask);logoTask=null;logoGeneration=new Object();
             try {
                 if (guardOn && guardObserver != null && guardObserver.isAlive()) {
                     guardObserver.removeOnPreDrawListener(guard);
@@ -715,32 +721,35 @@ final class DetailsContent {
 
     private static void loadLogo(final Column column, final TmdbImages.Media media, final String identity, final Object generation, final int attempt) {
         final Context app = column.getContext().getApplicationContext();
-        TmdbImages.hero(new Runnable() {
-            @Override public void run() {
-                try {
-                    final Bitmap bitmap = TmdbImages.logo(app, media);
-                    if (bitmap == null) return;
-                    column.post(new Runnable() {
-                        @Override public void run() {
-                            if (column.logoGeneration!=generation || !identity.equals(column.imdb)) return;
-                            int h=dp(app,96);
-                            int w=Math.min(dp(app,340), h*bitmap.getWidth()/Math.max(1,bitmap.getHeight()));
-                            column.logo.setLayoutParams(new FrameLayout.LayoutParams(Math.max(1,w), h, Gravity.START | Gravity.CENTER_VERTICAL));
-                            column.logo.setImageBitmap(bitmap);
-                            column.logo.setVisibility(View.VISIBLE);
-                            column.titleText.setVisibility(View.GONE);
-                        }
-                    });
-                } catch (Throwable error) {
-                    TmdbImages.log(app, "logo: " + error.getClass().getSimpleName());
-                    if(attempt<2) column.postDelayed(()->{
-                        if(column.isAttachedToWindow() && column.logoGeneration==generation
-                                && identity.equals(column.imdb))
-                            loadLogo(column,media,identity,generation,attempt+1);
-                    },attempt==0?2500L:6000L);
+        long started=android.os.SystemClock.elapsedRealtime();
+        column.logoTask=TmdbImages.hero(()->{
+            TmdbImages.Artwork result=new TmdbImages.Artwork(null,true);
+            try{result=TmdbImages.logo(app,media);}
+            catch(Throwable error){TmdbImages.log(app,"logo: "+error.getClass().getSimpleName());}
+            final Bitmap bitmap=result.bitmap;
+            final boolean retry=result.retry;
+            column.post(()->{
+                if(column.logoGeneration!=generation||!identity.equals(column.imdb))return;
+                column.logoTask=null;
+                if(bitmap!=null){
+                    int h=dp(app,96);
+                    int w=Math.min(dp(app,340),h*bitmap.getWidth()/Math.max(1,bitmap.getHeight()));
+                    column.logo.setLayoutParams(new FrameLayout.LayoutParams(Math.max(1,w),h,Gravity.START|Gravity.CENTER_VERTICAL));
+                    column.logo.setImageBitmap(bitmap);
+                    column.logo.setVisibility(View.VISIBLE);
+                    column.titleText.setVisibility(View.GONE);
+                    CrashLog.note("Stage81 displayed logo "+(android.os.SystemClock.elapsedRealtime()-started)+"ms");
                 }
-            }
+                if(retry&&attempt<2)retryLogo(column,media,identity,generation,attempt,attempt==0?2500L:6000L);
+            });
         });
+        if(column.logoTask==null&&attempt<2)retryLogo(column,media,identity,generation,attempt,1200L);
+    }
+    private static void retryLogo(Column column,TmdbImages.Media media,String identity,Object generation,int attempt,long delay){
+        column.postDelayed(()->{
+            if(column.isAttachedToWindow()&&column.logoGeneration==generation&&identity.equals(column.imdb))
+                loadLogo(column,media,identity,generation,attempt+1);
+        },delay);
     }
 
     private static TextView text(Context context, float sp, int color, int lines) {

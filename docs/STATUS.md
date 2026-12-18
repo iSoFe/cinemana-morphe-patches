@@ -1508,3 +1508,27 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - Record actual button font/padding/height and wheel geometry in diagnostic
   report. Test at owner's 125% system font, apply/clear, picker movement and
   portrait fallback. No server, download, cache or unrelated UI changes.
+
+### Stage 81 — artwork latency and verified identity reuse
+- UI requests season=0 for identity/detail; visible episodes request their
+  own season concurrently after verified identity is ready. The native
+  download artwork method and its full-bundle default remain unchanged.
+- Warm only the opened details page, using the shared single-flight; bound
+  queues, cancel old hero/logo/card consumers on recycling or detach without
+  interrupting a shared network request. Offscreen episode cards wait for
+  visibility. Serve usable stale metadata for up to the existing 7-day
+  limit while one background refresh per route runs; capped retries.
+- Retain original TMDb CDN URLs and widths, decoder, Arabic/English logo
+  order, memory/disk limits and existing local metadata cache. No image
+  proxy, new paid resources, native download or matching changes.
+- In the existing D1 cache, reuse only a verified IMDb-to-TMDb identity keyed
+  by media type and IMDb ID, using the existing 30-day identity lifetime.
+  Unverified/ambiguous results still follow the same original search rules.
+  Free upstream budget and automatic deploy workflow are unchanged.
+- Record actual display, metadata, image and decode timing in persistent
+  diagnostics; route high-volume artwork logs away from the on-screen debug
+  view to avoid unnecessary UI work. No extra user-visible controls.
+- Tests: 10 Worker unit tests, Java syntax parsing, queue cancellation and
+  unchanged download/decoder/matching/URL checks. Android build and device
+  performance still need validation. The split can add a season request
+  round trip on a completely cold title; measure hero and stills separately.

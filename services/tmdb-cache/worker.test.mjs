@@ -163,3 +163,42 @@ test("stage73 complete canonical bundles reuse edge without D1 or upstream; part
     if(original)Object.defineProperty(globalThis,"caches",original);else delete globalThis.caches;
   }
 });
+
+test("stage81 hero-only bundle skips season and verified IMDb reuse is typed",async()=>{
+  const DB=fakeDB(),env={DB,TMDB_TOKEN:"fixture"},ctx={waitUntil(){}};
+  const original=globalThis.fetch,paths=[];
+  globalThis.fetch=async url=>{
+    const p=new URL(url).pathname;paths.push(p);
+    if(p.includes("/find/"))return Response.json({tv_results:[{id:42}],movie_results:[{id:55}]});
+    if(p.includes("/season/"))return Response.json({season_number:1,episodes:[{episode_number:1,still_path:"/still.jpg"}]});
+    return Response.json({id:p.endsWith("/55")?55:42,backdrop_path:"/bg.jpg",images:{logos:[{file_path:"/logo.svg",iso_639_1:"ar"}]}});
+  };
+  const q={type:"tv",title:"Test",year:"2024",season:0,aliases:["Test"],imdb:["tt123"]};
+  const req=x=>new Request("https://test.workers.dev/v1/bundle?q="+encodeURIComponent(JSON.stringify(x)));
+  try{
+    const first=await (await worker.fetch(req(q),env,ctx)).json();
+    assert.equal(first.identity.id,42);assert.equal(first.season,null);
+    assert.equal(first.detail.images.logos[0].file_path,"/logo.svg");
+    assert.equal(paths.length,2);assert.ok(paths.every(p=>!p.includes("/season/")));
+    // Even when the former raw find entry has expired, the verified index works.
+    for(const key of DB.cache.keys())if(key.includes("/find/"))DB.cache.delete(key);
+    const result=await (await worker.fetch(req({...q,title:"Other alias",aliases:["Other alias"],season:1}),env,ctx)).json();
+    assert.equal(result.identity.id,42);assert.equal(result.season.episodes[0].still_path,"/still.jpg");
+    assert.equal(paths.length,3);
+    const movie=await (await worker.fetch(req({...q,type:"movie"}),env,ctx)).json();
+    assert.equal(movie.identity.id,55);assert.equal(paths.filter(p=>p.includes("/find/")).length,2);
+  }finally{globalThis.fetch=original;}
+});
+test("stage81 ambiguous IMDb mappings never populate verified index",async()=>{
+  const DB=fakeDB(),env={DB,TMDB_TOKEN:"fixture"},ctx={waitUntil(){}};
+  const original=globalThis.fetch;
+  globalThis.fetch=async url=>new URL(url).pathname.includes("/find/")
+    ?Response.json({tv_results:[{id:42},{id:43}],tv_episode_results:[{show_id:42},{show_id:43}]})
+    :Response.json({total_results:0,results:[]});
+  const q={type:"tv",title:"Test",year:"2024",season:0,aliases:["Test"],imdb:["tt123"]};
+  try{
+    const result=await (await worker.fetch(new Request("https://test.workers.dev/v1/bundle?q="+encodeURIComponent(JSON.stringify(q))),env,ctx)).json();
+    assert.equal(result.identity,null);
+    assert.ok([...DB.cache.keys()].every(k=>!k.startsWith("identity81|")));
+  }finally{globalThis.fetch=original;}
+});

@@ -55,8 +55,10 @@ final class DetailsBackdrop {
                 coordinator.addView(layer, 0,
                         new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
             }
+            ArtworkQueue81.cancel(layer.artworkTask);
             layer.release();
             layer.imdb = identity;
+            layer.media = media;
             layer.retryAt = 0;
             layer.image.animate().cancel();
             layer.image.setAlpha(1f);
@@ -88,7 +90,8 @@ final class DetailsBackdrop {
     }
 
     private static void fetch(final Context app, final TmdbImages.Media media, final String identity, final Layer layer, final Object generation, final int attempt) {
-        TmdbImages.hero(new Runnable() {
+        long started=android.os.SystemClock.elapsedRealtime();
+        layer.artworkTask=TmdbImages.hero(new Runnable() {
             @Override public void run() {
                 TmdbImages.Artwork result = new TmdbImages.Artwork(null,true);
                 try { result = TmdbImages.heroImage(app, media); }
@@ -98,8 +101,9 @@ final class DetailsBackdrop {
                 layer.post(new Runnable() {
                     @Override public void run() {
                         if (generation!=layer.generation || !identity.equals(layer.imdb)) return;
-                        if (bitmap != null) show(layer, bitmap);
-                        else {
+                        layer.artworkTask=null;
+                        if (bitmap != null) {show(layer, bitmap); CrashLog.note("Stage81 displayed hero "+(android.os.SystemClock.elapsedRealtime()-started)+"ms");}
+                        else if(layer.image.getDrawable()==null) {
                             // No perpetual loading state: keep the stable space and use the app's poster drawable if available.
                             View poster = byName(layer.coordinator, "video_info_poster");
                             if (poster instanceof ImageView && ((ImageView) poster).getDrawable() != null) {
@@ -120,6 +124,10 @@ final class DetailsBackdrop {
                 });
             }
         });
+        if(layer.artworkTask==null){
+            if(attempt<2)layer.postDelayed(()->{if(layer.isAttachedToWindow()&&layer.generation==generation)fetch(app,media,identity,layer,generation,attempt+1);},1200L);
+            else layer.retryAt=System.currentTimeMillis()+30000L;
+        }
     }
 
     private static void size(Layer layer) {
@@ -185,6 +193,9 @@ final class DetailsBackdrop {
         String imdb;
         long retryAt;
         Object generation;
+        java.util.concurrent.Future<?> artworkTask;
+        TmdbImages.Media media;
+        boolean recoverOnAttach;
         ViewGroup coordinator;
         View appbar;
         View scroll;
@@ -296,6 +307,7 @@ final class DetailsBackdrop {
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
+            if(recoverOnAttach&&media!=null){recoverOnAttach=false;fetch(getContext().getApplicationContext(),media,imdb,this,generation,0);}
             try {
                 observer = getViewTreeObserver();
                 observer.addOnPreDrawListener(follower);
@@ -306,6 +318,8 @@ final class DetailsBackdrop {
         @Override
         protected void onDetachedFromWindow() {
             super.onDetachedFromWindow();
+            recoverOnAttach=media!=null&&(artworkTask!=null||image.getDrawable()==null);
+            ArtworkQueue81.cancel(artworkTask);artworkTask=null;generation=new Object();
             try {
                 if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(follower);
             } catch (Throwable ignored) {

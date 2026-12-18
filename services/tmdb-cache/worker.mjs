@@ -148,16 +148,20 @@ function parseBundle(q) {
 // Verified fast paths match Stage44 exactly: a unique IMDb mapping or a unique
 // exact title/year search across a complete result set. Fall back to the existing
 // Java resolver for every complicated/ambiguous match; never guess.
-export async function identify(m,get){
+function imdbIdentity(type,x){
+  const list=arr(type==="tv"?x.tv_results:x.movie_results);
+  if(list.length===1&&pos(list[0].id))return {type,id:list[0].id};
+  if(type==="tv"){
+    const ids=[...new Set(arr(x.tv_episode_results).map(y=>y.show_id).filter(pos))];
+    if(ids.length===1)return {type,id:ids[0]};
+  }
+  return null;
+}
+export async function identify(m,get,verified=async(type,imdb)=>imdbIdentity(type,await get("/find/"+imdb+"?external_source=imdb_id"))){
   for(const imdb of m.imdb){
     try{
-      const x=await get("/find/"+imdb+"?external_source=imdb_id");
-      const list=arr(m.type==="tv"?x.tv_results:x.movie_results);
-      if(list.length===1&&pos(list[0].id))return {type:m.type,id:list[0].id};
-      if(m.type==="tv"){
-        const ids=[...new Set(arr(x.tv_episode_results).map(y=>y.show_id).filter(pos))];
-        if(ids.length===1)return {type:"tv",id:ids[0]};
-      }
+      const identity=await verified(m.type,imdb);
+      if(identity)return identity;
     }catch(e){if(e instanceof Limit)throw e;}
   }
   if(!m.title||!m.year)return null;
@@ -178,7 +182,14 @@ async function bundle(env,m){
   let identity=await cached(env,key);
   const get=r=>lookup(env,parseRoute(r));
   if(!identity){
-    identity=await identify(m,get);
+    identity=await identify(m,get,async(type,imdb)=>{
+      const index="identity81|"+type+"|"+imdb;
+      const known=await cached(env,index);
+      if(known?.type===type&&pos(known.id))return known;
+      const found=imdbIdentity(type,await get("/find/"+imdb+"?external_source=imdb_id"));
+      if(found)await save(env,index,found,30*24*HOUR);
+      return found;
+    });
     if(!identity)return {identity:null};
     await save(env,key,identity,30*24*HOUR);
   }
