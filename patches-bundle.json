@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T09:37:11",
-  "description": "## [1.47.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.47.0...v1.47.1) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* **ui:** adaptive font and modern native filter styling (stage 79) ([ae5bab2](https://github.com/iSoFe/cinemana-morphe-patches/commit/ae5bab2fa9afc79eef4082def91acc57feb44431))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.47.1/patches-1.47.1.mpp",
+  "created_at": "2026-12-18T09:58:18",
+  "description": "## [1.47.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.47.1...v1.47.2) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* **ui:** fit filter apply text and shorten year wheel travel (stage 80) ([2a7eefc](https://github.com/iSoFe/cinemana-morphe-patches/commit/2a7eefca2c0ed6a5429ea6d39b19a6768f274f74))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.47.2/patches-1.47.2.mpp",
   "signature_download_url": "",
-  "version": "1.47.1"
+  "version": "1.47.2"
 }
