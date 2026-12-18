@@ -1668,3 +1668,36 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   defaults, native key isolation, quality memory, backup roundtrip, invalid
   import atomicity and per-section reset; script apply/repeat checks. Android
   CI and on-device playback, download and UI verification still required.
+
+
+## Stage 87 — app-wide semantic themes and settings UX (prepared; not device verified)
+- User reports Stage86 themes affect patch settings only, and preview poor.
+  LocalPlayr source reviewed for theme tokens, live previews, grouped controls,
+  independent player accent and gesture-side swapping.
+- Central Theme87 and ThemeTable87: Android 11+ scoped resource loader for
+  original APK's backgroundTint, bigStone, cardBackgroundColor, colorAccent,
+  colorAccentAlt, colorPrimary, colorPrimaryDark, colorPrimaryTransparent,
+  grayContrast, primaryTextColor, secondaryTextColor and tabsBackground.
+  Uses installed resource IDs/name validation, default and night configs,
+  resource-resolution verification, safe provider clearing and diagnostic log.
+  No system settings writes, no arbitrary view-tree recolor.
+- Original, AMOLED, Graphite, Light, Dark, System; previous theme IDs stable.
+  Custom accents use contrast correction for non-original palettes. Live
+  settings mini-preview, circular swatches, HEX entry, grouped advanced
+  sizing/player controls and independent player accent. Added gesture swap
+  preference with default off and backup/reset support.
+- Patch panels (download labels/chrome only, lists, notifications, episodes,
+  continue watching, quality popup, floating navigation) use shared palette.
+  Cinematic art/video overlay remains dark for readability. Explicit color
+  literals and third-party UI may still need individual audit. Existing
+  native views may need reopening, app restart recommended.
+- Preserved native settings, image CDN/quality, TMDb cache, matching,
+  download scheduler/transfer and all prior preference IDs/defaults.
+  No server deploy, subscription or new cost.
+- Local checks: parse 15 Java sources; Stage86 preference/backup tests;
+  theme IDs and gesture swap roundtrip; generated resource table binary
+  structure and 12 IDs in default/night configs. These are not Android
+  runtime tests. Full CI build and device checks required, notably actual
+  native ResourcesLoader resolution, contrast, theme switching/restart and
+  all previous settings. Other candidate settings (default playback speed,
+  redesigned subtitle preview, file-backed backup) deferred until safe hooks.

@@ -213,7 +213,7 @@ public final class EpisodesRow {
             // the picture and is bigger than it by the ring width, so the frame surrounds the picture, corners included.
             detach(border);
             android.graphics.drawable.GradientDrawable ringShape = new android.graphics.drawable.GradientDrawable();
-            ringShape.setColor(0xFFFFFFFF);
+            ringShape.setColor(Appearance85.color(0xFFFFFFFF,Appearance85.INK));
             ringShape.setCornerRadius(radius + ring);
             border.setBackground(ringShape);
             border.setElevation(0f);
@@ -289,7 +289,7 @@ public final class EpisodesRow {
                 TextView main = (TextView) title;
                 main.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17f);
                 main.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-                main.setTextColor(0xFFFFFFFF);
+                main.setTextColor(Appearance85.color(0xFFFFFFFF,Appearance85.INK));
                 main.setMaxLines(1);
                 main.setEllipsize(TextUtils.TruncateAt.END);
                 main.setMaxWidth(dp(ctx, 150));
@@ -302,12 +302,12 @@ public final class EpisodesRow {
             if (duration instanceof TextView) {
                 TextView d = (TextView) duration;
                 d.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
-                d.setTextColor(0xFFB8BECF);
+                d.setTextColor(Appearance85.color(0xFFB8BECF,Appearance85.MUTED));
                 d.setMaxLines(1);
                 // a small dot on the side that faces the title; it disappears with the text when there is no duration
                 android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
                 dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-                dot.setColor(0xFFB8BECF);
+                dot.setColor(Appearance85.color(0xFFB8BECF,Appearance85.MUTED));
                 dot.setSize(dp(ctx, 4), dp(ctx, 4));
                 if (!grid) d.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null);
                 d.setCompoundDrawablePadding(dp(ctx, 6));

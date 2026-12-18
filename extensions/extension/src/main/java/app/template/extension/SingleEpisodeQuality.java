@@ -113,8 +113,8 @@ public final class SingleEpisodeQuality {
             LinearLayout list=new LinearLayout(context);list.setOrientation(LinearLayout.VERTICAL);
             list.setPadding(0,dp(context,5),0,dp(context,5));
             GradientDrawable background=new GradientDrawable();
-            background.setColor(0xFF14252F);background.setCornerRadius(dp(context,14));
-            background.setStroke(dp(context,1),0x22FFFFFF);
+            background.setColor(Appearance85.color(0xFF14252F,Appearance85.PANEL));background.setCornerRadius(dp(context,14));
+            background.setStroke(dp(context,1),Appearance85.color(0x22FFFFFF,Appearance85.LINE));
             list.setBackground(background);
             int rowHeight=dp(context,42),width=dp(context,104);
             int preferred=Settings86.downloadPreference(context);
@@ -122,7 +122,7 @@ public final class SingleEpisodeQuality {
                 TextView row=new TextView(context);
                 int h=SeasonDownloadPolicy.height(str(q.quality,"resolution"),str(q.quality,"name"));
                 boolean suggested=preferred>0&&preferred==h;
-                row.setText(q.label+(suggested?"  ✓":""));row.setGravity(Gravity.CENTER);row.setTextColor(Color.WHITE);
+                row.setText(q.label+(suggested?"  ✓":""));row.setGravity(Gravity.CENTER);row.setTextColor(Appearance85.color(Color.WHITE,Appearance85.INK));
                 if(suggested)row.setTextColor(Appearance85.accent(0xff82c8f2));
                 row.setTextSize(14);row.setSingleLine(true);row.setPadding(dp(context,7),0,dp(context,7),0);
                 row.setOnClickListener(v->select(q));list.addView(row,new LinearLayout.LayoutParams(-1,rowHeight));

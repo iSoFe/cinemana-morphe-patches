@@ -228,7 +228,7 @@ final class DetailsBackdrop {
             super(context);
             setTag(LAYER_TAG);
             setVisibility(View.GONE);
-            int page = DetailsHero.pageColor(context) & 0x00FFFFFF;
+            int page = (Theme87.light(Appearance85.get(Preferences84.Option.THEME))?0xff06151e:DetailsHero.pageColor(context)) & 0x00FFFFFF;
 
             image = new ImageView(context);
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);

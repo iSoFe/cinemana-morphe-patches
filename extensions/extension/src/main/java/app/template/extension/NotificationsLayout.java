@@ -168,7 +168,7 @@ public final class NotificationsLayout {
             rp.bottomMargin=dp(root,8);
             root.setLayoutParams(rp);
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xff10212c); bg.setCornerRadius(dp(root,12));
+            bg.setColor(Appearance85.color(0xff10212c,Appearance85.PANEL)); bg.setCornerRadius(dp(root,12));
             root.setBackground(new RippleDrawable(ColorStateList.valueOf(0x18ffffff),bg,null));
             int pad=dp(root,10);
             root.setPadding(pad,pad,pad,pad);

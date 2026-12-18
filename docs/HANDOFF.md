@@ -1,3 +1,23 @@
+# Stage 87 — app-wide theme engine and settings refinement
+
+Uses LocalPlayr's organization, palette preview/swatches and separate player
+accent as inspiration, not its application code or playback architecture.
+Adds Dark and System presets while retaining numeric IDs of existing themes.
+Android 11+ public ResourcesLoader overrides only 12 verified native semantic
+color resources of Cinemana 5.3.3; applies at activity attach and on settings
+changes, validates resolved colors and falls back on error. Existing screens
+may require reopening/restart. Hardcoded/third-party colors and artwork/player
+contrast are deliberately not blindly recolored. Older Android retains patch
+palette behavior. Font is scoped to Cinemana activity contexts.
+Settings preview rebuilds immediately, folds advanced controls, and adds a
+functional swap of the brightness/volume gesture sides (default unchanged).
+Native General theme choice remains effective under Original mode.
+No changes to downloader logic, cache, image resolution, matching, server,
+native playback callbacks or existing stored preferences. Default visual
+layout retained. Android build and device verification still required.
+Default playback speed, redesigned subtitle preview and file backup remain
+deferred rather than adding unverified controls.
+
 # Stage 86 — unified settings completion (safe scope)
 
 Native General/Filter/Subtitles preserved; five consolidated customization

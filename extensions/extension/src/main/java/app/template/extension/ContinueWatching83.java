@@ -239,7 +239,7 @@ public final class ContinueWatching83 {
         GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(v,radius));return d;
     }
     private static TextView text(View v,String value,int size,int color,boolean bold) {
-        TextView t=new TextView(v.getContext()); t.setText(value);t.setTextSize(size);t.setTextColor(color);
+        TextView t=new TextView(v.getContext()); t.setText(value);t.setTextSize(size);t.setTextColor(Appearance85.color(color,bold?Appearance85.INK:Appearance85.MUTED));
         t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
         if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
     }
@@ -277,7 +277,7 @@ public final class ContinueWatching83 {
             if(e.name(arabic).isEmpty())continue;
             LinearLayout card=new LinearLayout(parent.getContext());card.setOrientation(LinearLayout.VERTICAL);
             int w=dp(parent,220), h=w*9/16;
-            FrameLayout picture=new FrameLayout(parent.getContext());picture.setBackground(shape(parent,0xff152630,10));picture.setClipToOutline(true);
+            FrameLayout picture=new FrameLayout(parent.getContext());picture.setBackground(shape(parent,Appearance85.color(0xff152630,Appearance85.PANEL),10));picture.setClipToOutline(true);
             Class<?> imageType=Class.forName("com.facebook.drawee.view.SimpleDraweeView",false,parent.getContext().getClassLoader());
             ImageView image=(ImageView)imageType.getConstructor(Context.class).newInstance(parent.getContext());
             image.setTag("VideoThumb"); image.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -289,7 +289,7 @@ public final class ContinueWatching83 {
             picture.addView(image,new FrameLayout.LayoutParams(-1,-1));
             FrameLayout track=new FrameLayout(parent.getContext());track.setBackgroundColor(0x99000000);
             picture.addView(track,new FrameLayout.LayoutParams(-1,dp(parent,3),Gravity.BOTTOM));
-            View fill=new View(parent.getContext());fill.setBackgroundColor(0xffe32931);
+            View fill=new View(parent.getContext());fill.setBackgroundColor(Appearance85.accent(0xffe32931));
             track.addView(fill,new FrameLayout.LayoutParams((int)(w*(double)e.pos/e.total),-1,Gravity.START));
             card.addView(picture,new LinearLayout.LayoutParams(w,h));
             card.addView(text(parent,e.name(arabic),15,0xfff1f4f7,true),new LinearLayout.LayoutParams(w,-2));

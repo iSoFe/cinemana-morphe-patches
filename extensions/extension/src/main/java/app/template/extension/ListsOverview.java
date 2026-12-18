@@ -300,13 +300,13 @@ public final class ListsOverview {
             label=c.getString(id);
             LinearLayout header=new LinearLayout(c);header.setOrientation(LinearLayout.HORIZONTAL);header.setGravity(Gravity.CENTER_VERTICAL);header.setLayoutDirection(state.direction);
             header.setPadding(dp(column,16),dp(column,12),dp(column,16),dp(column,4));
-            title=new TextView(c);title.setText(label);title.setTextSize(18);title.setTypeface(null,Typeface.BOLD);title.setTextColor(0xffedf3f6);title.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);title.setLayoutDirection(state.direction);
+            title=new TextView(c);title.setText(label);title.setTextSize(18);title.setTypeface(null,Typeface.BOLD);title.setTextColor(Appearance85.color(0xffedf3f6,Appearance85.INK));title.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);title.setLayoutDirection(state.direction);
             header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-            TextView all=new TextView(c);all.setText(string(c,"see_all",state.rtl?"عرض الكل":"See all"));all.setTextSize(13);all.setTextColor(0xffc0cdd5);
+            TextView all=new TextView(c);all.setText(string(c,"see_all",state.rtl?"عرض الكل":"See all"));all.setTextSize(13);all.setTextColor(Appearance85.color(0xffc0cdd5,Appearance85.MUTED));
             all.setPadding(dp(column,10),dp(column,8),dp(column,10),dp(column,8));
             all.setOnClickListener(v->state.route(route));header.addView(all,new LinearLayout.LayoutParams(-2,-2));
             column.addView(header,new LinearLayout.LayoutParams(-1,-2));
-            status=new TextView(c);status.setText(state.rtl?"جارٍ التحميل…":"Loading…");status.setLayoutDirection(state.direction);status.setGravity(Gravity.START);status.setTextColor(0xffa4b3bd);status.setTextSize(14);
+            status=new TextView(c);status.setText(state.rtl?"جارٍ التحميل…":"Loading…");status.setLayoutDirection(state.direction);status.setGravity(Gravity.START);status.setTextColor(Appearance85.color(0xffa4b3bd,Appearance85.MUTED));status.setTextSize(14);
             status.setPadding(dp(column,16),dp(column,8),dp(column,16),dp(column,12));column.addView(status,new LinearLayout.LayoutParams(-1,-2));
             int layout=c.getResources().getIdentifier("item_horizontal_scroll_videos","layout",c.getPackageName());
             row=LayoutInflater.from(c).inflate(layout,column,false);

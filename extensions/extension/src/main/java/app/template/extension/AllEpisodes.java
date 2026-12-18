@@ -149,7 +149,7 @@ public final class AllEpisodes {
         series.setText(root.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL
                 ? TmdbImages.first(TmdbImages.field(first,"arTitle"), TmdbImages.field(first,"enTitle"))
                 : TmdbImages.first(TmdbImages.field(first,"enTitle"), TmdbImages.field(first,"arTitle")));
-        series.setTextSize(13); series.setTextColor(0xFFB8BECF);
+        series.setTextSize(13); series.setTextColor(Appearance85.color(0xFFB8BECF,Appearance85.MUTED));
         series.setMaxLines(1); series.setEllipsize(TextUtils.TruncateAt.END);
         titles.addView(heading); titles.addView(series);
         header.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
@@ -232,8 +232,8 @@ public final class AllEpisodes {
     }
     private static String seasonLabel(Context c,int n) { return label(c,"txt_season","الموسم","Season")+" "+n+"  ▾"; }
     private static GradientDrawable pill(Context c) {
-        GradientDrawable g=new GradientDrawable(); g.setColor(0x20FFFFFF);
-        g.setCornerRadius(dp(c,24)); g.setStroke(dp(c,1),0x55FFFFFF); return g;
+        GradientDrawable g=new GradientDrawable(); g.setColor(Appearance85.color(0x20FFFFFF,Appearance85.CHIP));
+        g.setCornerRadius(dp(c,24)); g.setStroke(dp(c,1),Appearance85.color(0x55FFFFFF,Appearance85.LINE)); return g;
     }
     private static boolean contains(Collection<?> all,String id) {
         if(id.isEmpty()) return false;

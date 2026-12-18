@@ -84,8 +84,11 @@ public final class Downloads65 {
     private static boolean custom(Object group){if(group==null)return false;try{for(Object x:list(f(group,"u")))if(!movie(x))return false;return true;}catch(Exception e){return false;}}
     private static boolean customDao(Object row)throws Exception{for(Object x:list(f(row,"b")))if(!movie(x))return false;return true;}
     private static boolean attached(View v){return v!=null&&v.isAttachedToWindow();}
-    private static GradientDrawable rounded(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;}
-    private static TextView label(View v,String s,int sp,int color){TextView t=new TextView(v.getContext());t.setText(s);t.setTextSize(sp);t.setTextColor(color);t.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);return t;}
+    private static GradientDrawable rounded(int color,int radius){GradientDrawable d=new GradientDrawable();
+        if(color==PANEL||color==0xff10222c)color=Appearance85.color(color,Appearance85.PANEL);
+        else if(color==0xf2172b36)color=Theme87.withAlpha(Appearance85.color(color,Appearance85.PANEL),color);
+        else if(color==0xff344a57)color=Appearance85.color(color,Appearance85.SELECTED);d.setColor(color);d.setCornerRadius(radius);return d;}
+    private static TextView label(View v,String s,int sp,int color){TextView t=new TextView(v.getContext());t.setText(s);t.setTextSize(sp);t.setTextColor(color==FG?Appearance85.color(color,Appearance85.INK):color==SUB?Appearance85.color(color,Appearance85.MUTED):color);t.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);return t;}
 
     // Binding exits, including recycled rows; native binding has already handled content and clicks.
     public static void bindItem(Object binding){try{
@@ -287,7 +290,7 @@ public final class Downloads65 {
     }
     private static LinearLayout capsule(ViewGroup root,java.util.function.IntConsumer click)throws Exception{
         LinearLayout l=new LinearLayout(root.getContext());l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(root,5),dp(root,5),dp(root,5),dp(root,5));
-        GradientDrawable bg=rounded(0xf2172b36,dp(root,30));bg.setStroke(dp(root,1),0xff2b414d);l.setBackground(bg);l.setElevation(dp(root,9));
+        GradientDrawable bg=rounded(0xf2172b36,dp(root,30));bg.setStroke(dp(root,1),Appearance85.color(0xff2b414d,Appearance85.LINE));l.setBackground(bg);l.setElevation(dp(root,9));
         for(int i=0;i<3;i++){final int n=i;Glyph g=new Glyph(root.getContext(),i);g.setContentDescription(i==0?tr(root,"\u0627\u0644\u0639\u0646\u0627\u0635\u0631","Items"):i==1?tr(root,"\u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0627\u062a","Collections"):tr(root,"\u0637\u0627\u0628\u0648\u0631 \u0627\u0644\u062a\u0646\u0632\u064a\u0644","Download queue"));g.setOnClickListener(v->click.accept(n));l.addView(g,new LinearLayout.LayoutParams(dp(root,44),dp(root,44)));}
         root.addView(l,overlayParams(root,dp(root,54),dp(root,142),Gravity.START|Gravity.TOP,0));
         l.setElevation(dp(root,24));
@@ -356,7 +359,7 @@ public final class Downloads65 {
     static final class Glyph extends View {
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final int type;
         Glyph(Context c,int t){super(c);type=t;setFocusable(t<3);}
-        @Override protected void onDraw(Canvas c){super.onDraw(c);float x=getWidth()/2f,y=getHeight()/2f;float r=dp(this,10);p.setColor(isSelected()?FG:SUB);p.setStrokeWidth(dp(this,2));p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);p.setStyle(Paint.Style.STROKE);
+        @Override protected void onDraw(Canvas c){super.onDraw(c);float x=getWidth()/2f,y=getHeight()/2f;float r=dp(this,10);p.setColor(isSelected()?Appearance85.color(FG,Appearance85.INK):Appearance85.color(SUB,Appearance85.MUTED));p.setStrokeWidth(dp(this,2));p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);p.setStyle(Paint.Style.STROKE);
             if(type==0){c.drawRoundRect(x-r,y-r*.7f,x+r,y+r*.7f,r*.2f,r*.2f,p);Path a=new Path();a.moveTo(x-r*.2f,y-r*.37f);a.lineTo(x+r*.4f,y);a.lineTo(x-r*.2f,y+r*.37f);a.close();c.drawPath(a,p);}
             else if(type==2){c.drawLine(x,y-r,x,y+r*.35f,p);c.drawLine(x-r*.55f,y-r*.18f,x,y+r*.35f,p);c.drawLine(x+r*.55f,y-r*.18f,x,y+r*.35f,p);c.drawLine(x-r,y+r*.9f,x+r,y+r*.9f,p);}
             else{Path a=new Path();a.moveTo(x-r,y+r*.75f);a.lineTo(x-r,y-r*.75f);a.lineTo(x-r*.2f,y-r*.75f);a.lineTo(x+r*.1f,y-r*.35f);a.lineTo(x+r,y-r*.35f);a.lineTo(x+r,y+r*.75f);a.close();c.drawPath(a,p);}
@@ -535,7 +538,7 @@ public final class Downloads65 {
     }catch(Throwable e){log("Stage67b paused menu "+e.getClass().getSimpleName());return false;}}
     private static void popup(View anchor,String[] names,java.util.function.IntConsumer action){
         LinearLayout body=new LinearLayout(anchor.getContext());body.setOrientation(LinearLayout.VERTICAL);body.setLayoutDirection(rtl(anchor)?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);body.setPadding(dp(anchor,6),dp(anchor,6),dp(anchor,6),dp(anchor,6));
-        GradientDrawable bg=rounded(PANEL,dp(anchor,14));bg.setStroke(dp(anchor,1),0xff344a57);
+        GradientDrawable bg=rounded(PANEL,dp(anchor,14));bg.setStroke(dp(anchor,1),Appearance85.color(0xff344a57,Appearance85.LINE));
         PopupWindow window=new PopupWindow(body,dp(anchor,230),-2,true);window.setBackgroundDrawable(bg);window.setOutsideTouchable(true);window.setElevation(dp(anchor,12));
         for(int i=0;i<names.length;i++){final int n=i;String name=names[i];String icon=name.equals(tr(anchor,"حذف","Delete"))||name.equals(tr(anchor,"حذف التنزيل","Delete download"))?"×":name.equals(tr(anchor,"إعادة تسمية","Rename"))?"✎":name.equals(tr(anchor,"عرض التفاصيل","View details"))?"ⓘ":name.equals(tr(anchor,"إزالة من المجموعة","Remove from collection"))?"−":"+";
             if(name.equals(tr(anchor,"استئناف","Resume")))icon="▶";

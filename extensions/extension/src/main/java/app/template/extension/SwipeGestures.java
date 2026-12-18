@@ -130,7 +130,7 @@ public final class SwipeGestures {
         float dy = Math.abs(e2.getY() - e1.getY());
         if (dy <= dx) return MODE_IGNORED;
 
-        if (x < width / 2f) {
+        if ((x < width / 2f) != Preferences84.enabled(view.getContext(),Preferences84.Option.SWAP_SIDES)) {
             if(!Preferences84.enabled(view.getContext(),Preferences84.Option.BRIGHTNESS))return MODE_IGNORED;
             Activity activity = findActivity(view.getContext());
             if (activity == null) return MODE_IGNORED;
@@ -165,7 +165,7 @@ public final class SwipeGestures {
         showHud(view,
                 level <= 0.001f ? IconView.VOLUME_OFF : IconView.VOLUME,
                 level / maxLevel,
-                level > 1f ? AMBER : ACCENT,
+                level > 1f ? AMBER : Appearance85.playerAccent(ACCENT),
                 Math.round(level * 100f) + "%");
     }
 
@@ -181,12 +181,12 @@ public final class SwipeGestures {
             params.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
             window.setAttributes(params);
             String auto = "ar".equals(Locale.getDefault().getLanguage()) ? "\u062A\u0644\u0642\u0627\u0626\u064A" : "Auto";
-            showHud(view, IconView.BRIGHTNESS_AUTO, 0f, ACCENT, auto);
+            showHud(view, IconView.BRIGHTNESS_AUTO, 0f, Appearance85.playerAccent(ACCENT), auto);
         } else {
             float value = Math.max(0.01f, level);
             params.screenBrightness = value;
             window.setAttributes(params);
-            showHud(view, IconView.BRIGHTNESS, value, ACCENT, Math.round(value * 100f) + "%");
+            showHud(view, IconView.BRIGHTNESS, value, Appearance85.playerAccent(ACCENT), Math.round(value * 100f) + "%");
         }
     }
 

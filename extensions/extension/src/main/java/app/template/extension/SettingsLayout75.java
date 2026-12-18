@@ -169,6 +169,12 @@ public final class SettingsLayout75 {
         TextView history=text(root,"clear_search_history_txt"),lang=text(root,"settings_language_txt"),theme=text(root,"settings_theme_txt"),heading=text(root,"player_settings"),seek=text(root,"settings_seek_period_txt"),val=text(root,"settings_seek_period");
         ViewGroup content=parent(lang),lc=(ViewGroup)need(root,"lang_chip_group"),tc=(ViewGroup)need(root,"theme_chip_group");same(content,history,lang,theme,heading,seek,val,lc,tc);
         label(history,p,tx,6);tx.label(history,p.red,16);label(lang,p,tx,4);label(theme,p,tx,5);label(seek,p,tx,7);
+        if(Appearance85.get(Preferences84.Option.THEME)!=0){
+            CharSequence old=theme.getText();tx.add(()->theme.setText(old));
+            boolean ar="ar".equals(root.getResources().getConfiguration().getLocales().get(0).getLanguage());
+            theme.setText(ar?"المظهر الأصلي (يُستخدم عند اختيار الثيم الأصلي)":"Original appearance (used with Original theme)");
+        }
+
         tx.label(heading,p.muted,14);tx.label(val,p.muted,15);tx.pad(val,24,8,24,8);tx.min(val,48);
         chip(lc,p,tx);chip(tc,p,tx);pair(lang,lc,true,tx);pair(theme,tc,true,tx);pair(seek,val,false,tx);
         panels(content,p,tx,new View[][]{{history},{lang,lc,theme,tc},{seek,val}},false);
