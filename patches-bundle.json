@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T04:35:04",
-  "description": "## [1.43.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.4...v1.43.5) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* **artwork:** isolate failures and accelerate shared cache (stage 73) ([867ba17](https://github.com/iSoFe/cinemana-morphe-patches/commit/867ba17f0efdeab23261deb6ef51ba9759034f30))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.43.5/patches-1.43.5.mpp",
+  "created_at": "2026-12-18T05:05:50",
+  "description": "## [1.43.6](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.43.5...v1.43.6) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* **details:** restore native comments button (stage 75) ([a563526](https://github.com/iSoFe/cinemana-morphe-patches/commit/a5635260de570d6e4188a28e8b0db5b252565d8c))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.43.6/patches-1.43.6.mpp",
   "signature_download_url": "",
-  "version": "1.43.5"
+  "version": "1.43.6"
 }
