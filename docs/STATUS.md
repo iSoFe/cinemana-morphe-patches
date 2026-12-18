@@ -1402,3 +1402,20 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   quality, local/shared cache, CI workflow or Cloudflare. Static inspection and
   local script tests only; Android compile and real device layout/function tests
   pending release. No Worker redeploy needed.
+
+### Stage 76 — minimal interface polish
+- Default-on independently selectable patch. Scope: original 5.3.3 four
+  fragment overrides, SettingsActivity final return, native logout show call.
+  Empty bell/TV/bookmark symbols are drawn within original image bounds;
+  original empty visibility, text, layout, content descriptions and bindings
+  remain. Error text/retry button appearance only, no status/progress changes.
+- Settings toolbar adopts the Stage75 light/dark palette, retains native title,
+  navigation icon and listeners. Native logout retains original prompt, confirm
+  and cancel; rounded window surface retains original insets.
+- Only advanced search filter headings and native MaterialButton corners;
+  no main search change, no field replacement, no picker/slider change.
+- No changes to previous patch code or release metadata, no new server work.
+  Original APK static inspection and script tests performed; on-device verify
+  RTL/LTR, dark/light, portrait/landscape, narrow screens, empty/populated/error
+  states, retry action, filter clear/apply and native logout cancel/confirm.
+  Android release build and installation remain pending.

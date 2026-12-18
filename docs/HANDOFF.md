@@ -1,3 +1,13 @@
+# Stage 76 — minimal interface polish
+Requires Stage75 modern settings source baseline. Adds independent default-on
+Minimal interface polish patch: native settings toolbar, logout confirmation,
+advanced search filter headings/buttons, scoped empty states and retry controls
+in notifications, subscriptions and native list details. No data, navigation,
+listeners, visibility, native picker values, downloads, player, image quality,
+cache or deployment changes. No shared/global dialog hooks. Morphe settings,
+staff/login and other screens are not touched. Original 5.3.3 call sites and
+layouts inspected; local script tests only, CI compile/device checks pending.
+
 # Stage 75 follow-up — modern settings and native comments hidden
 Owner confirmed the original comments service was permanently retired. Restore
 DetailsHeroPatch.kt exactly to Stage74: no comments visibility override. Add one
