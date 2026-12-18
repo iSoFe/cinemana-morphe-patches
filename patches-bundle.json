@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T17:19:16",
-  "description": "## [1.51.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.50.0...v1.51.0) (2026-12-18)\n\n### ✨ New Features\n\n* **ui:** complete safe unified settings (stage 86) ([52256e1](https://github.com/iSoFe/cinemana-morphe-patches/commit/52256e14f6bb48aadd7bd669ce00d1a49b22feac))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.51.0/patches-1.51.0.mpp",
+  "created_at": "2026-12-18T17:53:32",
+  "description": "## [1.52.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.51.0...v1.52.0) (2026-12-18)\n\n### ✨ New Features\n\n* **ui:** centralize app themes and refine settings (stage 87) ([7510abe](https://github.com/iSoFe/cinemana-morphe-patches/commit/7510abebbee885087c9f7562e3a1cf3a2e075004))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.52.0/patches-1.52.0.mpp",
   "signature_download_url": "",
-  "version": "1.51.0"
+  "version": "1.52.0"
 }
