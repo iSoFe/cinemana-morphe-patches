@@ -662,10 +662,11 @@ final class DetailsContent {
         icon.setBounds(0, 0, dp(context, 16), dp(context, 16));
         button.setCompoundDrawablesRelative(icon, null, null, null);
         button.setCompoundDrawablePadding(dp(context, 8));
+        ContinueWatching83.prepareButton(button);
         button.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                original.performClick();
+                if (!ContinueWatching83.play(button)) original.performClick();
             }
         });
         return button;

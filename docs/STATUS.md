@@ -1544,3 +1544,32 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   or action changes. No new server requests, artwork or download changes.
 - Test empty, whitespace, short and long stories, including changing from
   empty to nonempty and back, then confirm on the actual Android device.
+
+### Stage 83 — continue watching (landscape tablets)
+
+- Add a local, horizontal 16:9 Continue watching shelf after the existing
+  home slider indicators, before API rows, only when native partial
+  progress can be verified. No native home adapter/API changes.
+- Observe the native player progress save (q10.v); retain only bounded
+  recency keys (maximum 24 series/movie identities), scoped to the
+  signed-in account hash. Reset on observed account change/logout.
+  Positions, watched status and title/duration come from original Room
+  DAOs; never write the native progress or download databases.
+- No import of previous unscoped history: works appear after playback
+  with this stage. No cross-device sync, no server or paid service.
+- Home opens the exact native episode through vt1.P/native details
+  fetch and player launch. Uses original native artwork (not a guaranteed
+  TMDb episode still), and no copied media stream URL or quality.
+- Existing details primary button only: native partial episode gets
+  Continue watching; completed episode may use a verified consecutive
+  next episode in native list; if missing/ambiguous, leave Watch now.
+  Exact selection is delegated to native d15.l2, and direct episode
+  controls, autoplay, downloads, cache, and details geometry are untouched.
+- Compatibility: 5.3.3 native descriptors; Android patch/build and
+  real playback, account change, scroll and download regression tests
+  pending on device. Test both landscape orientations, completed movie,
+  same/different episode, next season, relaunch, and fresh account.
+- Local verification: compiled the new Java classes against minimal API
+  stubs; pure policy tests passed (duration, watched, 95%, exact grouping
+  and next-episode ranking). Original APK native save/DAO/navigation
+  signatures checked. This is not an Android build or a device test.

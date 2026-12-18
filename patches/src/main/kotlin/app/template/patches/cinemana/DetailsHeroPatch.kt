@@ -56,6 +56,11 @@ private object Season64NativeFailure : Fingerprint(
     name = "error",
 )
 
+private object Continue83DetailsResume : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/d15;",
+    name = "onResume",
+)
+
 @Suppress("unused")
 val detailsHeroPatch = patch(
     name = "Details page hero image",
@@ -68,6 +73,9 @@ val detailsHeroPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        Continue83DetailsResume.method.addInstruction(0,
+            "invoke-static/range { p0 .. p0 }, Lapp/template/extension/ContinueWatching83;->detailsResume(Ljava/lang/Object;)V")
+
         // Return application context only for the explicitly queue-owned native scope.
         // Ordinary scopes keep the original Fragment context and permission path.
         Season64ScopeContext.method.addInstructions(0, """

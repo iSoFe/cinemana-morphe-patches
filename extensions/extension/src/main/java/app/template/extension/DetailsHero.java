@@ -97,6 +97,7 @@ public final class DetailsHero {
                         DetailsBars.apply(page);
                         SeasonSelector.capture(page, binding, model);
                         DetailsContent.apply(page, media, title, story, model == null ? null : TmdbImages.field(model, "duration"));
+                        ContinueWatching83.details(page);
                         SeasonDownload.bind(page, binding, model);
                         DetailsBackdrop.apply(page, media);
                         if (media != null) EpisodeStills.refresh(page);

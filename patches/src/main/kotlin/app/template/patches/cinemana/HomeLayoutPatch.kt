@@ -42,6 +42,21 @@ private object HomeRowFingerprint : Fingerprint(
     name = "u",
 )
 
+private object Continue83Save : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/q10;",
+    name = "v",
+    parameters = listOf("Lcom/shabakaty/cinemana/domain/models/local/VideoModel;", "J"),
+)
+private object Continue83HomeAttach : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/yt1;",
+    name = "onViewAttachedToWindow",
+    parameters = listOf("Landroidx/recyclerview/widget/RecyclerView\$b0;"),
+)
+private object Continue83HomeResume : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/vt1;",
+    name = "onResume",
+)
+
 @Suppress("unused")
 val homeLayoutPatch = patch(
     name = "Home page layout for tablets",
@@ -54,6 +69,14 @@ val homeLayoutPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        // Read-only notification; original progress save and all player code run unchanged.
+        Continue83Save.method.addInstruction(0,
+            "invoke-static/range { p0 .. p3 }, Lapp/template/extension/ContinueWatching83;->progress(Ljava/lang/Object;Ljava/lang/Object;J)V")
+        Continue83HomeAttach.method.addInstruction(0,
+            "invoke-static/range { p0 .. p1 }, Lapp/template/extension/ContinueWatching83;->homeAttached(Ljava/lang/Object;Ljava/lang/Object;)V")
+        Continue83HomeResume.method.addInstruction(0,
+            "invoke-static/range { p0 .. p0 }, Lapp/template/extension/ContinueWatching83;->homeResume(Ljava/lang/Object;)V")
+
         val constructor = HomeSliderInitFingerprint.method
         val instructions = constructor.implementation!!.instructions.toList()
         val createIndex = instructions.indexOfFirst {

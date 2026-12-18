@@ -1,3 +1,12 @@
+# Stage 83 — continue watching
+Tablet landscape only; adds an optional local shelf below native slider dots
+and changes only the existing custom Watch now action when native progress
+and episode identity are verified. Account-scoped bounded recency index
+contains no progress or video URLs; original DAO is the source of truth.
+Old unscoped history is not imported; observe new playback. Home cards use
+native artwork and native launch (no direct stream URL). No server changes.
+Build and real device playback/download/account isolation validation pending.
+
 # Stage 82 — adaptive story height
 Owner screenshots showed empty or short Cinemana stories retaining the old
 three-line reserved space. Collapse empty/whitespace-only stories with
