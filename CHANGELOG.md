@@ -1,3 +1,9 @@
+## [1.54.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.3...v1.54.4) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **details:** isolate chrome to foreground tab (stage 95) ([f541f13](https://github.com/iSoFe/cinemana-morphe-patches/commit/f541f137d109055e4f6b3e516bfd85268748084b))
+
 ## [1.54.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.2...v1.54.3) (2026-12-19)
 
 ### 🐛 Bug Fixes
