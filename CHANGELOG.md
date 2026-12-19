@@ -1,3 +1,9 @@
+## [1.54.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.1...v1.54.2) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **player:** modernize subtitles and isolate overlays (stage 92) ([7ee6c76](https://github.com/iSoFe/cinemana-morphe-patches/commit/7ee6c76f08b6d581dc41f74e2134ffd060279c8c))
+
 ## [1.54.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.0...v1.54.1) (2026-12-19)
 
 ### 🐛 Bug Fixes
