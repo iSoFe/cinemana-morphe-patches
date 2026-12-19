@@ -1,3 +1,9 @@
+## [1.54.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.53.0...v1.54.0) (2026-12-19)
+
+### ✨ New Features
+
+* **settings:** unify icons and customize seek choices (stage 90) ([67ea84e](https://github.com/iSoFe/cinemana-morphe-patches/commit/67ea84e557f5b1deed4187cc2aa5f2b52dccc5d1))
+
 ## [1.53.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.52.1...v1.53.0) (2026-12-19)
 
 ### ✨ New Features
