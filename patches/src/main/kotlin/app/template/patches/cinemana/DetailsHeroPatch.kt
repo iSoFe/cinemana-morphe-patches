@@ -38,6 +38,16 @@ private object SeasonDownloadQualityFingerprint : Fingerprint(
     name = "invoke",
 )
 
+// Verified native per-episode download dispatchers (not click-to-play).
+private object DirectEpisode100Details : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/d15;",
+    name = "n2",
+)
+private object DirectEpisode100All : Fingerprint(
+    definingClass = "Lcom/shabakaty/downloader/f91;",
+    name = "K",
+)
+
 private object Season64ScopeContext : Fingerprint(
     definingClass = "Lcom/shabakaty/cinemana/utils/download/IdleDownloadScope;",
     name = "f",
@@ -75,6 +85,19 @@ val detailsHeroPatch = patch(
     execute {
         Continue83DetailsResume.method.addInstruction(0,
             "invoke-static/range { p0 .. p0 }, Lapp/template/extension/ContinueWatching83;->detailsResume(Ljava/lang/Object;)V")
+
+        // The original methods can replace the selected page episode to load
+        // qualities. Only consume a verified click on the bound episode arrow.
+        for (method in listOf(DirectEpisode100Details.method, DirectEpisode100All.method)) {
+            method.addInstructions(0, """
+                invoke-static/range { p0 .. p2 }, Lapp/template/extension/SeasonDownload;->openEpisode100(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :stage100_original_episode
+                return-void
+                :stage100_original_episode
+                nop
+            """.trimIndent())
+        }
 
         // Return application context only for the explicitly queue-owned native scope.
         // Ordinary scopes keep the original Fragment context and permission path.

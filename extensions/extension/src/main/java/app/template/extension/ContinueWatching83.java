@@ -211,6 +211,7 @@ public final class ContinueWatching83 {
         Runnable refresh=() -> {
             try {
                 View root=(View)call(f,"getView"); if(root==null)return;
+                try{SeasonDownload.restoreHome100(root.getContext(),call(f,"c2"));}catch(Throwable ignored){}
                 View slider=byName(root,"home_page_slider_recycler");
                 if(slider!=null) home(f,slider,byName(root,"pageIndicatorView"));
             } catch(Throwable ignored) {}
@@ -225,6 +226,7 @@ public final class ContinueWatching83 {
             View old=parent.findViewWithTag(ROW);
             Object ticket=new Object(); HOME.put(parent,ticket);
             Object c=cases(f); String scope=owner(c); Context app=slider.getContext().getApplicationContext();
+            try{SeasonDownload.restoreHome100(app,call(f,"c2"));}catch(Throwable ignored){}
             boolean supported=landscape(slider)&&Preferences84.enabled(app,Preferences84.Option.HOME_CONTINUE);
             if(!supported||scope.isEmpty()||!scope.equals(HOME_OWNER.get(parent))){
                 if(old!=null)old.setVisibility(View.GONE);

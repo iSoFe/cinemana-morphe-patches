@@ -225,7 +225,7 @@ final class UnifiedSettings84 {
     private static final Option[][] RESET86={
         {Option.THEME,Option.ACCENT,Option.FONT,Option.RADIUS,Option.POSTER,Option.GRID,Option.NAV_OPACITY,Option.NAV_SIZE,Option.BANNER,Option.STORY,Option.EPISODE,Option.ANIMATION,Option.FLOATING_NAV,Option.CONTINUE_SIZE},
         {Option.VOLUME,Option.BRIGHTNESS,Option.BOOST,Option.AUTO_BRIGHTNESS,Option.VOLUME_SENSITIVITY,Option.BRIGHTNESS_SENSITIVITY,Option.EDGE,Option.HOLD,Option.HOLD_ENABLED,Option.SWAP_SIDES,Option.SHOW_QUALITY,Option.SHOW_SUBTITLES,Option.SHOW_SPEED,Option.SHOW_LOCK,Option.MODERN_PLAYER,Option.MODERN_QUALITY,Option.SEEK_CHOICES_LOW,Option.SEEK_CHOICES_HIGH},
-        {Option.SEASON_QUALITY,Option.DOWNLOAD_QUALITY,Option.REMEMBER_DOWNLOAD,Option.LAST_DOWNLOAD},
+        {Option.SEASON_QUALITY,Option.DOWNLOAD_QUALITY,Option.REMEMBER_DOWNLOAD,Option.LAST_DOWNLOAD,Option.DIRECT_DOWNLOAD},
         {Option.LOGO_LANGUAGE,Option.HOME_CONTINUE,Option.SHOW_BACKDROP,Option.SHOW_LOGO,Option.SHOW_STILLS}
     };
     private static void fill86(LinearLayout detail,Context c,Palette p,boolean ar,int section,Runnable refresh){
@@ -378,9 +378,10 @@ final class UnifiedSettings84 {
             heading(detail,c,p,ar?"الجودة الافتراضية للموسم":"Default season quality");detail.addView(g);
             choice(g,c,p,ar?"تنزيل الموسم":"Season downloads",Option.SEASON_QUALITY,new int[]{240,360,480,720,1080,2160},new String[]{"240p","360p","480p","720p","1080p","2160p"},refresh);
             heading(detail,c,p,ar?"الحلقات والأفلام":"Movies and individual episodes");g=group(c,p);detail.addView(g);
-            choice(g,c,p,ar?"الجودة المفضلة (تمييز في القائمة)":"Preferred quality (highlight in menu)",Option.DOWNLOAD_QUALITY,new int[]{0,240,360,480,720,1080,2160},ar?new String[]{"بدون تفضيل","240p","360p","480p","720p","1080p","2160p"}:new String[]{"No preference","240p","360p","480p","720p","1080p","2160p"},refresh);
+            choice(g,c,p,ar?"جودة التنزيل المفضلة":"Preferred download quality",Option.DOWNLOAD_QUALITY,new int[]{0,240,360,480,720,1080,2160},ar?new String[]{"بدون تفضيل","240p","360p","480p","720p","1080p","2160p"}:new String[]{"No preference","240p","360p","480p","720p","1080p","2160p"},refresh);
             divider(g,c,p);toggle(g,c,p,ar?"تذكر آخر جودة تنزيل":"Remember last download quality",Option.REMEMBER_DOWNLOAD,refresh);
-            heading(detail,c,p,ar?"يُميَّز الخيار في قائمة تنزيل التابلت الأفقي. يبقى الاختيار والتأكيد اليدوي والجودات المتاحة كما هي؛ لا يبدأ التنزيل تلقائياً.":"Highlights the choice in the landscape tablet download menu. Manual confirmation and actual available qualities remain; no automatic transfer.");
+            divider(g,c,p);toggle(g,c,p,ar?"التنزيل دون قائمة الجودات":"Download without quality menu",Option.DIRECT_DOWNLOAD,refresh);
+            heading(detail,c,p,ar?"ينزّل الفيلم أو الحلقة بالجودة المفضلة بعد الضغط على تنزيل. إذا لم تتوفر أو تعددت الخيارات، تظهر القائمة. تذكر آخر جودة له الأولوية عند تفعيله.":"After tapping Download, use the preferred quality. If missing or ambiguous, show the menu. Remember last quality takes priority when enabled.");
         }else if(section==2){
             heading(detail,c,p,ar?"الصور":"Artwork");detail.addView(g);
             choice(g,c,p,ar?"لغة Clear Logo المفضلة":"Preferred Clear Logo language",Option.LOGO_LANGUAGE,new int[]{0,1},ar?new String[]{"العربية ثم الإنجليزية","الإنجليزية ثم العربية"}:new String[]{"Arabic then English","English then Arabic"},refresh);

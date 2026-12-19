@@ -1843,3 +1843,11 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   burst tests passed; changed Java syntax parsed. CI compilation and physical
   device testing still needed. No service, cache, artwork, download, or
   theme engine changes.
+
+## Stage 100: individual direct downloads, optional automatic quality, waiting queue
+- See [DOWNLOAD_STAGE100.md](DOWNLOAD_STAGE100.md). Reuse Stage 98 native
+  repository and scheduler for verified clicked episode arrows. Optional
+  exact preferred quality without menu (off by default), and local waiting
+  intents restored paused per authenticated account. Native record/file
+  protection preserved; explicit resume, no long-press actions or new services.
+  Source and local policy tests only; Android/device verification pending.

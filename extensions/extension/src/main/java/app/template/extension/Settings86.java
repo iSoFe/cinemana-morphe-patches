@@ -24,6 +24,9 @@ final class Settings86 {
     static boolean validHeight(int v){return v==0||v==240||v==360||v==480||v==720||v==1080||v==2160;}
     static int downloadPreference(Context c){return Preferences84.enabled(c,Option.REMEMBER_DOWNLOAD)
         &&Preferences84.get(c,Option.LAST_DOWNLOAD)>0?Preferences84.get(c,Option.LAST_DOWNLOAD):Preferences84.get(c,Option.DOWNLOAD_QUALITY);}
+    static int directDownloadPreference(Context c){
+        return Preferences84.enabled(c,Option.DIRECT_DOWNLOAD)?downloadPreference(c):0;
+    }
     static void rememberDownload(Context c,int height){
         try{if(validHeight(height)&&height!=0&&Preferences84.enabled(c,Option.REMEMBER_DOWNLOAD))Preferences84.put(c,Option.LAST_DOWNLOAD,height);}catch(Throwable ignored){}
     }
