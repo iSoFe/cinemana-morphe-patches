@@ -30,7 +30,7 @@ public final class SeasonDownload {
     static final String CIRCLE_TAG = "morphe_season_download_circle";
     private static final Map<View,WeakReference<SeasonIcon>> OVERLAYS = new WeakHashMap<>();
     private static final int MAX_PARALLEL=3;
-    private static final long START_GAP_MS=5000, TICK_MS=500, POLL_MS=1500;
+    private static final long TICK_MS=500, POLL_MS=1500;
     // Main-thread-only controller. No Activity, Fragment, or View belongs to a queued batch.
     private static final LinkedHashMap<String,Batch> BATCHES=new LinkedHashMap<>();
     private static final Map<Object,Context> HEADLESS=Collections.synchronizedMap(new WeakHashMap<>());
@@ -39,7 +39,7 @@ public final class SeasonDownload {
     private static final Set<String> RESTORED100=new HashSet<>();
     private static boolean ticking;
     private static int serial;
-    private static long nextStart,gapBase;
+    private static long nextStart,gapBase,gapStarted102=-1;
     private static Job gapJob;
     private static String schedulerState="";
     static String diagnostics(){
@@ -102,6 +102,10 @@ public final class SeasonDownload {
             boolean runnable=false;
             for(Batch b:BATCHES.values())if(!b.stopped&&b.sameOwner100())for(Job j:b.jobs)
                 if(!j.hold&&(j.state==State.WAITING||(j.resumeRequested&&(j.state==State.PAUSED||j.state==State.RETRYABLE)))){runnable=true;Downloads65.requestNative101(b.ctx);break;}
+            // Read the latest local preference for a countdown already in progress.
+            // Disabling the time gap never bypasses registration or slot checks.
+            if(!BATCHES.isEmpty()&&gapJob==null)
+                nextStart=DownloadGap102.deadline(gapStarted102,DownloadGap102.delayMs(BATCHES.values().iterator().next().ctx));
             int slots=occupiedWithNative101();
             boolean prep=preparing();
             String state="batches="+BATCHES.size()+" slots="+slots+" preparing="+prep+" gap="+(gapJob!=null?"bytes":now()<nextStart?"delay":"ready");
@@ -123,7 +127,7 @@ public final class SeasonDownload {
             for(Batch b:BATCHES.values())b.refresh();
         } catch(Throwable e){trace("scheduler",e);}
         finally{
-            if(BATCHES.isEmpty()){ticking=false;gapJob=null;pending=null;schedulerState="";event("queue empty");}
+            if(BATCHES.isEmpty()){ticking=false;gapJob=null;gapStarted102=-1;nextStart=0;pending=null;schedulerState="";event("queue empty");}
             else MAIN.postDelayed(SeasonDownload::tick,TICK_MS);
         }
     }
@@ -1172,10 +1176,10 @@ public final class SeasonDownload {
                 MAIN.postDelayed(()->{if(enrolled(this)&&!j.terminal()&&delivered.compareAndSet(false,true)){j.querying=false;pollFailure(j,null);}},20000);
             }catch(Throwable e){j.querying=false;pollFailure(j,e);}
         }
-        void armGap(Job j,long baseline){gapJob=j;gapBase=baseline;nextStart=Long.MAX_VALUE;}
+        void armGap(Job j,long baseline){gapJob=j;gapBase=baseline;gapStarted102=-1;nextStart=Long.MAX_VALUE;}
         void releaseGap(Job j,boolean delay){
             if(gapJob==j){
-                gapJob=null;nextStart=now()+(delay?START_GAP_MS:0);
+                gapJob=null;gapStarted102=delay?now():-1;nextStart=DownloadGap102.deadline(gapStarted102,DownloadGap102.delayMs(ctx));
                 event(tag(j)+" gap released delay="+delay);
             }
         }
@@ -1387,7 +1391,7 @@ public final class SeasonDownload {
                     default:
                         if(j.hold){message="متوقفة مؤقتاً";break;}
                         if(gapJob!=null&&j==firstWaiting&&!j.hold){message="بانتظار بدء بيانات الحلقة السابقة";break;}
-                        message=!blocked.isEmpty()?blocked:j==firstWaiting&&occupied()<MAX_PARALLEL&&nextStart>now()?"تبدأ خلال "+((nextStart-now()+999)/1000)+" ث":"في الانتظار";
+                        message=!blocked.isEmpty()?blocked:j==firstWaiting&&occupiedWithNative101()<MAX_PARALLEL&&gapJob==null&&nextStart>now()?"تبدأ خلال "+((nextStart-now()+999)/1000)+" ث":"في الانتظار";
                 }
                 if(j.cancelRequested)message="جارٍ الإلغاء";
                 if(!j.controlError.isEmpty())message=j.controlError;

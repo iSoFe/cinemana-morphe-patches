@@ -57,6 +57,13 @@ final class Settings86 {
             int high=values.containsKey(Option.SEEK_CHOICES_HIGH)?values.get(Option.SEEK_CHOICES_HIGH):Preferences84.get(c,Option.SEEK_CHOICES_HIGH);
             if(!SeekChoices90.valid(low,high))throw new IllegalArgumentException("seek choices");
         }
+        if(values.containsKey(Option.DOWNLOAD_WAIT_LOW)||values.containsKey(Option.DOWNLOAD_WAIT_HIGH)||values.containsKey(Option.DOWNLOAD_WAIT_SECONDS)){
+            int low=values.getOrDefault(Option.DOWNLOAD_WAIT_LOW,Preferences84.get(c,Option.DOWNLOAD_WAIT_LOW));
+            int high=values.getOrDefault(Option.DOWNLOAD_WAIT_HIGH,Preferences84.get(c,Option.DOWNLOAD_WAIT_HIGH));
+            if(!DownloadGap102.valid(low,high))throw new IllegalArgumentException("download wait choices");
+            int selected=values.getOrDefault(Option.DOWNLOAD_WAIT_SECONDS,Preferences84.get(c,Option.DOWNLOAD_WAIT_SECONDS));
+            values.put(Option.DOWNLOAD_WAIT_SECONDS,DownloadGap102.selection(DownloadGap102.decode(low,high),selected));
+        }
         // Validate the entire document before a single write; never import native prefs or accounts.
         Preferences84.putAll(c,values);
     }

@@ -310,6 +310,7 @@ public final class PlayerSettingsMenu {
         ScrollView scroll;
         boolean subtitleMode;
         String subtitleSelected = "";
+        int subtitleAction102;
 
         /** While the panel is open the controls stay on screen: the hide countdown is restarted every second. */
         final Runnable keepAlive = new Runnable() {
@@ -339,7 +340,7 @@ public final class PlayerSettingsMenu {
         }
 
         void close() {
-            handler.removeCallbacks(keepAlive);
+            handler.removeCallbacksAndMessages(null);
             boolean wasShown = isShown();
             if (scrim != null && scrim.getParent() instanceof ViewGroup) {
                 ((ViewGroup) scrim.getParent()).removeView(scrim);
@@ -478,7 +479,7 @@ public final class PlayerSettingsMenu {
             scrim.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View v) {}
                 @Override public void onViewDetachedFromWindow(View v) {
-                    handler.removeCallbacks(keepAlive);
+                    handler.removeCallbacksAndMessages(null);
                     if (current == Menu.this) current = null;
                 }
             });
@@ -777,28 +778,65 @@ public final class PlayerSettingsMenu {
             return row;
         }
 
+        boolean subtitleSwitch102(Entry e){
+            return subtitleMode
+                && e.rawTitle.equals(resTitle("show_subtitles"))
+                && e.listener != null && e.listener.getClass().getName().equals("com.shabakaty.downloader.md3");
+        }
+
+        void describeSwitch102(View row,Entry e,boolean checked){
+            row.setContentDescription(e.title + ", " + (checked
+                    ? (isArabic(activity) ? "مفعّل" : "On")
+                    : (isArabic(activity) ? "متوقف" : "Off")));
+        }
+
+        // Native controller visibility is immediate; settings DB updates later.
+        // Never re-send a callback or let a delayed refresh override a newer tap.
+        void syncSubtitle102(final Page expected,final int action,final boolean wanted,final int attempt){
+            handler.postDelayed(()->{
+                if(!isShown()||current!=this||action!=subtitleAction102||pages.size()!=1||pages.get(0)!=expected)return;
+                try{
+                    Page fresh=subtitlePage(listOf(callNoArg(controller,"getSettingsBottomSheetList")));
+                    if(fresh==null)return;
+                    boolean confirmed=false;
+                    for(Entry item:parseAll(fresh.items))if(subtitleSwitch102(item)&&item.flag==wanted){confirmed=true;break;}
+                    // No view yet: do not replace the optimistically updated switch with a stale snapshot.
+                    if(confirmed||SubtitleToggle102.visibility(controller)!=null||attempt==2){
+                        pages.set(0,fresh);subtitleSelected="";render();
+                        if(!confirmed&&attempt<2)syncSubtitle102(fresh,action,wanted,attempt+1);
+                    }else if(attempt<2)syncSubtitle102(expected,action,wanted,attempt+1);
+                }catch(Throwable ignored){}
+            },attempt==0?250L:attempt==1?500L:1000L);
+        }
+
         View switchRow(final Entry e) {
             LinearLayout row = baseRow();
             TextView title = textView(e.title, 14f, TEXT, false);
             if (!subtitleMode) oneLine(title);
             row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            final Toggle toggle = new Toggle(activity, e.flag, rtl);
-            if (subtitleMode) {
-                row.setContentDescription(e.title + ", " + (e.flag
-                        ? (isArabic(activity) ? "مفعّل" : "On")
-                        : (isArabic(activity) ? "متوقف" : "Off")));
-            }
+            final boolean nativeSubtitle=subtitleSwitch102(e);
+            final Toggle toggle = new Toggle(activity, nativeSubtitle
+                    ? SubtitleToggle102.state(SubtitleToggle102.visibility(controller),e.flag):e.flag, rtl);
+            if (subtitleMode) describeSwitch102(row,e,toggle.isChecked());
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(dp(38f), dp(22f));
             tl.setMarginStart(dp(12f));
             row.addView(toggle, tl);
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    boolean next = !toggle.isChecked();
                     try {
-                        invoke1(e.listener, Boolean.valueOf(next));
-                        toggle.setChecked(next);
-                        if (subtitleMode) refreshSubtitles();
+                        if(nativeSubtitle){
+                            SubtitleToggle102.Result result=SubtitleToggle102.toggle(controller,toggle.isChecked(),
+                                    value->invoke1(e.listener,Boolean.valueOf(value)));
+                            toggle.setChecked(result.checked);
+                            describeSwitch102(row,e,result.checked);
+                            if(pages.size()==1)syncSubtitle102(pages.get(0),++subtitleAction102,result.wanted,0);
+                        }else{
+                            boolean next=!toggle.isChecked();
+                            invoke1(e.listener,Boolean.valueOf(next));
+                            toggle.setChecked(next);
+                            if(subtitleMode)refreshSubtitles();
+                        }
                     } catch (Throwable t) {
                         toastUnavailable();
                     }

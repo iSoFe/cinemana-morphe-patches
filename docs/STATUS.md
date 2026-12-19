@@ -1862,3 +1862,14 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
 - No playback, artwork, identity/theme, server, or build-workflow changes.
   Local policy and source syntax checks passed; Android verification pending.
   See [DOWNLOAD_STAGE101.md](DOWNLOAD_STAGE101.md).
+
+## Stage 102: custom download wait and one-tap subtitle visibility
+
+- Native subtitle switch reads real SubtitleView visibility and calls the
+  original handler once, then refreshes asynchronously saved labels without
+  replaying the command.
+- Download queue interval switch and editable 1–60 second choices; default
+  5s, disabled = no extra timer. Native readiness, slot cap, queue journal,
+  direct downloads and downloaded subtitle preferences unchanged.
+- Local JVM and regression checks passed; Android APK/device verification
+  pending. See [DOWNLOAD_PLAYER_STAGE102.md](DOWNLOAD_PLAYER_STAGE102.md).
