@@ -339,24 +339,14 @@ public final class ContinueWatching83 {
             titleRow.addView(options,new LinearLayout.LayoutParams(dp(parent,32),dp(parent,36)));
             labels.addView(titleRow,new LinearLayout.LayoutParams(-1,-2));
             long mins=(e.total-e.pos+59999)/60000;
-            boolean tv="2".equals(e.kind);
-            String episode=arabic?"م "+e.season+"  ح "+e.episode:"S"+e.season+" E"+e.episode;
-            String remaining=arabic?"متبقي "+mins+" د":mins+"m left";
-            LinearLayout bottom=new LinearLayout(ctx);bottom.setGravity(Gravity.CENTER_VERTICAL);
-            boolean separate=tv&&ContinueShelf98.twoLines(size,usable,ctx.getResources().getConfiguration().fontScale);
-            bottom.setOrientation(separate?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
-            if(tv){
-                TextView ep=text(parent,episode,12,0xffa5b3bf,false);
-                ep.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);ep.setTextDirection(arabic?View.TEXT_DIRECTION_RTL:View.TEXT_DIRECTION_LTR);
-                fitMeta98(ep);
-                bottom.addView(ep,new LinearLayout.LayoutParams(separate?-1:0,-2,separate?0:1));
-            }
-            TextView meta=text(parent,remaining,12,0xffa5b3bf,false);
-            meta.setGravity((separate||!tv?Gravity.START:Gravity.END)|Gravity.CENTER_VERTICAL);
-            meta.setTextDirection(arabic?View.TEXT_DIRECTION_RTL:View.TEXT_DIRECTION_LTR);fitMeta98(meta);
-            bottom.addView(meta,new LinearLayout.LayoutParams(separate||!tv?-1:0,-2,separate||!tv?0:1.45f));
-            bottom.setPadding(0,0,0,dp(parent,4));
-            labels.addView(bottom,new LinearLayout.LayoutParams(-1,-2));card.addView(labels,new LinearLayout.LayoutParams(-1,-2));
+            TextView meta=new ShelfMeta99(ctx);
+            meta.setText(ContinueLabel99.format(arabic,"2".equals(e.kind),e.season,e.episode,mins));
+            meta.setTextColor(Appearance85.color(0xffa5b3bf,Appearance85.MUTED));
+            meta.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            meta.setTextDirection(arabic?View.TEXT_DIRECTION_RTL:View.TEXT_DIRECTION_LTR);
+            meta.setPadding(0,0,0,dp(parent,2));
+            labels.addView(meta,new LinearLayout.LayoutParams(-1,-2));
+            card.addView(labels,new LinearLayout.LayoutParams(-1,-2));
             options.setOnClickListener(v->{
                 if(!VisibleWork96.visible(card)||!card.isEnabled()||!scope.equals(owner(c)))return;
                 showCardMenu(options,arabic,e,which->{
@@ -402,9 +392,29 @@ public final class ContinueWatching83 {
                 .setNegativeButton(arabic?"إلغاء":"Cancel",null).show();
         }
     }
-    private static void fitMeta98(TextView t){
-        t.setSingleLine(true);t.setHorizontallyScrolling(false);
-        if(android.os.Build.VERSION.SDK_INT>=26)t.setAutoSizeTextTypeUniformWithConfiguration(10,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+    /** Fit the single metadata line to its actual measured card width, not a
+     * guessed tablet size. Measure before TextView lays out to avoid wrapping,
+     * clipping or the former two-row bottom at small card sizes. */
+    private static final class ShelfMeta99 extends TextView {
+        private final android.text.TextPaint probe=new android.text.TextPaint();
+        ShelfMeta99(Context c){
+            super(c);setTextSize(12);setSingleLine(true);setHorizontallyScrolling(false);
+            setEllipsize(null);setIncludeFontPadding(false);setMaxLines(1);
+        }
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            float preferred=android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,12,
+                    getResources().getDisplayMetrics());
+            float target=preferred;
+            if(View.MeasureSpec.getMode(widthSpec)!=View.MeasureSpec.UNSPECIFIED){
+                int available=Math.max(1,View.MeasureSpec.getSize(widthSpec)-getCompoundPaddingLeft()-getCompoundPaddingRight());
+                probe.set(getPaint());probe.setTextSize(preferred);
+                float required=android.text.Layout.getDesiredWidth(getText(),probe);
+                target=ContinueLabel99.fitPx(preferred,available,required);
+            }
+            if(Math.abs(getTextSize()-target)>.02f)
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,target);
+            super.onMeasure(widthSpec,heightSpec);
+        }
     }
     // Native navigation is unchanged for Watch and Details; Download never navigates.
     private static void openEntry(View card,Object f,Object c,String scope,Entry e,int mode){
