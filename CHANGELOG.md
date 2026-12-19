@@ -1,3 +1,9 @@
+## [1.53.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.52.1...v1.53.0) (2026-12-19)
+
+### ✨ New Features
+
+* **ui:** unify color identity and support Material You (stage 89) ([308833f](https://github.com/iSoFe/cinemana-morphe-patches/commit/308833f8e7d2477c25bdc8645599b8f0ed425534))
+
 ## [1.52.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.52.0...v1.52.1) (2026-12-18)
 
 ### 🐛 Bug Fixes
