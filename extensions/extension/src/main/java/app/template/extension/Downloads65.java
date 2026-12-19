@@ -606,24 +606,56 @@ public final class Downloads65 {
         }catch(Throwable e){log("Stage67b cancel "+e.getClass().getSimpleName()+" "+e.getMessage());}
         final boolean ok=success;MAIN.post(()->{CANCELLING67.remove(id);if(ok)noteNativeGone67(id);done.accept(ok);if(!ok)Toast.makeText(c,"تعذر إلغاء التنزيل / Could not cancel download",Toast.LENGTH_SHORT).show();});});
     }
+    // Shared read-only native snapshot. Keep the last successful result on a
+    // transient DAO/service failure, and never schedule from a stale snapshot.
+    private static final ExecutorService QUEUE_IO101=Executors.newSingleThreadExecutor();
+    private static List<SeasonDownload.Queue65> native101=Collections.emptyList();
+    private static long nativeAt101=-1, attempted101=-2000, nativeVersion101;
+    private static boolean polling101;
+    static boolean freshNative101(){return nativeAt101>=0&&android.os.SystemClock.elapsedRealtime()-nativeAt101<=4000;}
+    static List<SeasonDownload.Queue65> nativeQueue101(){
+        List<SeasonDownload.Queue65> out=new ArrayList<>();
+        for(SeasonDownload.Queue65 row:native101)if(!stale67(row.id,nativeVersion101))out.add(row);
+        return out;
+    }
+    static void requestNative101(Context context){
+        long now=android.os.SystemClock.elapsedRealtime();
+        if(polling101||now-attempted101<1200)return;
+        polling101=true;attempted101=now;final long snapshot=removalVersion67;
+        Context c=context.getApplicationContext();
+        QUEUE_IO101.execute(()->{
+            List<SeasonDownload.Queue65> next=new ArrayList<>();boolean success=false;
+            try{
+                Object items=call(dao(c),"j"),tasks=suspended(manager(),"f");
+                if(!(items instanceof List)||!(tasks instanceof List))throw new IllegalStateException("native queue unavailable");
+                Map<String,Object> records=new HashMap<>();
+                for(Object row:list(items)){Object m=item(row);String id=str(m,"id");if(!id.isEmpty())records.put(id,m);}
+                Set<String> ids=new HashSet<>();
+                for(Object raw:list(tasks)){
+                    String id=str(raw,"s"),state=str(raw,"z");Object m=records.get(id);
+                    if(m==null||"COMPLETED".equals(state)||!ids.add(id))continue;
+                    int task=num(raw,"r");if(task==0)continue;
+                    next.add(SeasonDownload.nativeRow101(id,str(m,"title"),str(m,"season"),str(m,"episodeNumber"),state,task,longNum(raw,"t"),longNum(raw,"y")));
+                }
+                success=true;
+            }catch(Throwable e){log("native queue "+e.getClass().getSimpleName());}
+            final boolean ok=success;MAIN.post(()->{
+                if(ok){native101=next;nativeVersion101=snapshot;nativeAt101=now;}
+                polling101=false;
+            });
+        });
+    }
     // Live queue view uses the current scheduler, not a second queue.
     private static final class QueueAdapter extends BaseAdapter {
-        final View base; List<SeasonDownload.Queue65> jobs=Collections.emptyList(),nativeJobs=Collections.emptyList();boolean polling;String stamp="";long nativeSnapshot;
+        final View base; List<SeasonDownload.Queue65> jobs=Collections.emptyList();String stamp="";
         QueueAdapter(View v){base=v;}
         void refresh(){
+            requestNative101(base.getContext());
             List<SeasonDownload.Queue65> current=SeasonDownload.queue65();Set<String> ids=new HashSet<>();
             for(SeasonDownload.Queue65 j:current)ids.add(j.id);
-            for(SeasonDownload.Queue65 j:nativeJobs)if(!ids.contains(j.id)&&!stale67(j.id,nativeSnapshot))current.add(j);
+            for(SeasonDownload.Queue65 j:nativeQueue101())if(!ids.contains(j.id))current.add(j);
+            current.sort(Comparator.comparingInt(j->DownloadPolicy101.rank(j.phase101())));
             jobs=current;StringBuilder hash=new StringBuilder();for(SeasonDownload.Queue65 j:jobs)hash.append(j.id).append(j.paused).append(j.cancelable).append(j.cancelling).append(cancelling67(j.id)).append(j.percent).append(j.description(rtl(base))).append("|");String fingerprint=hash.toString();if(!fingerprint.equals(stamp)){stamp=fingerprint;notifyDataSetChanged();}
-            if(polling)return;polling=true;final long snapshot=removalVersion67;Context c=base.getContext().getApplicationContext();
-            IO.execute(()->{List<SeasonDownload.Queue65> next=new ArrayList<>();try{
-                Map<String,Object> records=new HashMap<>();for(Object row:list(call(dao(c),"j"))){Object m=item(row);records.put(str(m,"id"),m);}
-                for(Object raw:list(suspended(manager(),"f"))){String id=str(raw,"s"),state=str(raw,"z");Object m=records.get(id);if(m==null||"COMPLETED".equals(state))continue;
-                    int task=num(raw,"r");if(task==0)continue;
-                    long bytes=longNum(raw,"t"),total=longNum(raw,"y");next.add(new SeasonDownload.Queue65(id,str(m,"title"),str(m,"season"),str(m,"episodeNumber"),state,task,bytes,total));
-                }
-            }catch(Throwable e){log("native queue "+e.getClass().getSimpleName());}
-            MAIN.post(()->{nativeJobs=next;nativeSnapshot=snapshot;polling=false;});});
         }
         void toggleAll(){boolean pause=false;for(SeasonDownload.Queue65 j:jobs)if(!j.paused){pause=true;break;}for(SeasonDownload.Queue65 j:jobs)if(j.paused==pause)j.toggle();refresh();}
         @Override public int getCount(){return jobs.isEmpty()?1:jobs.size()+1;}
@@ -636,7 +668,7 @@ public final class Downloads65 {
             LinearLayout details=new LinearLayout(base.getContext());details.setOrientation(LinearLayout.VERTICAL);TextView title=label(base,j.title+(j.episode.isEmpty()||"0".equals(j.episode)?"":"  •  S"+j.season+" E"+j.episode),16,FG);title.setMaxLines(1);title.setEllipsize(TextUtils.TruncateAt.END);details.addView(title);
             details.addView(label(base,j.description(rtl(base)),13,SUB));ProgressBar progress=new ProgressBar(base.getContext(),null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);progress.setProgress(j.percent);details.addView(progress,new LinearLayout.LayoutParams(-1,dp(base,5)));row.addView(details,new LinearLayout.LayoutParams(0,-2,1));
             TextView toggle=label(base,j.paused?"▶":"Ⅱ",21,FG);toggle.setGravity(Gravity.CENTER);toggle.setContentDescription(j.paused?tr(base,"\u0627\u0633\u062a\u0626\u0646\u0627\u0641","Resume"):tr(base,"\u0625\u064a\u0642\u0627\u0641 \u0645\u0624\u0642\u062a","Pause"));toggle.setEnabled(!cancelling67(j.id)&&!j.cancelling);toggle.setOnClickListener(v->{if(!cancelling67(j.id))j.toggle();refresh();});row.addView(toggle,new LinearLayout.LayoutParams(dp(base,44),dp(base,44)));
-            if(j.cancelable&&!cancelling67(j.id)){TextView cancel=label(base,"×",24,SUB);cancel.setGravity(Gravity.CENTER);cancel.setOnClickListener(v->new AlertDialog.Builder(base.getContext()).setMessage(tr(base,"إلغاء التنزيل وحذف الجزء المحمّل؟","Cancel download and delete downloaded data?")).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,i)->{j.cancel(base.getContext(),()->{List<SeasonDownload.Queue65> remaining=new ArrayList<>(nativeJobs);remaining.removeIf(x->x.id.equals(j.id));nativeJobs=remaining;refresh();});refresh();}).show());row.addView(cancel,new LinearLayout.LayoutParams(dp(base,44),dp(base,44)));}
+            if(j.cancelable&&!cancelling67(j.id)){TextView cancel=label(base,"×",24,SUB);cancel.setGravity(Gravity.CENTER);cancel.setOnClickListener(v->new AlertDialog.Builder(base.getContext()).setMessage(tr(base,"إلغاء التنزيل وحذف الجزء المحمّل؟","Cancel download and delete downloaded data?")).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,i)->{j.cancel(base.getContext(),()->refresh());refresh();}).show());row.addView(cancel,new LinearLayout.LayoutParams(dp(base,44),dp(base,44)));}
             return row;
         }
     }

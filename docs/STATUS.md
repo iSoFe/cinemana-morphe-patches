@@ -1851,3 +1851,14 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   intents restored paused per authenticated account. Native record/file
   protection preserved; explicit resume, no long-press actions or new services.
   Source and local policy tests only; Android/device verification pending.
+
+## Stage 101: native download states and subtitle download settings
+
+- Shared native queue snapshot, real waiting labels, active-first presentation,
+  and native-aware patch scheduling; recovered journal intents yield to
+  exact native IDs without deleting files or tasks.
+- Download subtitle language (all / Arabic / English) and separate subtitle
+  completion notification switch; original default behavior retained.
+- No playback, artwork, identity/theme, server, or build-workflow changes.
+  Local policy and source syntax checks passed; Android verification pending.
+  See [DOWNLOAD_STAGE101.md](DOWNLOAD_STAGE101.md).

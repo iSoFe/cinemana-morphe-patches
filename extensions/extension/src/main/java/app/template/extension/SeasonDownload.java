@@ -67,6 +67,12 @@ public final class SeasonDownload {
     private static int occupied(){
         int n=0;for(Batch b:BATCHES.values())for(Job j:b.jobs)if(j.occupied())n++;return n;
     }
+    private static int occupiedWithNative101(){
+        Set<String> ids=new HashSet<>();
+        for(Batch b:BATCHES.values())for(Job j:b.jobs)if(j.occupied())ids.add(j.id);
+        for(Queue65 row:Downloads65.nativeQueue101())if(DownloadPolicy101.reserved(row.nativeState))ids.add(row.id);
+        return ids.size();
+    }
     private static boolean preparing(){
         for(Batch b:BATCHES.values())for(Job j:b.jobs)
             if(j.state==State.CHECKING||j.state==State.PREPARING||j.state==State.REGISTERING)return true;
@@ -82,11 +88,25 @@ public final class SeasonDownload {
                 b.pollDue();
                 if(b.allTerminal())b.finish();
             }
-            int slots=occupied();
+            // Do not duplicate a native task recovered by the original engine.
+            // Only retire a saved intent, never the original record/file.
+            if(Downloads65.freshNative101()){
+                Set<String> nativeIds=new HashSet<>();
+                for(Queue65 row:Downloads65.nativeQueue101())nativeIds.add(row.id);
+                for(Batch b:new ArrayList<>(BATCHES.values()))if(b.sameOwner100())for(Job j:b.jobs){
+                    if(j.restored100&&j.saved100&&j.controlError.isEmpty()&&!j.seen&&!j.querying&&j.state==State.WAITING&&nativeIds.contains(j.id)){
+                        if(retire100(b,j)){j.reconciled101=true;b.cancelled67(j);}
+                    }
+                }
+            }
+            boolean runnable=false;
+            for(Batch b:BATCHES.values())if(!b.stopped&&b.sameOwner100())for(Job j:b.jobs)
+                if(!j.hold&&(j.state==State.WAITING||(j.resumeRequested&&(j.state==State.PAUSED||j.state==State.RETRYABLE)))){runnable=true;Downloads65.requestNative101(b.ctx);break;}
+            int slots=occupiedWithNative101();
             boolean prep=preparing();
             String state="batches="+BATCHES.size()+" slots="+slots+" preparing="+prep+" gap="+(gapJob!=null?"bytes":now()<nextStart?"delay":"ready");
             if(!state.equals(schedulerState)){schedulerState=state;event(state);}
-            if(!prep&&pending==null&&slots<MAX_PARALLEL&&gapJob==null&&now()>=nextStart){
+            if(runnable&&Downloads65.freshNative101()&&!prep&&pending==null&&slots<MAX_PARALLEL&&gapJob==null&&now()>=nextStart){
                 outer: for(Batch b:BATCHES.values()){
                     if(!b.canStart())continue;
                     for(Job j:b.jobs){
@@ -783,25 +803,24 @@ public final class SeasonDownload {
     static final class Queue65 {
         final Batch batch; final Job job; final String id,title,episode; final int season,percent; final int task; final String nativeState; final long bytes,total;
         final boolean paused,cancelable,cancelling;
-        Queue65(Batch b,Job j){batch=b;job=j;id=j.id;task=0;nativeState="";bytes=j.bytes;total=j.total;title=b.title;episode=j.number;season=b.season;percent=j.percent();paused=j.hold;cancelling=j.cancelRequested;cancelable=!j.terminal()&&!cancelling;}
+        Queue65(Batch b,Job j){batch=b;job=j;id=j.id;task=0;nativeState=j.state==State.ACTIVE?j.nativeState:j.state.name();bytes=j.bytes;total=j.total;title=b.title;episode=j.number;season=b.season;percent=j.percent();paused=j.hold;cancelling=j.cancelRequested;cancelable=!j.terminal()&&!cancelling;}
         Queue65(String id,String title,String season,String episode,String state,int task,long bytes,long total){
             batch=null;job=null;this.id=id;this.title=title;this.episode=episode;this.season=integer(season);this.task=task;nativeState=state;this.bytes=bytes;this.total=total;
             percent=total>0?(int)Math.min(99,Math.max(0,100.0*bytes/total)):0;paused="PAUSED".equals(state)||"ERROR".equals(state)||"WARN".equals(state);cancelable=task!=0;cancelling=false;
         }
         private static int integer(String s){try{return Integer.parseInt(s);}catch(Exception e){return 0;}}
+        DownloadPolicy101.Phase phase101(){return DownloadPolicy101.phase(nativeState,bytes,total,paused);}
         String description(boolean ar){
             if(cancelling||Downloads65.cancelling67(id))return ar?"جارٍ الإلغاء":"Cancelling";
-            if(paused){
-                if(job!=null&&job.restored100&&!job.controlError.isEmpty())return ar?job.controlError:"Retry needed";
-                return ar?"متوقفة مؤقتاً":"Paused";
-            }
-            if(job==null)return "PROGRESS".equals(nativeState)?percent+"%  •  "+Batch.mb(bytes)+" / "+Batch.mb(total):nativeState;
-            switch(job.state){
-                case ACTIVE:return percent+"%  •  "+Batch.mb(job.bytes)+" / "+Batch.mb(job.total);
-                case CHECKING:case PREPARING:return ar?"جارٍ التجهيز":"Preparing";
-                case REGISTERING:return ar?"جارٍ التسجيل":"Registering";
-                case RETRYABLE:return ar?"تحتاج إعادة محاولة":"Retry needed";
-                default:return ar?"في الانتظار":"Waiting";
+            if(job!=null&&job.restored100&&paused&&!job.controlError.isEmpty())return ar?job.controlError:"Retry needed";
+            if("RETRY".equals(nativeState)&&!paused)return ar?"إعادة المحاولة":"Retrying";
+            if("ERROR".equals(nativeState)||"WARN".equals(nativeState)||"RETRYABLE".equals(nativeState))return ar?"تحتاج إعادة محاولة":"Retry needed";
+            switch(phase101()){
+                case ACTIVE:return total>0?percent+"%  •  "+Batch.mb(bytes)+" / "+Batch.mb(total):(ar?"جارٍ التنزيل":"Downloading")+"  •  "+Batch.mb(bytes);
+                case PREPARING:return ar?"جارٍ التجهيز":"Preparing";
+                case WAITING:return ar?"قيد الانتظار":"Waiting";
+                case PAUSED:return ar?"متوقفة مؤقتاً":"Paused";
+                default:return ar?"جارٍ التحقق":"Checking";
             }
         }
         void toggle(){if(cancelling||Downloads65.cancelling67(id))return;if(job!=null){if(enrolled(batch)&&batch.sameOwner100()&&!job.terminal())batch.toggle(job);}else if(!queued(id))try{intCall(nativeManager(),paused?"i":"d",task);event("manual native queue control");}catch(Throwable e){trace("manual queue control",e);}}
@@ -814,7 +833,7 @@ public final class SeasonDownload {
     private enum State { WAITING, CHECKING, PREPARING, REGISTERING, ACTIVE, PAUSED, RETRYABLE, DONE, ERROR, CANCELLED }
     private static final class Job {
         final String id,number,kind;
-        boolean saved100,restored100;
+        boolean saved100,restored100,reconciled101;
         State state=State.WAITING;
         boolean querying,seen,hold,pausePending,resumeRequested,resumePending,cancelRequested,cancelSent;
         long lastPoll,missingSince,prepareSince,commandAt,badSince;
@@ -983,6 +1002,7 @@ public final class SeasonDownload {
      * from inferred bytes: the original DB COMPLETED remains authoritative. */
     private static final class Live {
         boolean running,known;
+        int status;
         long bytes,total;
     }
     private static Object intCall(Object target,String name,int id)throws Exception{
@@ -1004,6 +1024,7 @@ public final class SeasonDownload {
                 Object task=invoke(running,"getOrigin");
                 out.running=Boolean.TRUE.equals(invoke(task,"isRunning"));
                 out.known=out.running;
+                if(out.running)try{Object v=invoke(task,"getStatus");if(v instanceof Number)out.status=((Number)v).intValue();}catch(Throwable ignored){}
                 if(out.running){
                     out.bytes=nonnegative(invoke(task,"getLargeFileSoFarBytes"));
                     out.total=nonnegative(invoke(task,"getLargeFileTotalBytes"));
@@ -1014,7 +1035,7 @@ public final class SeasonDownload {
             Object proxy=invokeStatic("com.liulishuo.filedownloader.FileDownloadServiceProxy","getImpl");
             Object raw=intCall(proxy,"getStatus",id);
             if(raw instanceof Number){
-                int status=((Number)raw).intValue();
+                int status=((Number)raw).intValue();out.status=status;
                 out.known=status!=0||Boolean.TRUE.equals(invoke(proxy,"isConnected"));
                 out.running=status>0;
                 if(out.running){
@@ -1024,6 +1045,11 @@ public final class SeasonDownload {
             }
         }catch(Throwable ignored){}
         return out;
+    }
+    static Queue65 nativeRow101(String id,String title,String season,String episode,String state,int task,long bytes,long total){
+        Live live=liveTask(task,true);
+        String actual=DownloadPolicy101.liveState(state,live.status);
+        return new Queue65(id,title,season,episode,actual,task,Math.max(bytes,live.bytes),total>0?total:live.total);
     }
     private static Object nativeManager()throws Exception{
         // The original PauseDownloadBR obtains this injected manager from
@@ -1237,7 +1263,7 @@ public final class SeasonDownload {
             State previous=j.state;
             if(engine.running||activeDb||advancing){
                 j.state=State.ACTIVE;j.badSince=0;
-                if(engine.running||advancing)j.nativeState="PROGRESS";
+                j.nativeState=advancing?"PROGRESS":DownloadPolicy101.liveState(nativeState,engine.status);
                 if(previous==State.PAUSED||previous==State.RETRYABLE){
                     // An external native resume is authoritative unless our
                     // pause command is still awaiting confirmation.
@@ -1354,7 +1380,7 @@ public final class SeasonDownload {
                     case ACTIVE:
                         if(j.pausePending){message="جارٍ الإيقاف…";break;}
                         if("VERIFYING".equals(j.nativeState)){message="التحقق من الاتصال…";break;}
-                        if("PENDING".equals(j.nativeState))message="في طابور التطبيق";
+                        if(DownloadPolicy101.phase(j.nativeState,j.bytes,j.total,false)==DownloadPolicy101.Phase.WAITING)message="في طابور التطبيق";
                         else if("RETRY".equals(j.nativeState))message="إعادة المحاولة";
                         else message=j.total>0?j.percent()+"%  •  "+mb(j.bytes)+" / "+mb(j.total):"جارٍ التنزيل  •  "+mb(j.bytes);
                         break;
@@ -1383,7 +1409,7 @@ public final class SeasonDownload {
                 Job j=jobs.get(0);
                 if(j.state==State.DONE)toast(ctx,ar?"اكتمل التنزيل":"Download complete");
                 else if(j.state==State.ERROR)toast(ctx,ar?j.error:"Download unavailable; check Downloads");
-            }else toast(ctx,"اكتمل "+completed+" من "+jobs.size()+" حلقة");
+            }else if(!jobs.stream().allMatch(j->j.reconciled101))toast(ctx,"اكتمل "+completed+" من "+jobs.size()+" حلقة");
         }
         static String mb(long size){return String.format(Locale.US,"%.1f MB",size/1048576.0);}
     }
