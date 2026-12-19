@@ -1,3 +1,9 @@
+## [1.57.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.57.0...v1.57.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **downloads:** native queue states and subtitle preferences (stage 101) ([02e3089](https://github.com/iSoFe/cinemana-morphe-patches/commit/02e3089e9e8e255d5a60c6a47d5047895e17d14c))
+
 ## [1.57.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.56.1...v1.57.0) (2026-12-19)
 
 ### ✨ New Features
