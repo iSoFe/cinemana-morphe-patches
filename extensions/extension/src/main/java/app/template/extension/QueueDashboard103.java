@@ -95,7 +95,7 @@ final class QueueDashboard103 {
         stale.setVisibility(fresh?View.GONE:View.VISIBLE);
         set(stale,Downloads65.nativeKnown103()?tr("آخر حالة متاحة · جارٍ تحديث البيانات","Last available state · refreshing"):tr("جارٍ قراءة طابور التنزيلات…","Reading download queue…"));
         boolean pause=wantsPause();set(all,pause?tr("إيقاف الكل","Pause all"):tr("استئناف الكل","Resume all"));
-        boolean actionable=false;for(SeasonDownload.Queue65 q:current.values())if(canControl(q)&&q.paused==pause){actionable=true;break;}
+        boolean actionable=false;for(SeasonDownload.Queue65 q:current.values())if(canControl(q)&&bulkTarget104(q.paused,pause)){actionable=true;break;}
         all.setEnabled(actionable);all.setAlpha(actionable?1f:.45f);
         boolean wide=(view.getWidth()>0?view.getWidth()/base.getResources().getDisplayMetrics().density:base.getResources().getConfiguration().screenWidthDp)>=720;
         if(wide!=split||secondary.getVisibility()!=(wide?View.VISIBLE:View.GONE)){
@@ -118,9 +118,11 @@ final class QueueDashboard103 {
     private boolean recent(SeasonDownload.Queue65 q){Long at=commands.get(q.id);return at!=null&&android.os.SystemClock.elapsedRealtime()-at<2000;}
     private boolean canControl(SeasonDownload.Queue65 q){return fresh&&Downloads65.freshDisplay103()&&q.toggleable103()&&!Downloads65.cancelling67(q.id)&&!recent(q);}
     private boolean canCancel(SeasonDownload.Queue65 q){return fresh&&Downloads65.freshDisplay103()&&q.cancelable&&!q.cancelling&&!Downloads65.cancelling67(q.id)&&!recent(q);}
+    // Pause targets running/waiting items; resume targets held items.
+    static boolean bulkTarget104(boolean paused,boolean pause){return paused!=pause;}
     private boolean wantsPause(){for(SeasonDownload.Queue65 q:current.values())if(!q.paused&&!q.cancelling&&!Downloads65.cancelling67(q.id))return true;return false;}
     private void toggle(SeasonDownload.Queue65 q){if(q!=null&&canControl(q)){commands.put(q.id,android.os.SystemClock.elapsedRealtime());q.toggle();}}
-    private void toggleAll(){boolean pause=wantsPause();for(SeasonDownload.Queue65 q:current.values())if(q.paused==pause)toggle(q);refresh();}
+    private void toggleAll(){boolean pause=wantsPause();for(SeasonDownload.Queue65 q:current.values())if(bulkTarget104(q.paused,pause))toggle(q);refresh();}
     private void cancel(SeasonDownload.Queue65 q){
         if(q==null||!canCancel(q))return;
         new SettingsDialog88.Builder(base.getContext()).setTitle(tr("إلغاء التنزيل؟","Cancel download?"))

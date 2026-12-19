@@ -1880,3 +1880,14 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   grouped states, stale-data notice, dynamic batch controls and themed cancel.
 - Existing transfers, queue journal, wait settings and subtitle policies are
   unchanged. See [DOWNLOAD_QUEUE_STAGE103.md](DOWNLOAD_QUEUE_STAGE103.md).
+
+## Stage 104: fix queue-wide pause/resume action
+
+- Stage 103 screenshot showed Pause all disabled with three active transfers
+  and one waiting. Both button availability and bulk dispatch selected the
+  inverse target (paused == pause). Use the same corrected predicate
+  (paused != pause) in both locations: pause unpaused items, resume held items.
+- Existing freshness, command cooldown, account/identity, pending/cancelling
+  guards and per-item native calls remain unchanged. No layout, scheduler,
+  data, playback, artwork, or theme changes. Local truth-table and patch
+  application checks; on-device pause/resume confirmation still required.
