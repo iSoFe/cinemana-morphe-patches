@@ -272,13 +272,13 @@ final class UnifiedSettings84 {
     private static void editSeek(Context c,Palette p,boolean ar,Runnable refresh){
         java.util.TreeSet<Integer> draft=new java.util.TreeSet<>(SeekChoices90.current(c));
         LinearLayout root=column(c),list=group(c,p);
-        TextView hint=text(c,ar?"خصص قائمة الثواني في الإعدادات العامة. القيمة المستخدمة حالياً تبقى ظاهرة إلى أن تختار غيرها.":"Customize the seconds offered in General settings. The active value remains visible until you select another.",14,p.muted);
+        TextView hint=text(c,ar?"تظهر هذه الخيارات في المشغل والإعدادات العامة. القيمة الحالية تبقى مؤقتاً حتى تختار غيرها.":"These choices appear in the player and General settings. The active value remains until you choose another.",14,p.muted);
         hint.setPadding(0,0,0,dp(c,10));root.addView(hint);
         LinearLayout add=line(c);add.setPadding(0,0,0,dp(c,8));root.addView(add);
         android.widget.EditText input=new android.widget.EditText(c);
         input.setSingleLine(true);input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2)});
-        input.setHint(ar?"1–60 ثانية":"1–60 seconds");input.setTextColor(p.ink);input.setHintTextColor(p.muted);
+        input.setHint(ar?"من 1 إلى 60 ثانية":"1–60 seconds");input.setTextColor(p.ink);input.setHintTextColor(p.muted);
         input.setBackgroundTintList(ColorStateList.valueOf(p.accent));add.addView(input,new LinearLayout.LayoutParams(0,-2,1));
         TextView plus=text(c,ar?"إضافة":"Add",16,p.accent);icon(plus,13,p.accent);
         plus.setPaddingRelative(dp(c,12),dp(c,12),dp(c,8),dp(c,12));plus.setFocusable(true);add.addView(plus);

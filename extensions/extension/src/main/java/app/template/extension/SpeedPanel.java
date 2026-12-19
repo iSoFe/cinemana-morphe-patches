@@ -102,7 +102,7 @@ public final class SpeedPanel {
     private static void open(final Activity activity, final ImageView button) {
         final Object player = PlayerSpeed.playerOf(button);
         if (player == null || !PlayerSpeed.resolve(player)) {
-            boolean arabic = "ar".equals(Locale.getDefault().getLanguage());
+            boolean arabic = "ar".equals(activity.getResources().getConfiguration().getLocales().get(0).getLanguage());
             Toast.makeText(activity, arabic
                     ? "\u0627\u0644\u062A\u062D\u0643\u0645 \u0628\u0627\u0644\u0633\u0631\u0639\u0629 \u063A\u064A\u0631 \u0645\u062A\u0648\u0641\u0631"
                     : "Speed control is not available", Toast.LENGTH_SHORT).show();

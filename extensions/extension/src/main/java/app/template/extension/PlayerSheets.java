@@ -20,7 +20,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Quality and subtitles buttons for the bottom row of the player.
@@ -182,7 +181,7 @@ public final class PlayerSheets {
 
     private static void toast(Activity activity, int kind) {
         try {
-            boolean arabic = "ar".equals(Locale.getDefault().getLanguage());
+            boolean arabic = "ar".equals(activity.getResources().getConfiguration().getLocales().get(0).getLanguage());
             String text;
             if (kind == SUBTITLES) {
                 text = arabic

@@ -1797,3 +1797,27 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   import atomicity, current-value preservation, backup round-trip, native
   preference isolation, Stage86/89 regression. Java syntax checked; actual
   Android build and device UI/seek test still needed. No service changes.
+
+## Stage 91 — synchronize native and modern player seek lists
+
+- User's Stage90 v1.54.0 APK and screenshots confirm custom choices are stored
+  but player seek submenu still uses original constants. APK disassembly proves
+  jb.Z already uses SeekChoices90; ld3.invoke independently builds eight native
+  rows via ed3.e. Replace only that verified block, with the existing bounded
+  choice policy and direct player's context. Both native fallback and modern
+  menu consume the same native rows. Retain user's chosen interval until
+  changed; for 3/5/10 with active 15, show 3/5/10/15 until selecting another.
+- Keep original labels, callbacks (ed3$e -> u10 -> n24.m), and selection
+  persistence. CinemanaPlayerView.m uses q10.n() * 1000 for actual seeking.
+  Mark selected row (stock ed3.e sets pl4.e=false unconditionally) via native
+  q10.n(). No new seek or database implementation.
+- Audit related options: all visible player/appearance/download/artwork
+  preference paths have consumers; legacy PLAYER_ACCENT intentionally ignored
+  since Stage89. Correct player menu/shortcut/HUD locale lookup to activity
+  locales, not system defaults; clear menu keepalive on detach. Clarify seek
+  editor help text and RTL range. Autoplay default and callbacks verified
+  against original native getter; no change. No server/deployment required.
+- Original and provided modified APK register/instruction checks passed,
+  Java syntax checks and stub JVM tests passed; full patch/Android build and
+  actual tablet tests still required. No download, quality, cache, or UI
+  redesign changes.

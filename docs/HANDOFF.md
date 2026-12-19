@@ -1,3 +1,17 @@
+# Stage 91 — player seek choices follow Stage90 settings
+
+Requires Stage90. Audit of user's v1.54.0 APK shows jb.Z patched correctly but
+ld3.invoke still builds the eight original seek rows. Stage91 guards exact
+5.3.3 list builder and row flag, uses saved choices through player's own
+context, retains active value until changed, invokes the original native
+ed3.e row creator and callback. Native and modern menus now share choices.
+Selected row marked via q10.n; native seeking uses same getter. Locale fixes
+for menu/shortcut/HUD; remove stale player menu keepalive when detached.
+Test 3/5/10 in both menus and select 3, measure ±3 s; verify selection after
+reopen, reset/restore, native fallback by disabling modern menu, language,
+12 choices scrolling. No server changes. JVM tests and APK structural checks
+passed; CI/device build not performed locally.
+
 # Stage 90 — settings icons and custom seek intervals
 
 Requires Stage89. Settings categories and chevrons share AccountLayout69

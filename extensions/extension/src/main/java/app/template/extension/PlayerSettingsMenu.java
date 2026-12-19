@@ -34,7 +34,6 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Redesigned player settings panel. It reads the items of the app's own settings sheet
@@ -241,12 +240,12 @@ public final class PlayerSettingsMenu {
         throw new NoSuchMethodException("invoke");
     }
 
-    private static boolean isArabic() {
-        return "ar".equals(Locale.getDefault().getLanguage());
+    private static boolean isArabic(Context context) {
+        return "ar".equals(context.getResources().getConfiguration().getLocales().get(0).getLanguage());
     }
 
-    private static String str(int key) {
-        boolean ar = isArabic();
+    private static String str(Context context, int key) {
+        boolean ar = isArabic(context);
         switch (key) {
             case L_SETTINGS:
                 return ar ? "\u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A" : "Settings";
@@ -344,7 +343,7 @@ public final class PlayerSettingsMenu {
 
         void toastUnavailable() {
             try {
-                Toast.makeText(activity, str(L_UNAVAILABLE), Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, str(activity, L_UNAVAILABLE), Toast.LENGTH_SHORT).show();
             } catch (Throwable ignored) {
             }
         }
@@ -372,7 +371,7 @@ public final class PlayerSettingsMenu {
             Object builder = callNoArg(controller, "getSettingsBottomSheetList");
             List<?> list = listOf(builder);
             if (list == null || list.isEmpty()) return false;
-            pages.add(new Page(str(L_SETTINGS), list, true));
+            pages.add(new Page(str(activity, L_SETTINGS), list, true));
 
             scrim = new FrameLayout(activity);
             scrim.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -447,6 +446,13 @@ public final class PlayerSettingsMenu {
                 }
             });
 
+            scrim.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) {}
+                @Override public void onViewDetachedFromWindow(View v) {
+                    handler.removeCallbacks(keepAlive);
+                    if (current == Menu.this) current = null;
+                }
+            });
             restartAutoHide(controller);
             activity.addContentView(scrim, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -523,11 +529,11 @@ public final class PlayerSettingsMenu {
             }
             if (zoom != null && !addTabs(zoom)) ordered.add(0, zoom);
             if (!ordered.isEmpty()) {
-                addLabel(str(L_PLAYBACK));
+                addLabel(str(activity, L_PLAYBACK));
                 addCard(ordered);
             }
             if (!switches.isEmpty()) {
-                addLabel(str(L_OPTIONS));
+                addLabel(str(activity, L_OPTIONS));
                 addCard(switches);
             }
         }
@@ -567,7 +573,7 @@ public final class PlayerSettingsMenu {
                 if (e.kind == KIND_OPTION) options.add(e);
             }
             if (options.size() < 2 || options.size() > 4) return false;
-            addLabel(str(L_DISPLAY));
+            addLabel(str(activity, L_DISPLAY));
             LinearLayout box = new LinearLayout(activity);
             box.setOrientation(LinearLayout.HORIZONTAL);
             box.setPadding(dp(4f), dp(4f), dp(4f), dp(4f));
@@ -804,10 +810,10 @@ public final class PlayerSettingsMenu {
 
         /** Short names for the rows: the app's own names are long and wrap to two lines. */
         String shortTitle(String title) {
-            if ("\u062A\u062E\u0637\u064A \u0627\u0644\u0645\u0634\u0627\u0647\u062F \u063A\u064A\u0631 \u0627\u0644\u0644\u0627\u0626\u0642\u0629".equals(title)) return isArabic() ? SHORT_AR[4] : SHORT_EN[4];
+            if ("\u062A\u062E\u0637\u064A \u0627\u0644\u0645\u0634\u0627\u0647\u062F \u063A\u064A\u0631 \u0627\u0644\u0644\u0627\u0626\u0642\u0629".equals(title)) return isArabic(activity) ? SHORT_AR[4] : SHORT_EN[4];
             for (int i = 0; i < SHORT_RES.length; i++) {
                 String t = resTitle(SHORT_RES[i]);
-                if (t != null && t.equals(title)) return isArabic() ? SHORT_AR[i] : SHORT_EN[i];
+                if (t != null && t.equals(title)) return isArabic(activity) ? SHORT_AR[i] : SHORT_EN[i];
             }
             return title;
         }
