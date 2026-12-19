@@ -805,14 +805,32 @@ public final class SeasonDownload {
         return out;
     }
     static final class Queue65 {
-        final Batch batch; final Job job; final String id,title,episode; final int season,percent; final int task; final String nativeState; final long bytes,total;
+        final Batch batch; final Job job; final String id,title,episode; final int season,percent; final int task; final String nativeState; final long bytes,total; final long measuredAt103; final int observedTask103;
         final boolean paused,cancelable,cancelling;
-        Queue65(Batch b,Job j){batch=b;job=j;id=j.id;task=0;nativeState=j.state==State.ACTIVE?j.nativeState:j.state.name();bytes=j.bytes;total=j.total;title=b.title;episode=j.number;season=b.season;percent=j.percent();paused=j.hold;cancelling=j.cancelRequested;cancelable=!j.terminal()&&!cancelling;}
+        Queue65(Batch b,Job j){batch=b;job=j;id=j.id;task=0;measuredAt103=-1;observedTask103=j.taskId==null?0:j.taskId;nativeState=j.state==State.ACTIVE?j.nativeState:j.state.name();bytes=j.bytes;total=j.total;title=b.title;episode=j.number;season=b.season;percent=j.percent();paused=j.hold;cancelling=j.cancelRequested;cancelable=!j.terminal()&&!cancelling;}
         Queue65(String id,String title,String season,String episode,String state,int task,long bytes,long total){
-            batch=null;job=null;this.id=id;this.title=title;this.episode=episode;this.season=integer(season);this.task=task;nativeState=state;this.bytes=bytes;this.total=total;
+            batch=null;job=null;measuredAt103=android.os.SystemClock.elapsedRealtime();this.id=id;this.title=title;this.episode=episode;this.season=integer(season);this.task=task;observedTask103=task;nativeState=state;this.bytes=bytes;this.total=total;
             percent=total>0?(int)Math.min(99,Math.max(0,100.0*bytes/total)):0;paused="PAUSED".equals(state)||"ERROR".equals(state)||"WARN".equals(state);cancelable=task!=0;cancelling=false;
         }
         private static int integer(String s){try{return Integer.parseInt(s);}catch(Exception e){return 0;}}
+        int metricTask103(){return observedTask103;}
+        boolean pending103(){return job!=null&&(job.pausePending||job.resumePending||job.resumeRequested);}
+        boolean sameControl103(Queue65 other){return other!=null&&id.equals(other.id)&&job==other.job&&metricTask103()==other.metricTask103();}
+        boolean toggleable103(){return !cancelling&&!pending103()&&(job!=null||task!=0);}
+        String status103(boolean ar){
+            if(cancelling||Downloads65.cancelling67(id))return ar?"جارٍ الإلغاء":"Cancelling";
+            if(job!=null&&job.pausePending)return ar?"جارٍ الإيقاف":"Pausing";
+            if(job!=null&&(job.resumePending||job.resumeRequested))return ar?"بانتظار الاستئناف":"Resuming";
+            if("RETRY".equals(nativeState)&&!paused)return ar?"إعادة المحاولة":"Retrying";
+            if("ERROR".equals(nativeState)||"WARN".equals(nativeState)||"RETRYABLE".equals(nativeState))return ar?"تحتاج إعادة محاولة":"Retry needed";
+            switch(phase101()){
+                case ACTIVE:return ar?"جارٍ التنزيل":"Downloading";
+                case PREPARING:return ar?"جارٍ التجهيز":"Preparing";
+                case WAITING:return ar?"قيد الانتظار":"Waiting";
+                case PAUSED:return description(ar);
+                default:return ar?"جارٍ التحقق":"Checking";
+            }
+        }
         DownloadPolicy101.Phase phase101(){return DownloadPolicy101.phase(nativeState,bytes,total,paused);}
         String description(boolean ar){
             if(cancelling||Downloads65.cancelling67(id))return ar?"جارٍ الإلغاء":"Cancelling";

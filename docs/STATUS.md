@@ -1873,3 +1873,10 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   direct downloads and downloaded subtitle preferences unchanged.
 - Local JVM and regression checks passed; Android APK/device verification
   pending. See [DOWNLOAD_PLAYER_STAGE102.md](DOWNLOAD_PLAYER_STAGE102.md).
+
+## Stage 103: tablet landscape queue dashboard
+
+- Recycled split queue panels, live read-only native byte-rate/ETA estimates,
+  grouped states, stale-data notice, dynamic batch controls and themed cancel.
+- Existing transfers, queue journal, wait settings and subtitle policies are
+  unchanged. See [DOWNLOAD_QUEUE_STAGE103.md](DOWNLOAD_QUEUE_STAGE103.md).
