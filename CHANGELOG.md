@@ -1,3 +1,9 @@
+## [1.56.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.55.0...v1.56.0) (2026-12-19)
+
+### ✨ New Features
+
+* **ui:** refine continue watching and direct native downloads (stage 98) ([1e514d1](https://github.com/iSoFe/cinemana-morphe-patches/commit/1e514d10a8278717a5bf550017468bcbf935fb66))
+
 ## [1.55.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.5...v1.55.0) (2026-12-19)
 
 ### ✨ New Features
