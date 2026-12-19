@@ -1,3 +1,9 @@
+## [1.57.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.56.1...v1.57.0) (2026-12-19)
+
+### ✨ New Features
+
+* **downloads:** direct episode downloads and safe waiting queue (stage 100) ([276470c](https://github.com/iSoFe/cinemana-morphe-patches/commit/276470cfefd32ffbc378f63530279f55ca88ed88))
+
 ## [1.56.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.56.0...v1.56.1) (2026-12-19)
 
 ### 🐛 Bug Fixes
