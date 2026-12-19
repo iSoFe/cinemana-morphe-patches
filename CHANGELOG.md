@@ -1,3 +1,9 @@
+## [1.59.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.58.1...v1.59.0) (2026-12-19)
+
+### ✨ New Features
+
+* **ui:** Astra identity on native branded main toolbar (stage 105) ([97c8a72](https://github.com/iSoFe/cinemana-morphe-patches/commit/97c8a72f75a92bd5eb0dacbbecc4f38cddc3c866))
+
 ## [1.58.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.58.0...v1.58.1) (2026-12-19)
 
 ### 🐛 Bug Fixes
