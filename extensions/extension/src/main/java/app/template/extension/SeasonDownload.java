@@ -13,6 +13,7 @@ import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.widget.*;
 import java.lang.reflect.*;
@@ -149,6 +150,147 @@ public final class SeasonDownload {
         if(value==null||String.valueOf(value).trim().isEmpty()||"0".equals(String.valueOf(value)))throw new IllegalStateException("missing user identity");
         return "user:"+value;
     }
+    // Stage98: authenticated home dependencies, exactly the q15 constructor used by native u15.
+    // Do not create a Fragment or start an activity; reuse the same API, DAO, mapper and user.
+    static void openShelf98(View anchor,Object homeVm,Object cases,Object model,String title,java.util.function.BooleanSupplier active)throws Exception{
+        if(!active.getAsBoolean()||!cls(P+"tu1").isInstance(homeVm)||field(homeVm,"i")!=cases||!cls(P+"ox4").isInstance(cases)||!cls(MODEL).isInstance(model))
+            throw new IllegalStateException("home dependencies");
+        String id=str(model,"nb"),kind=str(model,"kind");
+        if(id.isEmpty()||"0".equals(id)||(!"1".equals(kind)&&!"2".equals(kind)))throw new IllegalStateException("invalid item");
+        if(queued(id)||Downloads65.cancelling67(id)){shelfMessage98(anchor,"التنزيل موجود بالفعل","Download already exists");return;}
+        Object repo=construct(P+"q15",field(cases,"a"),field(cases,"d"),field(cases,"c"),field(cases,"e"),cases,field(cases,"b"),field(homeVm,"k"));
+        if(!cls(P+"q15").isInstance(repo)||field(repo,"f")!=field(cases,"b"))throw new IllegalStateException("account mismatch");
+        String account=user(repo);if("guest".equals(account))return;
+        new ShelfPicker98(anchor,repo,model,title,account,active).show();
+    }
+    private static boolean shelfArabic98(View v){return "ar".equals(v.getResources().getConfiguration().getLocales().get(0).getLanguage());}
+    private static void shelfMessage98(View v,String ar,String en){toast(v.getContext(),shelfArabic98(v)?ar:en);}
+    // null DB result is the only proof of idle. Kotlin failure, timeout and unknown
+    // values are NOT idle; no transfer is requested in those cases.
+    private static void idle98(String id,java.util.function.Consumer<Boolean> callback){
+        AtomicBoolean done=new AtomicBoolean();
+        java.util.function.Consumer<Object> result=o->{
+            if(done.compareAndSet(false,true))MAIN.post(()->{
+                boolean idle=false;
+                try{if(o!=null)invokeStatic(P+"j96","i",o);idle=o==null;}catch(Throwable ignored){}
+                callback.accept(idle);
+            });
+        };
+        try{
+            Object dao=invokeStatic(P+"vy0","b");Class<?> cont=cls(P+"ud0");
+            Object continuation=Proxy.newProxyInstance(cont.getClassLoader(),new Class[]{cont},(p,m,args)->{
+                if(m.getName().equals("a"))return staticField(P+"s21","r");
+                if(m.getName().equals("i")){result.accept(args[0]);return null;}
+                return objectMethod(p,m,args);
+            });
+            Object value=invoke(dao,"e",id,continuation);
+            if(value!=staticField(P+"te0","r"))result.accept(value);
+        }catch(Throwable ignored){if(done.compareAndSet(false,true))MAIN.post(()->callback.accept(false));}
+        MAIN.postDelayed(()->{if(done.compareAndSet(false,true))callback.accept(false);},12000L);
+    }
+    private static final class Choice98 {
+        final String resolution,name,label;final int height;
+        Choice98(Object q){
+            resolution=str(q,"resolution");name=str(q,"name");height=SeasonDownloadPolicy.height(resolution,name);
+            String raw=resolution.isEmpty()?name:resolution;
+            label=raw.matches("[0-9]{3,4}")?raw+"p":raw;
+        }
+        boolean same(Object q){return ContinueShelf98.exactQuality(resolution,name,str(q,"resolution"),str(q,"name"),str(q,"url"));}
+    }
+    private static final class ShelfPicker98{
+        final View anchor;final Object repo,model;final String id,title,account;
+        final java.util.function.BooleanSupplier active;final Context ctx;final boolean ar;
+        PopupWindow popup;LinearLayout list;Hydration request;boolean closed;ViewTreeObserver.OnPreDrawListener observer;
+        View.OnAttachStateChangeListener detach;long lastCheck;
+        ShelfPicker98(View a,Object r,Object m,String title,String account,java.util.function.BooleanSupplier active){
+            anchor=a;repo=r;model=m;id=str(m,"nb");this.title=title;this.account=account;this.active=active;ctx=a.getContext();ar=shelfArabic98(a);
+        }
+        boolean valid(){
+            try{return !closed&&active.getAsBoolean()&&account.equals(user(repo));}catch(Throwable e){return false;}
+        }
+        void show(){
+            list=new LinearLayout(ctx);list.setOrientation(LinearLayout.VERTICAL);
+            list.setPadding(dp(ctx,8),dp(ctx,5),dp(ctx,8),dp(ctx,5));list.setBackground(ContinueShelf97.card(ctx));
+            ScrollView scroll=new ScrollView(ctx);scroll.setVerticalScrollBarEnabled(false);scroll.addView(list);
+            popup=new PopupWindow(scroll,dp(ctx,180),-2,true);
+            popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));popup.setOutsideTouchable(true);popup.setElevation(dp(ctx,8));
+            popup.setOnDismissListener(()->{closed=true;if(request!=null)request.cancel();
+                if(observer!=null&&anchor.getViewTreeObserver().isAlive())anchor.getViewTreeObserver().removeOnPreDrawListener(observer);
+                observer=null;if(detach!=null)anchor.removeOnAttachStateChangeListener(detach);detach=null;});
+            row(ar?"جارٍ جلب الجودات…":"Loading qualities…",null,false);
+            popup.showAsDropDown(anchor,0,dp(ctx,5),Gravity.END);
+            if(!popup.isShowing())return;
+            observer=()->{long now=now();if(now-lastCheck>=250){lastCheck=now;if(!valid())popup.dismiss();}return true;};
+            anchor.getViewTreeObserver().addOnPreDrawListener(observer);
+            detach=new View.OnAttachStateChangeListener(){
+                @Override public void onViewAttachedToWindow(View v){}
+                @Override public void onViewDetachedFromWindow(View v){popup.dismiss();}
+            };anchor.addOnAttachStateChangeListener(detach);
+            idle98(id,idle->{
+                if(!valid()){popup.dismiss();return;}
+                if(!idle||queued(id)||Downloads65.cancelling67(id)){fail(ar?"التنزيل موجود أو تعذر التحقق":"Download exists or could not be verified");return;}
+                load();
+            });
+        }
+        void row(String label,Runnable action,boolean suggested){
+            TextView t=new TextView(ctx);t.setText(label);t.setGravity(Gravity.CENTER);t.setTextSize(14);
+            t.setTextColor(suggested?Appearance85.accent(0xff82c8f2):Appearance85.color(0xfff1f4f7,Appearance85.INK));
+            list.addView(t,new LinearLayout.LayoutParams(-1,dp(ctx,44)));
+            if(action!=null)t.setOnClickListener(v->action.run());
+        }
+        void fail(String label){if(valid()){list.removeAllViews();row(label,()->popup.dismiss(),false);}}
+        void load(){
+            Hydration h=new Hydration();request=h;
+            h.worker=new Thread(()->{
+                try{
+                    if(h.cancelled.get())return;
+                    Object source=invoke(repo,"a",id);
+                    Object success=consumer(o->{if(h.claim())MAIN.post(()->displayChoices(field(o,"b")));});
+                    Object error=consumer(o->{if(h.claim())MAIN.post(()->fail(ar?"تعذر جلب الجودات":"Could not load qualities"));});
+                    if(!h.cancelled.get())h.attach(invoke(source,"k",success,error));
+                }catch(Throwable e){if(h.claim())MAIN.post(()->fail(ar?"تعذر جلب الجودات":"Could not load qualities"));}
+            },"Cinemana-shelf98-qualities");
+            h.worker.setDaemon(true);h.worker.start();
+            MAIN.postDelayed(()->{if(valid()&&!h.done.get()){h.cancel();fail(ar?"انتهت مهلة الجودات":"Quality request timed out");}},20000L);
+        }
+        void displayChoices(Object raw){
+            if(!valid())return;
+            List<Choice98> options=new ArrayList<>();Set<String> seen=new HashSet<>();
+            if(raw instanceof Collection)for(Object q:(Collection<?>)raw){
+                Choice98 choice=new Choice98(q);
+                if(!str(q,"videoUrl").isEmpty()&&!choice.label.isEmpty()&&seen.add(choice.resolution+"\u0000"+choice.name))options.add(choice);
+            }
+            if(options.isEmpty()){fail(ar?"لا توجد جودات":"No qualities available");return;}
+            list.removeAllViews();
+            row(ar?"اختر الجودة":"Choose quality",null,false);
+            int prefer=Settings86.downloadPreference(ctx);
+            for(Choice98 choice:options){
+                String label=choice.label;
+                for(Choice98 other:options)if(other!=choice&&other.label.equals(label)&&!choice.name.isEmpty()){label+=" ("+choice.name+")";break;}
+                row(label+(choice.height==prefer&&prefer>0?"  ✓":""),()->choose(choice),choice.height==prefer&&prefer>0);
+            }
+            popup.update(dp(ctx,180),Math.min(dp(ctx,44*(options.size()+1)+10),dp(ctx,300)));
+        }
+        void choose(Choice98 selected){
+            if(!valid())return;
+            try{
+                if(queued(id)||Downloads65.cancelling67(id)){popup.dismiss();shelfMessage98(anchor,"التنزيل موجود بالفعل","Download already exists");return;}
+                if(!allowed(ctx)){popup.dismiss();invokeStatic(P+"wt2","l",ctx);shelfMessage98(anchor,"اسمح بالتنزيل في الخلفية ثم أعد المحاولة","Allow background downloads, then retry");return;}
+                // Reuse the same scheduler/native registration as seasons, not a second downloader.
+                // Isolated key allows a different episode of an already queued season.
+                String k="shelf98:"+id;
+                if(BATCHES.containsKey(k))return;
+                Batch b=new Batch(ctx.getApplicationContext(),repo,k,Math.max(0,num(str(model,"season"))),title,
+                    Collections.singletonList(model),selected.height,account);
+                b.shelf98=selected;
+                BATCHES.put(k,b);popup.dismiss();startScheduler();
+                if(selected.height>0)Settings86.rememberDownload(ctx,selected.height);
+                shelfMessage98(anchor,"أضيف إلى التنزيلات","Added to downloads");
+                event("Stage98 shelf single item queued");
+            }catch(Throwable e){popup.dismiss();shelfMessage98(anchor,"تعذر تجهيز التنزيل","Download unavailable");log(ctx,"shelf98 enqueue",e);}
+        }
+    }
+
     private SeasonDownload() {}
 
     static void bind(View root, Object binding, Object model) {
@@ -567,7 +709,8 @@ public final class SeasonDownload {
                     if(m.getName().equals("apply")){
                         Object[] values=(Object[])args[0];
                         Object model=field(values[0],"b"),transcodes=field(values[1],"b");
-                        if(!cls(MODEL).isInstance(model)||!l.id.equals(str(model,"nb"))||!"2".equals(str(model,"kind")))
+                        if(!cls(MODEL).isInstance(model)||!l.id.equals(str(model,"nb"))||
+                            !(l.batch.shelf98==null?"2":str(l.job.episode,"kind")).equals(str(model,"kind")))
                             throw new IllegalStateException("metadata identity mismatch");
                         List<Object> out=new ArrayList<>();
                         if(transcodes instanceof Collection)for(Object q:(Collection<?>)transcodes){
@@ -600,6 +743,19 @@ public final class SeasonDownload {
         request.worker.setDaemon(true);request.worker.start();
     }
     private static void ready(Launch l,Object model){
+        if(l.batch.shelf98!=null){
+            if(pending!=l||!enrolled(l.batch)||l.job.state!=State.PREPARING)return;
+            if(!l.batch.canStart()){l.batch.error(l.job,"تعذر التحقق من الحساب أو صلاحية التنزيل",null);return;}
+            idle98(l.id,idle->{
+                if(pending!=l||!enrolled(l.batch)||l.job.state!=State.PREPARING)return;
+                if(!idle||Downloads65.cancelling67(l.id)){l.batch.error(l.job,"التنزيل موجود أو تعذر التحقق",null);return;}
+                readyNative(l,model);
+            });
+            return;
+        }
+        readyNative(l,model);
+    }
+    private static void readyNative(Launch l,Object model){
         if(pending!=l||!enrolled(l.batch)||l.job.state!=State.PREPARING){if(l.hydration!=null)l.hydration.cancel();return;}
         Batch b=l.batch;Job j=l.job;
         try{
@@ -609,7 +765,12 @@ public final class SeasonDownload {
             Object list=field(model,"qualities");
             if(list instanceof Collection)for(Object q:(Collection<?>)list){
                 int h=SeasonDownloadPolicy.height(str(q,"resolution"),str(q,"name"));
-                if(!str(q,"url").isEmpty()&&SeasonDownloadPolicy.better(h,height,b.wanted)){height=h;best=q;}
+                if(b.shelf98!=null){
+                    if(b.shelf98.same(q)){
+                        if(best!=null&&!str(best,"url").equals(str(q,"url"))){b.error(j,"الجودة غير محددة",null);return;}
+                        height=h;best=q;
+                    }
+                }else if(!str(q,"url").isEmpty()&&SeasonDownloadPolicy.better(h,height,b.wanted)){height=h;best=q;}
             }
             if(best==null){b.error(j,"لا توجد جودة مناسبة",null);return;}
             event(b.tag(j)+" hydrated qualities="+((Collection<?>)list).size()+" chosen="+height+"p collection="+(nonnegative(field(model,"downloadCollectionID"))>0)+" subtitles="+(field(model,"subtitles") instanceof Collection?((Collection<?>)field(model,"subtitles")).size():0));
@@ -743,6 +904,7 @@ public final class SeasonDownload {
         final Context ctx; final Object repo; final String key,title,owner;
         final int serial,season,wanted; final List<Job> jobs=new ArrayList<>();
         boolean stopped,finished;
+        Choice98 shelf98; // non-null only for an explicitly selected single home item
         String blocked="";
         Dialog dialog; TextView summary,percentage,stopAction; Meter overall;
         Batch(Context c,Object repository,String k,int s,String name,List<Object> items,int q,String account){
@@ -845,7 +1007,7 @@ public final class SeasonDownload {
         void pollFailure(Job j,Throwable e){
             if(e!=null)log(ctx,"poll "+j.number,e);
             j.controlError="تعذر التحقق مؤقتاً";
-            if(j.state==State.CHECKING){if(j.cancelRequested){cancelled67(j);return;}j.state=State.WAITING;}
+            if(j.state==State.CHECKING){if(j.cancelRequested){cancelled67(j);return;}if(shelf98!=null){error(j,"تعذر التحقق من التنزيل",null);return;}j.state=State.WAITING;}
             refresh();
         }
         void cancelled67(Job j){
@@ -883,6 +1045,7 @@ public final class SeasonDownload {
                 }
                 return;
             }
+            if(shelf98!=null&&j.state==State.CHECKING){error(j,"التنزيل موجود بالفعل",null);return;}
             if(!clsUnchecked(P+"pw0",record)){pollFailure(j,null);return;}
             Object s=field(record,"z");String nativeState=s instanceof Enum?((Enum<?>)s).name():"UNKNOWN";
             if(!j.seen||!nativeState.equals(j.lastDbState))event(tag(j)+" native DB "+nativeState);
@@ -1049,7 +1212,13 @@ public final class SeasonDownload {
         void finish(){
             if(!enrolled(this))return;
             finished=true;BATCHES.remove(key);event("finished batch="+serial);int completed=0;for(Job j:jobs){release(j);if(j.state==State.DONE)completed++;}
-            refresh();toast(ctx,"اكتمل "+completed+" من "+jobs.size()+" حلقة");
+            refresh();
+            if(shelf98!=null){
+                boolean ar="ar".equals(ctx.getResources().getConfiguration().getLocales().get(0).getLanguage());
+                Job j=jobs.get(0);
+                if(j.state==State.DONE)toast(ctx,ar?"اكتمل التنزيل":"Download complete");
+                else if(j.state==State.ERROR)toast(ctx,ar?j.error:"Download unavailable; check Downloads");
+            }else toast(ctx,"اكتمل "+completed+" من "+jobs.size()+" حلقة");
         }
         static String mb(long size){return String.format(Locale.US,"%.1f MB",size/1048576.0);}
     }

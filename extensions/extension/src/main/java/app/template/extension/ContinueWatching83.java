@@ -36,13 +36,7 @@ public final class ContinueWatching83 {
     private static final String MODEL = "com.shabakaty.cinemana.domain.models.local.VideoModel";
     private static final String ROW = "morphe83_continue_row", BUTTON = "morphe83_continue_button";
     private static final int LIMIT = 24;
-    private static final String HIDDEN="hidden97", UNDO="morphe97_continue_undo";
-    private static PendingDownload download97; // main thread, short-lived, never persisted
-    private static final class PendingDownload {
-        final String scope,key,id; final java.lang.ref.WeakReference<View> window; final int tab; final long until=android.os.SystemClock.uptimeMillis()+8000L;
-        boolean waiting;
-        PendingDownload(String scope,Entry e,View card){this.scope=scope;key=e.key;id=e.id;window=new java.lang.ref.WeakReference<>(card.getRootView());tab=selectedTab(card);}
-    }
+    private static final String HIDDEN="hidden97";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final java.util.WeakHashMap<TextView, Detail> DETAILS = new java.util.WeakHashMap<>();
@@ -234,7 +228,7 @@ public final class ContinueWatching83 {
             boolean supported=landscape(slider)&&Preferences84.enabled(app,Preferences84.Option.HOME_CONTINUE);
             if(!supported||scope.isEmpty()||!scope.equals(HOME_OWNER.get(parent))){
                 if(old!=null)old.setVisibility(View.GONE);
-                View undo=parent.findViewWithTag(UNDO);if(undo!=null)parent.removeView(undo);
+                ShelfNotice98.dismiss(parent);
             }
             HOME_OWNER.put(parent,scope);
             IO.execute(() -> {
@@ -336,24 +330,40 @@ public final class ContinueWatching83 {
             card.addView(picture,new LinearLayout.LayoutParams(-1,h));
             LinearLayout labels=new LinearLayout(ctx);labels.setOrientation(LinearLayout.VERTICAL);
             labels.setPadding(dp(parent,4),dp(parent,4),dp(parent,4),dp(parent,1));
+            LinearLayout titleRow=new LinearLayout(ctx);titleRow.setGravity(Gravity.CENTER_VERTICAL);
             TextView name=text(parent,e.name(arabic),14,0xfff1f4f7,true);
-            labels.addView(name,new LinearLayout.LayoutParams(-1,-2));
-            long mins=(e.total-e.pos+59999)/60000;
-            String episode="2".equals(e.kind)? (arabic?"م "+e.season+" · ح "+e.episode+" · ":"S"+e.season+" E"+e.episode+" · "):"";
-            LinearLayout bottom=new LinearLayout(ctx);bottom.setGravity(Gravity.CENTER_VERTICAL);
-            TextView meta=text(parent,episode+(arabic?"متبقي "+mins+" د":mins+"m left"),12,0xffa5b3bf,false);
-            meta.setSingleLine(false);meta.setMaxLines(2);meta.setEllipsize(TextUtils.TruncateAt.END);
-            bottom.addView(meta,new LinearLayout.LayoutParams(0,-2,1));
-            TextView options=text(parent,"•••",15,0xffa5b3bf,true);options.setGravity(Gravity.CENTER);
+            name.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            titleRow.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+            View options=new ShelfNotice98.More(ctx);
             options.setContentDescription(arabic?"خيارات "+e.name(arabic):"Options for "+e.name(arabic));
-            bottom.addView(options,new LinearLayout.LayoutParams(dp(parent,36),dp(parent,36)));
+            titleRow.addView(options,new LinearLayout.LayoutParams(dp(parent,32),dp(parent,36)));
+            labels.addView(titleRow,new LinearLayout.LayoutParams(-1,-2));
+            long mins=(e.total-e.pos+59999)/60000;
+            boolean tv="2".equals(e.kind);
+            String episode=arabic?"م "+e.season+"  ح "+e.episode:"S"+e.season+" E"+e.episode;
+            String remaining=arabic?"متبقي "+mins+" د":mins+"m left";
+            LinearLayout bottom=new LinearLayout(ctx);bottom.setGravity(Gravity.CENTER_VERTICAL);
+            boolean separate=tv&&ContinueShelf98.twoLines(size,usable,ctx.getResources().getConfiguration().fontScale);
+            bottom.setOrientation(separate?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
+            if(tv){
+                TextView ep=text(parent,episode,12,0xffa5b3bf,false);
+                ep.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);ep.setTextDirection(arabic?View.TEXT_DIRECTION_RTL:View.TEXT_DIRECTION_LTR);
+                fitMeta98(ep);
+                bottom.addView(ep,new LinearLayout.LayoutParams(separate?-1:0,-2,separate?0:1));
+            }
+            TextView meta=text(parent,remaining,12,0xffa5b3bf,false);
+            meta.setGravity((separate||!tv?Gravity.START:Gravity.END)|Gravity.CENTER_VERTICAL);
+            meta.setTextDirection(arabic?View.TEXT_DIRECTION_RTL:View.TEXT_DIRECTION_LTR);fitMeta98(meta);
+            bottom.addView(meta,new LinearLayout.LayoutParams(separate||!tv?-1:0,-2,separate||!tv?0:1.45f));
+            bottom.setPadding(0,0,0,dp(parent,4));
             labels.addView(bottom,new LinearLayout.LayoutParams(-1,-2));card.addView(labels,new LinearLayout.LayoutParams(-1,-2));
             options.setOnClickListener(v->{
                 if(!VisibleWork96.visible(card)||!card.isEnabled()||!scope.equals(owner(c)))return;
                 showCardMenu(options,arabic,e,which->{
                     if(!VisibleWork96.visible(card)||!card.isEnabled()||!scope.equals(owner(c)))return;
                     if(which==2)hideEntry(parent,dots,f,c,scope,e);
-                    else openEntry(card,f,c,scope,e,which==1?2:1);
+                    else if(which==1)openDownload98(options,card,f,c,scope,e);
+                    else openEntry(card,f,c,scope,e,1);
                 });
             });
             card.setOnClickListener(v->openEntry(card,f,c,scope,e,0));
@@ -366,8 +376,8 @@ public final class ContinueWatching83 {
     private interface MenuChoice97 { void select(int which); }
     private static void showCardMenu(View anchor,boolean arabic,Entry e,MenuChoice97 choose){
         Context ctx=anchor.getContext();
-        String[] items=arabic?new String[]{"عرض التفاصيل","1".equals(e.kind)?"تنزيل الفيلم":"تنزيل الحلقة","إزالة من متابعة المشاهدة"}
-            :new String[]{"View details","1".equals(e.kind)?"Download movie":"Download episode","Remove from Continue watching"};
+        String[] items=arabic?new String[]{"عرض التفاصيل","1".equals(e.kind)?"تنزيل الفيلم":"تنزيل الحلقة","إزالة"}
+            :new String[]{"View details","1".equals(e.kind)?"Download movie":"Download episode","Remove"};
         try{
             LinearLayout menu=new LinearLayout(ctx);menu.setOrientation(LinearLayout.VERTICAL);
             menu.setLayoutDirection(arabic?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
@@ -392,18 +402,27 @@ public final class ContinueWatching83 {
                 .setNegativeButton(arabic?"إلغاء":"Cancel",null).show();
         }
     }
-    // mode=0 preserves native Watch route; mode=1 details only; mode=2 opens the
-    // details page and delegates to the exact native individual download button if safe.
+    private static void fitMeta98(TextView t){
+        t.setSingleLine(true);t.setHorizontallyScrolling(false);
+        if(android.os.Build.VERSION.SDK_INT>=26)t.setAutoSizeTextTypeUniformWithConfiguration(10,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+    }
+    // Native navigation is unchanged for Watch and Details; Download never navigates.
     private static void openEntry(View card,Object f,Object c,String scope,Entry e,int mode){
         try{
             if(!VisibleWork96.visible(card)||!card.isEnabled()||!scope.equals(owner(c)))return;
             Object model=e.navigationModel(f);
-            download97=mode==2?new PendingDownload(scope,e,card):null;
-            if(mode==2){PendingDownload pending=download97;MAIN.postDelayed(()->{if(download97==pending){download97=null;
-                if(scope.equals(owner(c)))android.widget.Toast.makeText(card.getContext(),ar(card)?"استخدم زر تنزيل الحلقة أو الفيلم من التفاصيل":"Use the native download button in details",android.widget.Toast.LENGTH_LONG).show();}},8100L);}
             card.setEnabled(false);
             call(f,mode==0?"P":"a",new Class<?>[]{type(f,MODEL),View.class},model,card);
-        }catch(Throwable err){download97=null;card.setEnabled(true);log(card,"home open",err);}
+        }catch(Throwable err){card.setEnabled(true);log(card,"home open",err);}
+    }
+    private static void openDownload98(View anchor,View card,Object f,Object c,String scope,Entry e){
+        try{
+            int tab=selectedTab(card);View window=card.getRootView();
+            java.util.function.BooleanSupplier active=()->tab!=0&&selectedTab(card)==tab&&window==card.getRootView()
+                    &&VisibleWork96.visible(card)&&scope.equals(owner(c));
+            if(!active.getAsBoolean())return;
+            SeasonDownload.openShelf98(anchor,call(f,"c2"),c,e.navigationModel(f),e.name(ar(card)),active);
+        }catch(Throwable err){log(card,"home download98",err);android.widget.Toast.makeText(card.getContext(),ar(card)?"تعذر تجهيز التنزيل":"Download unavailable",0).show();}
     }
     private static void hideEntry(LinearLayout parent,View dots,Object f,Object c,String scope,Entry e){
         Context app=parent.getContext().getApplicationContext();
@@ -427,31 +446,18 @@ public final class ContinueWatching83 {
         });
     }
     private static void showUndo(LinearLayout parent,View dots,Object f,Object c,String scope,Entry e,String stamp){
-        View old=parent.findViewWithTag(UNDO);if(old!=null)parent.removeView(old);
-        if(dots.getParent()!=parent)return;
-        boolean arabic=ar(parent);Context app=parent.getContext().getApplicationContext();
-        LinearLayout bar=new LinearLayout(parent.getContext());bar.setTag(UNDO);bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setLayoutDirection(arabic?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
-        bar.setPadding(dp(parent,12),dp(parent,5),dp(parent,12),dp(parent,5));
-        TextView title=text(parent,arabic?"تمت الإزالة من متابعة المشاهدة":"Removed from Continue watching",13,0xfff1f4f7,false);
-        bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        TextView undo=text(parent,arabic?"تراجع":"Undo",14,0xfff1f4f7,true);
-        undo.setTextColor(Appearance85.accent(0xff82c8f2));undo.setGravity(Gravity.CENTER);
-        bar.addView(undo,new LinearLayout.LayoutParams(dp(parent,80),dp(parent,44)));
-        parent.addView(bar,parent.indexOfChild(dots)+1,new LinearLayout.LayoutParams(-1,-2));
-        undo.setOnClickListener(v->{
-            if(bar.getParent()==parent)parent.removeView(bar);
-            IO.execute(()->{
-                try{
-                    if(!scope.equals(owner(c)))return;
-                    LinkedHashMap<String,String> idx=index(app,scope);
-                    JSONObject h=hidden(app),item=h.optJSONObject(e.key);
-                    if(item!=null&&stamp.equals(item.optString("stamp"))){h.remove(e.key);saveHidden(app,h,idx);}
-                    MAIN.post(()->{if(parent.isAttachedToWindow()&&scope.equals(owner(c)))homeResume(f);});
-                }catch(Throwable ignored){}
-            });
-        });
-        bar.postDelayed(()->{if(bar.getParent()==parent)parent.removeView(bar);},7000L);
+        Context app=parent.getContext().getApplicationContext();
+        int tab=selectedTab(parent);View window=parent.getRootView();
+        ShelfNotice98.show(parent,ar(parent),()->tab!=0&&tab==selectedTab(parent)&&window==parent.getRootView()
+                &&VisibleWork96.visible(parent)&&scope.equals(owner(c)),()->IO.execute(()->{
+            try{
+                if(!scope.equals(owner(c)))return;
+                LinkedHashMap<String,String> idx=index(app,scope);
+                JSONObject h=hidden(app),item=h.optJSONObject(e.key);
+                if(item!=null&&stamp.equals(item.optString("stamp"))){h.remove(e.key);saveHidden(app,h,idx);}
+                MAIN.post(()->{if(parent.isAttachedToWindow()&&scope.equals(owner(c)))homeResume(f);});
+            }catch(Throwable ignored){}
+        }));
     }
     private static int selectedTab(View view){
         try{
@@ -459,61 +465,6 @@ public final class ContinueWatching83 {
             View nav=key==0?null:view.getRootView().findViewById(key);
             return nav==null?0:((Number)call(nav,"getSelectedItemId")).intValue();
         }catch(Throwable ignored){return 0;}
-    }
-    private static boolean pendingTarget(PendingDownload p,View root){
-        return p.tab!=0&&p.tab==selectedTab(root)&&p.window.get()==root.getRootView()
-            &&DetailsBars.foreground97(root)&&root.hasWindowFocus();
-    }
-    private static boolean queued97(String id){
-        for(SeasonDownload.Queue65 q:SeasonDownload.queue65())if(id.equals(q.id))return true;
-        return Downloads65.cancelling67(id);
-    }
-    private static View exactDownload(View root,String id,boolean movie){
-        int key=root.getResources().getIdentifier(movie?"video_info_download":"episode_download","id",root.getContext().getPackageName());
-        if(key==0)return null;
-        return exactDownload(root,key,id);
-    }
-    private static View exactDownload(View view,int key,String id){
-        if(view.getId()==key&&view.getClass().getName().equals(P+"views.DownloadButton")){
-            try{if(id.equals(call(view,"getExternalId"))&&VisibleWork96.visible(view)&&view.isEnabled()&&view.hasOnClickListeners()
-                    &&field(view,"H").get(view)==null&&view.getGlobalVisibleRect(new android.graphics.Rect()))return view;}catch(Throwable ignored){}
-        }
-        if(view instanceof ViewGroup){
-            ViewGroup g=(ViewGroup)view;
-            for(int i=0;i<g.getChildCount();i++){View hit=exactDownload(g.getChildAt(i),key,id);if(hit!=null)return hit;}
-        }
-        return null;
-    }
-    // No invented quality, no transfer call, no auto-click of an active/downloaded item.
-    // Native individual download must bind the exact requested episode and be idle.
-    private static void maybeDownload(View root,Object f,Object c,String scope){
-        PendingDownload p=download97;
-        if(p==null)return;
-        if(!p.scope.equals(scope)){download97=null;return;}
-        if(android.os.SystemClock.uptimeMillis()>p.until)return;
-        try{
-            Object m=call(f,"j2");
-            if(!p.key.equals(group(m))||!p.id.equals(str(m,"nb"))||!pendingTarget(p,root))return;
-            if(p.waiting)return;
-            p.waiting=true;
-            root.postDelayed(()->{
-                p.waiting=false;
-                if(download97!=p)return;
-                try{
-                    Object current=call(f,"j2");
-                    if(!p.scope.equals(owner(c))||!p.id.equals(str(current,"nb"))||
-                        !p.key.equals(group(current))||!pendingTarget(p,root)){download97=null;return;}
-                    View button=queued97(p.id)?null:exactDownload(root,p.id,"1".equals(str(current,"kind")));
-                    if(button!=null){
-                        download97=null;
-                        if(button.performClick())return;
-                    }
-                    if(download97==p&&android.os.SystemClock.uptimeMillis()<p.until){maybeDownload(root,f,c,scope);return;}
-                    download97=null;
-                    android.widget.Toast.makeText(root.getContext(),ar(root)?"استخدم زر تنزيل الحلقة أو الفيلم من التفاصيل":"Use the native episode or movie download button in details",android.widget.Toast.LENGTH_LONG).show();
-                }catch(Throwable ignored){download97=null;}
-            },300L);
-        }catch(Throwable ignored){download97=null;}
     }
     private static final class Detail {
         final CharSequence original; Object ticket; String scope="",key=""; Entry entry;
@@ -548,7 +499,6 @@ public final class ContinueWatching83 {
             TextView b=(TextView)v;Detail d=DETAILS.get(b);if(d==null)return;
             Object f=fragment(root);if(f==null||!type(f,P+"d15").isInstance(f))return;
             Object c=cases(f);String scope=owner(c),key=group(call(f,"j2"));
-            maybeDownload(root,f,c,scope);
             boolean changed=!scope.equals(d.scope)||!key.equals(d.key);
             if(changed){d.entry=null;d.loading=false;d.lastRead=0;b.setText(d.original);}
             d.scope=scope;d.key=key;d.fragment=new java.lang.ref.WeakReference<>(f);
