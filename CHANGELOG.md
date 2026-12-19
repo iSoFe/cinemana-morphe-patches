@@ -1,3 +1,9 @@
+## [1.54.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.4...v1.54.5) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **performance:** lifecycle hygiene and file-only diagnostics (stage 96) ([4dbde0d](https://github.com/iSoFe/cinemana-morphe-patches/commit/4dbde0d793b81e296c6eb3bcebd153ed09e08bac))
+
 ## [1.54.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.3...v1.54.4) (2026-12-19)
 
 ### 🐛 Bug Fixes
