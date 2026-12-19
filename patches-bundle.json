@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T12:20:14",
-  "description": "## [1.55.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.5...v1.55.0) (2026-12-19)\n\n### ✨ New Features\n\n* **ui:** refine episode and continue watching cards (stage 97) ([a08e100](https://github.com/iSoFe/cinemana-morphe-patches/commit/a08e100bda5d87ee250a72a7960b84c2b99fb0bc))",
-  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.55.0/patches-1.55.0.mpp",
+  "created_at": "2026-12-19T13:17:49",
+  "description": "## [1.56.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.55.0...v1.56.0) (2026-12-19)\n\n### ✨ New Features\n\n* **ui:** refine continue watching and direct native downloads (stage 98) ([1e514d1](https://github.com/iSoFe/cinemana-morphe-patches/commit/1e514d10a8278717a5bf550017468bcbf935fb66))",
+  "download_url": "https://github.com/iSoFe/cinemana-morphe-patches/releases/download/v1.56.0/patches-1.56.0.mpp",
   "signature_download_url": "",
-  "version": "1.55.0"
+  "version": "1.56.0"
 }
