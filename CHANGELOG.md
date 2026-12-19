@@ -1,3 +1,9 @@
+## [1.54.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.0...v1.54.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **player:** synchronize seek choices and selection (stage 91) ([970a100](https://github.com/iSoFe/cinemana-morphe-patches/commit/970a1008058d843875cfdffa2d4770bb044193ee))
+
 ## [1.54.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.53.0...v1.54.0) (2026-12-19)
 
 ### ✨ New Features
