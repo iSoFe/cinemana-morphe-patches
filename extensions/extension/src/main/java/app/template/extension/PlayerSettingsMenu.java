@@ -94,6 +94,7 @@ public final class PlayerSettingsMenu {
     }
 
     private static void tryWire(final Activity activity, final int attempt) {
+        if(activity==null||activity.isFinishing()||activity.isDestroyed())return;
         boolean found = false;
         try {
             found = wire(activity);
@@ -101,12 +102,8 @@ public final class PlayerSettingsMenu {
         }
         boolean again = found ? attempt < 6 : attempt < MAX_ATTEMPTS;
         if (again) {
-            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    tryWire(activity, attempt + 1);
-                }
-            }, found ? 700L : 250L);
+            final java.lang.ref.WeakReference<Activity> pending = new java.lang.ref.WeakReference<>(activity);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> tryWire(pending.get(), attempt + 1), found ? 700L : 250L);
         }
     }
 

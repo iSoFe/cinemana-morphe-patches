@@ -317,13 +317,25 @@ public final class Downloads65 {
     private static void highlight(LinearLayout capsule,int selected){for(int i=0;i<3;i++){View g=capsule.getChildAt(i);g.setSelected(i==selected);g.setBackground(i==selected?rounded(0xff344a57,dp(g,24)):null);g.invalidate();}}
     private static final class Nav {
         final Object fragment;final ViewGroup root;final View pager,tabs,create,toolbar;final int toolbarHeight;final LinearLayout capsule;final ListView queue;final QueueAdapter adapter;int current=-1,lastSettled=-1;boolean active=true;long lastRepair,lastCheck;int repairs;
-        final Runnable refresh=new Runnable(){public void run(){if(!attached(root)||!active||current!=2)return;adapter.refresh();MAIN.postDelayed(this,1000);}};
+        boolean refreshScheduled;
+        boolean queueVisible(){return active&&current==2&&VisibleWork96.visible(root)&&VisibleWork96.visible(queue);}
+        final Runnable refresh=new Runnable(){public void run(){
+            refreshScheduled=false;
+            if(!queueVisible())return;
+            adapter.refresh();
+            refreshScheduled=true;MAIN.postDelayed(this,1000);
+        }};
+        void stopRefresh(){MAIN.removeCallbacks(refresh);refreshScheduled=false;}
+        void syncRefresh(){
+            if(!queueVisible()){if(refreshScheduled)stopRefresh();return;}
+            if(!refreshScheduled){refreshScheduled=true;MAIN.post(refresh);}
+        }
         Nav(Object f,ViewGroup r,View p,View t,View c)throws Exception{fragment=f;root=r;pager=p;tabs=t;create=c;toolbar=find(root,"toolBar");toolbarHeight=toolbar==null?0:toolbar.getLayoutParams().height;root.setLayoutDirection(rtl(root)?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
             queue=new ListView(root.getContext());queue.setBackgroundColor(0);queue.setTag(CLEARANCE,Boolean.TRUE);queue.setClipToPadding(false);queue.setPadding(dp(root,12),dp(root,8),dp(root,12),dp(root,174));queue.setDivider(null);adapter=new QueueAdapter(root);queue.setAdapter(adapter);
             ViewGroup.MarginLayoutParams lp=overlayParams(root,-1,-1,Gravity.TOP|Gravity.START,0);lp.topMargin=0;lp.setMarginStart(0);lp.setMarginEnd(0);root.addView(queue,lp);queue.setVisibility(View.GONE);
             capsule=capsule(root,n->select(n));tabs.setVisibility(View.INVISIBLE);call(pager,"setUserInputEnabled",false);
-            final ViewTreeObserver.OnPreDrawListener sync=()->{reconcile();return true;};
-            root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){root.getViewTreeObserver().addOnPreDrawListener(sync);if(current==2&&active){MAIN.removeCallbacks(refresh);MAIN.post(refresh);}} public void onViewDetachedFromWindow(View v){MAIN.removeCallbacks(refresh);if(root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnPreDrawListener(sync);}});
+            final ViewTreeObserver.OnPreDrawListener sync=()->{syncRefresh();reconcile();return true;};
+            root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){root.getViewTreeObserver().addOnPreDrawListener(sync);syncRefresh();} public void onViewDetachedFromWindow(View v){stopRefresh();if(root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnPreDrawListener(sync);}});
             if(attached(root))root.getViewTreeObserver().addOnPreDrawListener(sync);
             root.addOnLayoutChangeListener((v,l,tt,rr,b,ol,ot,or,ob)->{if(enabled(root)!=active){active=enabled(root);try{call(pager,"setUserInputEnabled",!active);}catch(Exception ignored){}capsule.setVisibility(active?View.VISIBLE:View.GONE);tabs.setVisibility(active?View.INVISIBLE:View.VISIBLE);select(current==2&&!active?0:current);}});
         }
@@ -344,12 +356,12 @@ public final class Downloads65 {
             }catch(Throwable e){if(repairs++==0)log("Stage67 reconcile "+e.getClass().getSimpleName());}
         }
         void select(int n){ui67c("select request="+n+" old="+current+" root="+identity(root));lastSettled=-1;current=Math.max(0,Math.min(n,active?2:1));repairs=0;lastRepair=0;lastCheck=0;applySelection();if(active)root.postDelayed(()->{reconcile();root.invalidate();},150);}
-        void applySelection(){int n=current;try{MAIN.removeCallbacks(refresh);
+        void applySelection(){int n=current;try{stopRefresh();
             if(active){capsule.setVisibility(View.VISIBLE);tabs.setVisibility(View.INVISIBLE);}
             highlight(capsule,n);
             if(toolbar!=null){ViewGroup.LayoutParams bar=toolbar.getLayoutParams();int height=active?(n==1?dp(root,40):0):toolbarHeight;if(bar.height!=height){bar.height=height;toolbar.setLayoutParams(bar);}}
             if(n<2){queue.setVisibility(View.GONE);pager.setVisibility(View.VISIBLE);selectNative(pager,tabs,n);create.animate().cancel();create.setVisibility(n==1?View.VISIBLE:View.INVISIBLE);create.setAlpha(n==1?1f:0f);}
-            else{pager.setVisibility(View.INVISIBLE);create.setVisibility(View.INVISIBLE);queue.setVisibility(View.VISIBLE);adapter.refresh();MAIN.postDelayed(refresh,1000);}
+            else{pager.setVisibility(View.INVISIBLE);create.setVisibility(View.INVISIBLE);queue.setVisibility(View.VISIBLE);syncRefresh();}
             ui67c("selection wanted="+n+" pager="+call(pager,"getCurrentItem")+" physical="+snappedPage(pager)+" tab="+call(tabs,"getSelectedTabPosition")+" root="+identity(root));
         }catch(Throwable e){log("Stage67 tab "+n+" "+e.getClass().getSimpleName()+" "+e.getMessage());
             // Do not discard the only way out of this tab on a transient native restore.

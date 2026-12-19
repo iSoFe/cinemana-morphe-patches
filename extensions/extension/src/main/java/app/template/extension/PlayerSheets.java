@@ -42,6 +42,7 @@ public final class PlayerSheets {
     }
 
     private static void tryAttach(final Activity activity, final int attempt) {
+        if(activity==null||activity.isFinishing()||activity.isDestroyed())return;
         boolean quality = false;
         boolean subtitles = false;
         try {
@@ -51,12 +52,8 @@ public final class PlayerSheets {
         }
         if (quality && subtitles) return;
         if (attempt < MAX_ATTEMPTS) {
-            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    tryAttach(activity, attempt + 1);
-                }
-            }, 250L);
+            final java.lang.ref.WeakReference<Activity> pending = new java.lang.ref.WeakReference<>(activity);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> tryAttach(pending.get(), attempt + 1), 250L);
         }
     }
 

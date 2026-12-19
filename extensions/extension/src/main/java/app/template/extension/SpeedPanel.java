@@ -56,6 +56,7 @@ public final class SpeedPanel {
     }
 
     private static void tryAttach(final Activity activity, final int attempt) {
+        if(activity==null||activity.isFinishing()||activity.isDestroyed())return;
         try {
             int id = activity.getResources().getIdentifier("player_speed", "id", activity.getPackageName());
             View found = id == 0 ? null : activity.findViewById(id);
@@ -75,24 +76,21 @@ public final class SpeedPanel {
         } catch (Exception ignored) {
         }
         if (attempt < MAX_ATTEMPTS) {
-            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    tryAttach(activity, attempt + 1);
-                }
-            }, 250L);
+            final java.lang.ref.WeakReference<Activity> pending = new java.lang.ref.WeakReference<>(activity);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> tryAttach(pending.get(), attempt + 1), 250L);
         }
     }
 
     private static boolean isOpen() {
-        return openScrim != null && openScrim.getParent() != null;
+        return openScrim != null && openScrim.isAttachedToWindow() && openScrim.getParent() != null;
     }
 
     private static void toggle(Activity activity, ImageView button) {
         try {
-            if (isOpen()) {
+            if (isOpen() && openButton == button) {
                 close();
             } else {
+                close();
                 open(activity, button);
             }
         } catch (Throwable ignored) {
@@ -151,6 +149,17 @@ public final class SpeedPanel {
         params.bottomMargin = Math.max(margin, bottom);
         scrim.addView(panel, params);
 
+        scrim.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {}
+            @Override public void onViewDetachedFromWindow(View v) {
+                if(openScrim == v) {
+                    ImageView previous = openButton;
+                    openScrim = null;
+                    openButton = null;
+                    if(previous != null && previous.isAttachedToWindow()) tint(previous, lastSpeed, false);
+                }
+            }
+        });
         activity.addContentView(scrim, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         openScrim = scrim;
