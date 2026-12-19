@@ -1,3 +1,9 @@
+## [1.56.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.56.0...v1.56.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **ui:** compact single-line continue watching labels (stage 99) ([f4a51b8](https://github.com/iSoFe/cinemana-morphe-patches/commit/f4a51b81a2b0c68c99186ee80e650d93d66e1936))
+
 ## [1.56.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.55.0...v1.56.0) (2026-12-19)
 
 ### ✨ New Features
