@@ -7,18 +7,13 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.WeakHashMap;
 
 /** Stage92 presentation only. Native A(I), animation callbacks and seek operations remain intact. */
 public final class PlayerVisuals92 {
     private PlayerVisuals92() {}
-    private static final WeakHashMap<View, EpisodeLayer> EPISODES = new WeakHashMap<>();
 
     static View find(View root,String name) {
         int id=root.getResources().getIdentifier(name,"id",root.getContext().getPackageName());
@@ -155,72 +150,4 @@ public final class PlayerVisuals92 {
         }
     }
 
-    /** Called from the verified native episode panel open/close methods. */
-    public static void episodesOpened(View controller) {
-        try {
-            episodesClosed(controller);
-            View panel=find(controller,"inner_episodes_constraint");
-            if(panel==null || !controller.isAttachedToWindow())return;
-            Object vm=call(controller,"getViewModel");
-            Field field=vm.getClass().getDeclaredField("D");field.setAccessible(true);
-            Object state=field.get(vm);
-            if(state==null || !Boolean.TRUE.equals(call(state,"getValue")))return;
-            EpisodeLayer layer=new EpisodeLayer(controller,state);
-            EPISODES.put(controller,layer);
-            layer.start();
-        }catch(Throwable e){episodesClosed(controller);}
-    }
-
-    public static void episodesClosed(View controller){
-        EpisodeLayer layer=EPISODES.remove(controller);
-        if(layer!=null)layer.stop();
-    }
-
-    private static final class Saved {
-        final View view;final float alpha;final boolean enabled;final int accessibility;
-        Saved(View view){this.view=view;alpha=view.getAlpha();enabled=view.isEnabled();accessibility=view.getImportantForAccessibility();}
-        void hide(){
-            if(view.getAlpha()!=0f)view.setAlpha(0f);
-            if(view.isEnabled())view.setEnabled(false);
-            if(view.getImportantForAccessibility()!=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)
-                view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        }
-        void restore(){
-            if(view.getAlpha()==0f)view.setAlpha(alpha);
-            if(!view.isEnabled())view.setEnabled(enabled);
-            view.setImportantForAccessibility(accessibility);
-        }
-    }
-
-    private static final class EpisodeLayer implements ViewTreeObserver.OnPreDrawListener,View.OnAttachStateChangeListener {
-        final View controller;final Object state;
-        final ArrayList<Saved> saved=new ArrayList<>();
-        final String[] ids={"skip_intro","player_subtitles","player_speed","player_lock",
-                "settings","toggle_orientation","player_quality","player_playback_seek_bar",
-                "time_current","time","play_pause","player_replay_button","fast_forward","rewind",
-                "previous_episode","next_episode"};
-        EpisodeLayer(View controller,Object state){this.controller=controller;this.state=state;}
-        void start(){
-            for(String id:ids){View v=find(controller,id);if(v!=null){Saved s=new Saved(v);saved.add(s);s.hide();}}
-            controller.getViewTreeObserver().addOnPreDrawListener(this);
-            controller.addOnAttachStateChangeListener(this);
-        }
-        @Override public boolean onPreDraw(){
-            try{
-                if(!Boolean.TRUE.equals(call(state,"getValue")) || controller.getVisibility()!=View.VISIBLE){
-                    episodesClosed(controller);return true;
-                }
-                for(Saved s:saved)s.hide();
-            }catch(Throwable e){episodesClosed(controller);}
-            return true;
-        }
-        void stop(){
-            if(controller.getViewTreeObserver().isAlive())controller.getViewTreeObserver().removeOnPreDrawListener(this);
-            controller.removeOnAttachStateChangeListener(this);
-            for(Saved s:saved)s.restore();
-            saved.clear();
-        }
-        @Override public void onViewAttachedToWindow(View v){}
-        @Override public void onViewDetachedFromWindow(View v){episodesClosed(controller);}
-    }
 }

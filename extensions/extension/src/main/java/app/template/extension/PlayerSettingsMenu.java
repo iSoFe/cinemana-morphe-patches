@@ -906,6 +906,10 @@ public final class PlayerSettingsMenu {
 
         /** Short names for the rows: the app's own names are long and wrap to two lines. */
         String shortTitle(String title) {
+            // Stage94: shorten only the modern subtitle panel's display label.
+            // Keep the native raw title, builder and selection callbacks unchanged.
+            if (subtitleMode && title != null && title.equals(resTitle("font_size")))
+                return isArabic(activity) ? "حجم الخط" : "Font size";
             if ("\u062A\u062E\u0637\u064A \u0627\u0644\u0645\u0634\u0627\u0647\u062F \u063A\u064A\u0631 \u0627\u0644\u0644\u0627\u0626\u0642\u0629".equals(title)) return isArabic(activity) ? SHORT_AR[4] : SHORT_EN[4];
             for (int i = 0; i < SHORT_RES.length; i++) {
                 String t = resTitle(SHORT_RES[i]);
