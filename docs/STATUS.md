@@ -1891,3 +1891,12 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   guards and per-item native calls remain unchanged. No layout, scheduler,
   data, playback, artwork, or theme changes. Local truth-table and patch
   application checks; on-device pause/resume confirmation still required.
+
+## Stage 105: Astra identity
+
+- Original name and icon stay intact. Theme-colored Astra/أسترا suffix only
+  on exact native branded main toolbar titles, with a full-width capsule.
+- Preserve raw native navigation title, other destination titles and Stage 95
+  foreground visibility ownership. Existing hidden Home toolbar remains hidden.
+- See [ASTRA_IDENTITY_STAGE105.md](ASTRA_IDENTITY_STAGE105.md). Settings,
+  portrait/phone and TV support remain deferred; no service or other changes.
