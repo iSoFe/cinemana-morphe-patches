@@ -48,6 +48,15 @@ final class DetailsBars {
         }
     }
 
+    // Stage 97 deferred UI action must share the selected-tab ownership check.
+    static boolean foreground97(View root){
+        try{
+            int key=idOf(root.getContext(),"video_info_appbar");
+            Object known=key==0?null:root.getTag(key);
+            return known instanceof Watcher&&((Watcher)known).foreground();
+        }catch(Throwable ignored){return false;}
+    }
+
     private static boolean tablet(View root) {
         Configuration c = root.getResources().getConfiguration();
         return c.smallestScreenWidthDp >= 600 && c.orientation == Configuration.ORIENTATION_LANDSCAPE;

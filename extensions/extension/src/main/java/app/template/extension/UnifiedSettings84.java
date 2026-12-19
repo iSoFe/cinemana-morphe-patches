@@ -223,7 +223,7 @@ final class UnifiedSettings84 {
         Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawable(new ColorDrawable(new Palette(c).bg));w.setLayout(-1,-1);}
     }
     private static final Option[][] RESET86={
-        {Option.THEME,Option.ACCENT,Option.FONT,Option.RADIUS,Option.POSTER,Option.GRID,Option.NAV_OPACITY,Option.NAV_SIZE,Option.BANNER,Option.STORY,Option.EPISODE,Option.ANIMATION,Option.FLOATING_NAV},
+        {Option.THEME,Option.ACCENT,Option.FONT,Option.RADIUS,Option.POSTER,Option.GRID,Option.NAV_OPACITY,Option.NAV_SIZE,Option.BANNER,Option.STORY,Option.EPISODE,Option.ANIMATION,Option.FLOATING_NAV,Option.CONTINUE_SIZE},
         {Option.VOLUME,Option.BRIGHTNESS,Option.BOOST,Option.AUTO_BRIGHTNESS,Option.VOLUME_SENSITIVITY,Option.BRIGHTNESS_SENSITIVITY,Option.EDGE,Option.HOLD,Option.HOLD_ENABLED,Option.SWAP_SIDES,Option.SHOW_QUALITY,Option.SHOW_SUBTITLES,Option.SHOW_SPEED,Option.SHOW_LOCK,Option.MODERN_PLAYER,Option.MODERN_QUALITY,Option.SEEK_CHOICES_LOW,Option.SEEK_CHOICES_HIGH},
         {Option.SEASON_QUALITY,Option.DOWNLOAD_QUALITY,Option.REMEMBER_DOWNLOAD,Option.LAST_DOWNLOAD},
         {Option.LOGO_LANGUAGE,Option.HOME_CONTINUE,Option.SHOW_BACKDROP,Option.SHOW_LOGO,Option.SHOW_STILLS}
@@ -421,6 +421,7 @@ final class UnifiedSettings84 {
             choice(g,c,p,ar?"حجم الخط داخل سينمانا":"Cinemana font size",Option.FONT,new int[]{90,100,110,115},new String[]{"90%","100%","110%","115%"},refresh);divider(g,c,p);
             choice(g,c,p,ar?"استدارة البطاقات المعدلة":"Customized card corners",Option.RADIUS,new int[]{75,100,125},new String[]{"75%","100%","125%"},refresh);divider(g,c,p);
             choice(g,c,p,ar?"حجم البوسترات بالرئيسية":"Home poster size",Option.POSTER,new int[]{85,100,115},new String[]{"85%","100%","115%"},refresh);divider(g,c,p);
+            choice(g,c,p,ar?"حجم بطاقات متابعة المشاهدة":"Continue watching card size",Option.CONTINUE_SIZE,new int[]{80,90,100,110,125},new String[]{"80%","90%","100%","110%","125%"},refresh);divider(g,c,p);
             choice(g,c,p,ar?"أعمدة الأعمال (أفقي)":"Works columns (landscape)",Option.GRID,new int[]{4,5,6},new String[]{"4","5","6"},refresh);divider(g,c,p);
             toggle(g,c,p,ar?"شريط التنقل العائم":"Floating navigation",Option.FLOATING_NAV,refresh);divider(g,c,p);
             choice(g,c,p,ar?"شفافية شريط التنقل":"Navigation opacity",Option.NAV_OPACITY,new int[]{160,200,230,255},new String[]{"63%","78%","90%","100%"},refresh);divider(g,c,p);

@@ -19,7 +19,8 @@ final class Preferences84 {
         MODERN_PLAYER(1,0,1), MODERN_QUALITY(1,0,1),
         HOLD_ENABLED(1,0,1), SWAP_SIDES(0,0,1), DOWNLOAD_QUALITY(0,0,2160), REMEMBER_DOWNLOAD(0,0,1), LAST_DOWNLOAD(0,0,2160),
         SHOW_BACKDROP(1,0,1), SHOW_LOGO(1,0,1), SHOW_STILLS(1,0,1), FLOATING_NAV(1,0,1),
-        SEEK_CHOICES_LOW(SeekChoices90.DEFAULT_LOW,0,0x3fffffff), SEEK_CHOICES_HIGH(SeekChoices90.DEFAULT_HIGH,0,0x3fffffff);
+        SEEK_CHOICES_LOW(SeekChoices90.DEFAULT_LOW,0,0x3fffffff), SEEK_CHOICES_HIGH(SeekChoices90.DEFAULT_HIGH,0,0x3fffffff),
+        CONTINUE_SIZE(100,80,125);
         final int defaultValue,min,max;
         Option(int d,int lo,int hi){defaultValue=d;min=lo;max=hi;}
         int valid(int value){
@@ -34,6 +35,7 @@ final class Preferences84 {
             if(this==FONT&&value!=90&&value!=100&&value!=110&&value!=115)return defaultValue;
             if(this==RADIUS&&value!=75&&value!=100&&value!=125)return defaultValue;
             if((this==POSTER||this==EPISODE)&&value!=85&&value!=100&&value!=115)return defaultValue;
+            if(this==CONTINUE_SIZE&&!ContinueShelf97.validSize(value))return defaultValue;
             if(this==NAV_OPACITY&&value!=160&&value!=200&&value!=230&&value!=255)return defaultValue;
             if(this==NAV_SIZE&&value!=95&&value!=100&&value!=115)return defaultValue;
             if(this==BANNER&&value!=90&&value!=100&&value!=115)return defaultValue;
