@@ -1,3 +1,9 @@
+## [1.57.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.57.1...v1.57.2) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **player:** single-tap subtitles and editable download wait (stage 102) ([1417cba](https://github.com/iSoFe/cinemana-morphe-patches/commit/1417cbabecbb205af21fca935cbd8127c2d62512))
+
 ## [1.57.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.57.0...v1.57.1) (2026-12-19)
 
 ### 🐛 Bug Fixes
