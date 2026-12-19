@@ -61,7 +61,7 @@ public final class AccountLayout69 {
     private static GradientDrawable card(View v, int color, int radius) {
         GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(v,Appearance85.radius(radius))); return d;
     }
-    private static Drawable outline(View v,int kind,int color,int size) {
+    static Drawable outline(View v,int kind,int color,int size) {
         Symbol d=new Symbol(kind,color,v); int px=dp(v,size); d.setBounds(0,0,px,px); return d;
     }
 
@@ -289,6 +289,12 @@ public final class AccountLayout69 {
                 case 7:rect(c,3,3,10,10,2);rect(c,14,3,21,10,2);rect(c,3,14,10,21,2);rect(c,14,14,21,21,2);break;
                 case 8:if(view.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL)path(c,15,6,9,12,15,18);else path(c,9,6,15,12,9,18);break;
                 case 9:path(c,10,3,4,3,4,21,10,21);path(c,9,12,21,12);path(c,16,7,21,12,16,17);break;
+                case 10:c.drawCircle(12,12,4,p);path(c,12,2,12,5);path(c,12,19,12,22);path(c,2,12,5,12);path(c,19,12,22,12);path(c,5,5,7,7);path(c,17,17,19,19);path(c,5,19,7,17);path(c,17,7,19,5);break;
+                case 11:rect(c,3,5,21,19,3);path(c,10,9,15,12,10,15,10,9);break;
+                case 12:rect(c,3,4,21,20,3);c.drawCircle(8,9,1.5f,p);path(c,4,17,10,12,14,16,17,12,20,15);break;
+                case 13:path(c,4,12,20,12);path(c,12,4,12,20);break;
+                case 14:path(c,5,12,19,12);break;
+                case 15:c.drawCircle(12,12,8,p);path(c,12,7,12,12,16,12);break;
                 default:break;
             }
             c.restoreToCount(save);

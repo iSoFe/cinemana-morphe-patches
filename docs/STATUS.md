@@ -1773,3 +1773,27 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   import, dynamic tone/fallback, light/dark contrast, AMOLED black, existing
   backup/download preference isolation, resource table generation.
   These are not a full Android build or a real-device test.
+
+## Stage 90 — account-style settings and editable seek choices
+
+- Reuses AccountLayout69 outline drawable for the unified settings categories,
+  navigation and chevrons, without icon backgrounds or Unicode category glyphs.
+  Existing native rows, settings and actions remain in place.
+- Player and gestures > Playback > Seek interval choices: add/remove seconds
+  from 1 to 60, up to 12 distinct choices, with at least one retained. The
+  sorted draft saves only on confirmation; cancel leaves preferences intact.
+  Default list stays 5/10/15/20/25/30/45/60. The native General settings
+  dialog selects the actual active interval; if its active value is removed
+  from the custom list, keep it visible until a different interval is chosen.
+- Verified original APK jb.Z constructs a List<Integer> then reads rb.l()
+  (native seekPeriod); ib.onClick gets the selected list element and jb$a
+  forwards it through ob to n24.m(int,...). Inject only a guarded replacement
+  of the offered list before label generation, not the playback or database
+  setter. No custom seek duration writes to native preferences.
+- Two bounded masks stored atomically in existing patch preferences; backup,
+  import validation and player section reset integrated. Other numeric lists
+  unchanged (resolution availability, font, gesture speed/sensitivity).
+- JVM stub tests passed: defaults, sorted add/remove, min/max, invalid
+  import atomicity, current-value preservation, backup round-trip, native
+  preference isolation, Stage86/89 regression. Java syntax checked; actual
+  Android build and device UI/seek test still needed. No service changes.

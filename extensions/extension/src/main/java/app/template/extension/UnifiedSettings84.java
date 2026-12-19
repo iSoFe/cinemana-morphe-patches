@@ -23,7 +23,7 @@ import app.template.extension.Preferences84.Option;
 final class UnifiedSettings84 {
     private static final int TAG=0x7e840001;
     private static final String[] AR={"المظهر والتخصيص","المشغل والإيماءات","التنزيلات","الصور والكاش","الإعدادات المتقدمة"};
-    private static final String[] ICON={"◉","▷","↓","▧","⚙"};
+    private static final int[] ICON={10,11,2,12,4};
     private static final String[] EN={"Appearance and customization","Player and gestures","Downloads","Artwork and cache","Advanced"};
     private UnifiedSettings84(){}
     static void install(View root){
@@ -48,7 +48,7 @@ final class UnifiedSettings84 {
             for(int i=0;i<AR.length;i++){
                 final int section=i;
                 if(i>0)divider(group,c,p);
-                row(group,c,p,ICON[i]+"  "+(ar?AR[i]:EN[i]),"",()->open(c,section));
+                row(group,c,p,ar?AR[i]:EN[i],"",ICON[i],()->open(c,section));
             }
             parent.addView(added,new ViewGroup.LayoutParams(-1,-2));
             root.setTag(TAG,Boolean.TRUE);
@@ -82,9 +82,16 @@ final class UnifiedSettings84 {
         LinearLayout r=new LinearLayout(c);r.setGravity(Gravity.CENTER_VERTICAL);r.setPaddingRelative(dp(c,16),dp(c,12),dp(c,16),dp(c,12));r.setMinimumHeight(dp(c,56));return r;
     }
     private static void row(LinearLayout g,Context c,Palette p,String label,String value,Runnable click){
-        LinearLayout r=line(c);TextView t=text(c,label,16,p.ink);r.addView(t,new LinearLayout.LayoutParams(0,-2,1));
+        row(g,c,p,label,value,-1,click);
+    }
+    private static void icon(TextView t,int kind,int color){
+        t.setCompoundDrawablesRelative(AccountLayout69.outline(t,kind,color,23),null,null,null);
+        t.setCompoundDrawablePadding(dp(t.getContext(),12));
+    }
+    private static void row(LinearLayout g,Context c,Palette p,String label,String value,int kind,Runnable click){
+        LinearLayout r=line(c);TextView t=text(c,label,16,p.ink);if(kind>=0)icon(t,kind,p.muted);r.addView(t,new LinearLayout.LayoutParams(0,-2,1));
         if(!value.isEmpty()){TextView v=text(c,value,14,p.muted);v.setMaxWidth(dp(c,Math.min(240,c.getResources().getConfiguration().screenWidthDp/3)));v.setPaddingRelative(dp(c,8),0,dp(c,8),0);r.addView(v,new LinearLayout.LayoutParams(-2,-2));}
-        TextView arrow=text(c,arabic(c)?"‹":"›",23,p.muted);r.addView(arrow);
+        TextView arrow=text(c,"",16,p.muted);arrow.setCompoundDrawablesRelative(AccountLayout69.outline(arrow,8,p.muted,20),null,null,null);r.addView(arrow);
         r.setBackground(new RippleDrawable(ColorStateList.valueOf(Theme87.withAlpha(p.accent,0x20000000)),null,shape(c,Color.WHITE,0)));
         r.setFocusable(true);r.setOnClickListener(v->{try{click.run();}catch(Throwable e){CrashLog.note("Settings84 action: "+e.getClass().getSimpleName());}});g.addView(r);
     }
@@ -205,7 +212,7 @@ final class UnifiedSettings84 {
             restart.setVisibility(Restart88.pending(c)?View.VISIBLE:View.GONE);
             if(dialog.getWindow()!=null)dialog.getWindow().setBackgroundDrawable(new ColorDrawable(p.bg));
             nav.removeAllViews();detail.removeAllViews();
-            for(int i=0;i<AR.length;i++){final int n=i;TextView t=text(c,ICON[i]+"  "+(ar?AR[i]:EN[i]),15,i==section[0]?p.accent:p.ink);
+            for(int i=0;i<AR.length;i++){final int n=i;TextView t=text(c,ar?AR[i]:EN[i],15,i==section[0]?p.accent:p.ink);icon(t,ICON[i],i==section[0]?p.accent:p.muted);
                 t.setMinimumHeight(dp(c,46));t.setPaddingRelative(dp(c,12),dp(c,8),dp(c,12),dp(c,8));if(i==section[0])t.setBackground(shape(c,p.panel,12));
                 t.setOnClickListener(v->{section[0]=n;show[0].run();scroll.scrollTo(0,0);});nav.addView(t);}
             TextView h=text(c,ar?AR[section[0]]:EN[section[0]],23,p.ink);h.setTypeface(null,Typeface.BOLD);detail.addView(h);
@@ -217,7 +224,7 @@ final class UnifiedSettings84 {
     }
     private static final Option[][] RESET86={
         {Option.THEME,Option.ACCENT,Option.FONT,Option.RADIUS,Option.POSTER,Option.GRID,Option.NAV_OPACITY,Option.NAV_SIZE,Option.BANNER,Option.STORY,Option.EPISODE,Option.ANIMATION,Option.FLOATING_NAV},
-        {Option.VOLUME,Option.BRIGHTNESS,Option.BOOST,Option.AUTO_BRIGHTNESS,Option.VOLUME_SENSITIVITY,Option.BRIGHTNESS_SENSITIVITY,Option.EDGE,Option.HOLD,Option.HOLD_ENABLED,Option.SWAP_SIDES,Option.SHOW_QUALITY,Option.SHOW_SUBTITLES,Option.SHOW_SPEED,Option.SHOW_LOCK,Option.MODERN_PLAYER,Option.MODERN_QUALITY},
+        {Option.VOLUME,Option.BRIGHTNESS,Option.BOOST,Option.AUTO_BRIGHTNESS,Option.VOLUME_SENSITIVITY,Option.BRIGHTNESS_SENSITIVITY,Option.EDGE,Option.HOLD,Option.HOLD_ENABLED,Option.SWAP_SIDES,Option.SHOW_QUALITY,Option.SHOW_SUBTITLES,Option.SHOW_SPEED,Option.SHOW_LOCK,Option.MODERN_PLAYER,Option.MODERN_QUALITY,Option.SEEK_CHOICES_LOW,Option.SEEK_CHOICES_HIGH},
         {Option.SEASON_QUALITY,Option.DOWNLOAD_QUALITY,Option.REMEMBER_DOWNLOAD,Option.LAST_DOWNLOAD},
         {Option.LOGO_LANGUAGE,Option.HOME_CONTINUE,Option.SHOW_BACKDROP,Option.SHOW_LOGO,Option.SHOW_STILLS}
     };
@@ -240,6 +247,9 @@ final class UnifiedSettings84 {
             r.addView(t,new LinearLayout.LayoutParams(0,-2,1));Switch sw=new Switch(c);sw.setChecked(Settings86.autoplay(c));sw.setContentDescription(t.getText());tintSwitch(sw,p);r.addView(sw);
             sw.setOnCheckedChangeListener((b,on)->{try{Settings86.autoplay(c,on);}catch(Throwable e){CrashLog.note("Settings86 autoplay unavailable");}});
             nativeGroup.addView(r);
+            divider(nativeGroup,c,p);
+            row(nativeGroup,c,p,ar?"خيارات التقديم والترجيع":"Seek interval choices",
+                SeekChoices90.current(c).size()+(ar?" خيارات":" choices"),15,()->editSeek(c,p,ar,refresh));
             heading(detail,c,p,ar?"يستخدم المشغل تفضيل الجودة الأصلي ويتذكر اختيارك اليدوي؛ إن لم تتوفر الجودة يختار التطبيق جودته الأصلية البديلة.":"Native player remembers your manual quality; if unavailable, its original fallback is used.");
             fill(detail,c,p,ar,0,refresh);
             fold(detail,c,p,ar?"مظهر المشغل والأزرار":"Player appearance and shortcuts",body->fill(body,c,p,ar,6,refresh));
@@ -257,6 +267,51 @@ final class UnifiedSettings84 {
                 .setMessage(ar?"تعود خيارات الباتش فقط؛ إعدادات سينمانا الأصلية والتنزيلات لا تتغير.":"Only patch preferences reset; native settings and downloads stay unchanged.")
                 .setPositiveButton(ar?"استعادة":"Reset",(d,w)->{Preferences84.resetSection(c,RESET86[section]);if(section==1)SwipeGestures.clearBoost84();refresh.run();})
                 .setNegativeButton(ar?"إلغاء":"Cancel",null).show());
+        }
+    }
+    private static void editSeek(Context c,Palette p,boolean ar,Runnable refresh){
+        java.util.TreeSet<Integer> draft=new java.util.TreeSet<>(SeekChoices90.current(c));
+        LinearLayout root=column(c),list=group(c,p);
+        TextView hint=text(c,ar?"خصص قائمة الثواني في الإعدادات العامة. القيمة المستخدمة حالياً تبقى ظاهرة إلى أن تختار غيرها.":"Customize the seconds offered in General settings. The active value remains visible until you select another.",14,p.muted);
+        hint.setPadding(0,0,0,dp(c,10));root.addView(hint);
+        LinearLayout add=line(c);add.setPadding(0,0,0,dp(c,8));root.addView(add);
+        android.widget.EditText input=new android.widget.EditText(c);
+        input.setSingleLine(true);input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2)});
+        input.setHint(ar?"1–60 ثانية":"1–60 seconds");input.setTextColor(p.ink);input.setHintTextColor(p.muted);
+        input.setBackgroundTintList(ColorStateList.valueOf(p.accent));add.addView(input,new LinearLayout.LayoutParams(0,-2,1));
+        TextView plus=text(c,ar?"إضافة":"Add",16,p.accent);icon(plus,13,p.accent);
+        plus.setPaddingRelative(dp(c,12),dp(c,12),dp(c,8),dp(c,12));plus.setFocusable(true);add.addView(plus);
+        root.addView(list);
+        Runnable update=()->rebuildSeek(list,c,p,ar,draft);
+        plus.setOnClickListener(v->{
+            try{
+                int seconds=Integer.parseInt(input.getText().toString().trim());
+                if(seconds<1||seconds>60||draft.contains(seconds)||draft.size()>=SeekChoices90.MAX)
+                    throw new IllegalArgumentException();
+                draft.add(seconds);input.setText("");input.setError(null);update.run();
+            }catch(Exception e){input.setError(ar?"أدخل قيمة جديدة من 1 إلى 60 (12 خياراً كحد أقصى)":"Enter a new value from 1 to 60 (max 12 choices)");}
+        });
+        TextView reset=text(c,ar?"استعادة القائمة الأصلية":"Restore original choices",15,p.accent);reset.setPadding(0,dp(c,12),0,dp(c,12));root.addView(reset);reset.setFocusable(true);
+        reset.setOnClickListener(v->{draft.clear();draft.addAll(SeekChoices90.defaults());update.run();});
+        update.run();
+        SettingsDialog88 d=new SettingsDialog88.Builder(c).setTitle(ar?"خيارات التقديم والترجيع":"Seek interval choices").setView(root)
+            .setPositiveButton(ar?"حفظ":"Save",null).setNegativeButton(ar?"إلغاء":"Cancel",null).create();
+        d.show();d.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
+            try{SeekChoices90.save(c,draft);d.dismiss();refresh.run();}
+            catch(Exception e){feedback86(c,ar?"تعذر حفظ القائمة":"Unable to save choices");}
+        });
+    }
+    private static void rebuildSeek(LinearLayout list,Context c,Palette p,boolean ar,java.util.TreeSet<Integer> draft){
+        list.removeAllViews();
+        for(int sec:draft){
+            if(list.getChildCount()>0)divider(list,c,p);
+            LinearLayout r=line(c);TextView label=text(c,sec+(ar?" ثانية":" sec"),16,p.ink);r.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+            TextView remove=text(c,ar?"إزالة":"Remove",14,p.accent);icon(remove,14,p.accent);remove.setPadding(dp(c,6),dp(c,8),dp(c,6),dp(c,8));
+            remove.setFocusable(true);r.addView(remove);remove.setOnClickListener(v->{
+                if(draft.size()==1){feedback86(c,ar?"أبقِ خياراً واحداً على الأقل":"Keep at least one choice");return;}
+                draft.remove(sec);rebuildSeek(list,c,p,ar,draft);
+            });list.addView(r);
         }
     }
     private static void feedback86(Context c,String message){android.widget.Toast.makeText(c,message,android.widget.Toast.LENGTH_LONG).show();}

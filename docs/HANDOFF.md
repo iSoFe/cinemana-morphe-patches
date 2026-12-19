@@ -1,3 +1,15 @@
+# Stage 90 — settings icons and custom seek intervals
+
+Requires Stage89. Settings categories and chevrons share AccountLayout69
+outline glyphs. Player and gestures > Playback > Seek interval choices accepts
+1–60 seconds, max 12, saves sorted choices (cancel changes nothing); reset
+restores native defaults. Select the active value under native General settings.
+Removed active interval remains visible temporarily until another selection.
+Native jb.Z list injection guarded by original registers and opcodes; original
+listener/persistence/player remain unchanged. Test on tablet with 3/5/10 and
+select 3, then verify actual forward/back seek; test remove, cancel, restore,
+RTL, theme and backup. No download, image, cache or server changes.
+
 # Stage 89 — shared app identity
 
 Stage88 baseline required. Fixed seven LocalPlayr swatches plus Original and

@@ -80,6 +80,33 @@ val settingsLayoutPatch = patch(
             throw PatchException("Native subscription binding changed")
         item.addInstruction(body.lastIndex, "invoke-static/range { p2 .. p2 }, $MODERN75->subscription(Landroid/view/View;)V")
 
+        // jb.Z builds a List<Integer>, reads the currently selected seconds, then
+        // formats labels and passes the same list to its unmodified native listener.
+        val seek90 = SeekDialog75.method
+        val seekCode90 = seek90.implementation!!.instructions.toList()
+        fun call90(index: Int, owner: String, name: String, result: String): Boolean {
+            val ref = (seekCode90.getOrNull(index) as? ReferenceInstruction)?.reference as? MethodReference
+            return ref != null && ref.definingClass == owner && ref.name == name && ref.returnType == result
+        }
+        val list90 = seekCode90.indices.filter { call90(it, "Lcom/shabakaty/downloader/iq6;", "p", "Ljava/util/List;") }
+        val get90 = seekCode90.indices.filter { call90(it, "Lcom/shabakaty/downloader/rb;", "l", "I") }
+        if (seek90.implementation!!.registerCount != 13 || list90.size != 1 || get90.size != 1)
+            throw PatchException("Native seek choice structure changed")
+        val l90 = list90.single()
+        val a90 = get90.single()
+        if (l90 >= a90 || seekCode90[l90].opcode != Opcode.INVOKE_STATIC ||
+            seekCode90.getOrNull(l90 + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT ||
+            (seekCode90[l90 + 1] as? OneRegisterInstruction)?.registerA != 0 ||
+            seekCode90[a90].opcode != Opcode.INVOKE_VIRTUAL ||
+            seekCode90.getOrNull(a90 + 1)?.opcode != Opcode.MOVE_RESULT ||
+            (seekCode90[a90 + 1] as? OneRegisterInstruction)?.registerA != 1 ||
+            !call90(a90 + 2, "Ljava/lang/Integer;", "valueOf", "Ljava/lang/Integer;"))
+            throw PatchException("Native seek choice registers changed")
+        seek90.addInstructions(a90 + 2, """
+            invoke-static { v0, v1 }, Lapp/template/extension/SeekChoices90;->forNative(Ljava/util/List;I)Ljava/util/List;
+            move-result-object v0
+        """.trimIndent())
+
         // Only settings-owned native dialogs. Their builder returns an unused Dialog.
         // v0 is dead at return, or overwritten by the following getLayoutParams result
         // (receiver v1) for the three color dialogs. No listeners or options replaced.

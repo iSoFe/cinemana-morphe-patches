@@ -43,11 +43,16 @@ final class Settings86 {
             if(sep<1||sep==line.length()-1)throw new IllegalArgumentException("line");
             Option o=Option.valueOf(line.substring(0,sep));
             String number=line.substring(sep+1);
-            if(!number.matches("-?[0-9]{1,9}"))throw new IllegalArgumentException("number");
+            if(!number.matches("-?[0-9]{1,10}"))throw new IllegalArgumentException("number");
             int n=Integer.parseInt(number);
             if(o==Option.ACCENT&&n>=0&&n<=0xffffff&&!Identity89.valid(n))n=Identity89.DEFAULT;
             if(o.valid(n)!=n||values.containsKey(o))throw new IllegalArgumentException("value");
             values.put(o,n);
+        }
+        if(values.containsKey(Option.SEEK_CHOICES_LOW)||values.containsKey(Option.SEEK_CHOICES_HIGH)){
+            int low=values.containsKey(Option.SEEK_CHOICES_LOW)?values.get(Option.SEEK_CHOICES_LOW):Preferences84.get(c,Option.SEEK_CHOICES_LOW);
+            int high=values.containsKey(Option.SEEK_CHOICES_HIGH)?values.get(Option.SEEK_CHOICES_HIGH):Preferences84.get(c,Option.SEEK_CHOICES_HIGH);
+            if(!SeekChoices90.valid(low,high))throw new IllegalArgumentException("seek choices");
         }
         // Validate the entire document before a single write; never import native prefs or accounts.
         Preferences84.putAll(c,values);
