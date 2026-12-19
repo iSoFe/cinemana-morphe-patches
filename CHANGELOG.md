@@ -1,3 +1,9 @@
+## [1.54.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.2...v1.54.3) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **player:** correct episode layers and restore controls (stage 94) ([d8e73b8](https://github.com/iSoFe/cinemana-morphe-patches/commit/d8e73b82ef1f67a3e594b875488eb2b91f5b5135))
+
 ## [1.54.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.1...v1.54.2) (2026-12-19)
 
 ### 🐛 Bug Fixes
