@@ -80,6 +80,7 @@ public final class PlayerSheets {
         try {
             View controller = findController(button);
             if (kind == QUALITY && controller != null && Appearance85.get(Preferences84.Option.MODERN_QUALITY)==1 && QualityMenu.show(activity, button, controller)) return;
+            if (kind == SUBTITLES && controller != null && PlayerSettingsMenu.showSubtitles(activity, controller, button)) return;
             Object action = null;
             if (controller != null) {
                 String title = titleOf(activity, kind);

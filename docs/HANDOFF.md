@@ -1,3 +1,17 @@
+# Stage 92 — tablet subtitle panel and playback overlay cleanup
+
+Requires Stage91. CC and player settings use the compact left anchored subtitle
+panel; actual native builders provide toggle, language, font size and From File
+action. Original sheet remains fallback and modern player preference still works.
+Seek HUD renders an animated chevron and signed requested interval; original
+seek animation callback and native seek timing are unchanged. Native episode
+open/close hooks hide only overlapping controls, restoring prior states on
+close/detach. No server, playback engine, download, image or theme table changes.
+APK anchors verified on original 5.3.3 and user's v1.54.0; Java syntax and
+visual accumulation tests passed. Full Gradle and Android device verification
+required. Test Arabic/English, theme accents, toggle/language/font size/file,
+episode list opening/closing, skip intro restoration, 3/5/10s and reduced motion.
+
 # Stage 91 — player seek choices follow Stage90 settings
 
 Requires Stage90. Audit of user's v1.54.0 APK shows jb.Z patched correctly but

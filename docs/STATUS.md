@@ -1821,3 +1821,25 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   Java syntax checks and stub JVM tests passed; full patch/Android build and
   actual tablet tests still required. No download, quality, cache, or UI
   redesign changes.
+
+## Stage 92 — modern subtitles and isolated player overlays
+
+- Direct CC and player settings use a compact bottom-left, scrollable panel with
+  native language/font-size choices, toggle, native informational note and
+  From File callback. Selected row follows native parent label. Reuse existing
+  modern menu styling and accent, radius, locale, original fallback. No
+  hardcoded language choices or subtitle preference/renderer changes.
+- Guard native A(I) at its setSeekString call. Separate non-touchable HUD uses
+  native configured interval, local 1s burst accumulation, physical side,
+  outward chevron transition, no circle; honor animation speed preference.
+  Keep original A(I) animation and its playback start/end callbacks intact.
+  Signed count represents requested seek increments (native player clamps
+  actual position at media boundaries).
+- Guard native B()/j() episode panel open/toggle. Hide overlapping stock
+  controls and added shortcuts while native q10.D is true; restore saved
+  presentation/interaction state on close or detach. Keep season selection,
+  list and original episode actions; no changes to playback/download state.
+- Original and user modified APK instruction/register checks and JVM visual
+  burst tests passed; changed Java syntax parsed. CI compilation and physical
+  device testing still needed. No service, cache, artwork, download, or
+  theme engine changes.
