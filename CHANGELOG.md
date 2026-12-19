@@ -1,3 +1,9 @@
+## [1.58.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.57.2...v1.58.0) (2026-12-19)
+
+### ✨ New Features
+
+* **downloads:** split queue dashboard and native metrics (stage 103) ([3ee502b](https://github.com/iSoFe/cinemana-morphe-patches/commit/3ee502b38f235f2a7b3c6bf1d2a4f5bf06c1515f))
+
 ## [1.57.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.57.1...v1.57.2) (2026-12-19)
 
 ### 🐛 Bug Fixes
