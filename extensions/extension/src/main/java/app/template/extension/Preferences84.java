@@ -11,7 +11,7 @@ final class Preferences84 {
         VOLUME_SENSITIVITY(80,40,120), BRIGHTNESS_SENSITIVITY(80,40,120),
         EDGE(28,16,48), HOLD(200,125,300), SEASON_QUALITY(1080,240,2160),
         LOGO_LANGUAGE(0,0,1), HOME_CONTINUE(1,0,1),
-        THEME(0,0,5), ACCENT(-1,-1,0xffffff), PLAYER_ACCENT(-1,-1,0xffffff), FONT(100,90,115),
+        THEME(0,0,5), ACCENT(-1,-1,Identity89.DYNAMIC), PLAYER_ACCENT(-1,-1,0xffffff), FONT(100,90,115),
         RADIUS(100,75,125), POSTER(100,85,115), GRID(5,4,6),
         NAV_OPACITY(230,160,255), NAV_SIZE(100,95,115), BANNER(100,90,115),
         STORY(3,0,5), EPISODE(100,85,115), ANIMATION(100,0,100),
@@ -22,6 +22,7 @@ final class Preferences84 {
         final int defaultValue,min,max;
         Option(int d,int lo,int hi){defaultValue=d;min=lo;max=hi;}
         int valid(int value){
+            if(this==ACCENT&&!Identity89.valid(value))return defaultValue;
             if(value<min||value>max)return defaultValue;
             if((this==VOLUME_SENSITIVITY||this==BRIGHTNESS_SENSITIVITY)&&value!=60&&value!=80&&value!=100)return defaultValue;
             if(this==EDGE&&value!=16&&value!=28&&value!=40)return defaultValue;

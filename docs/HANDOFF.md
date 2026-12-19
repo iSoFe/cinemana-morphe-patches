@@ -1,3 +1,19 @@
+# Stage 89 — shared app identity
+
+Stage88 baseline required. Fixed seven LocalPlayr swatches plus Original and
+Android 12+ Material You (wallpaper accent, dark/light tones). No HEX editor
+or separate player color selector. Old arbitrary RGB -> Original; old player
+accent backup key accepted but ignored. One central palette feeds existing
+native resource overrides and modern views, lightly tints surfaces including
+Ocean, preserves AMOLED black. Native gradientShade2–6 preserve opacity;
+known native tabs and player seekbar receive scoped tints; former hardcoded
+purple speed/hold/gesture accents are routed to the palette. Native download
+error/status and artwork/video/subtitle colors untouched. Existing locale guard
+and task-only Restart retained; actual native UI coverage, theme switching and
+language must be verified on tablet after CI. Preview is immediate but native
+views need reopen, unlike Compose. Material You follows wallpaper colors on
+palette application, not a port of all Material3 components. No server deploy.
+
 # Stage 88 — locale preservation, restart UX and cohesive settings
 
 Stage87 device logs confirm native 12 color resources were applied, but user

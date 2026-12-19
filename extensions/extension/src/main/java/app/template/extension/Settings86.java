@@ -45,6 +45,7 @@ final class Settings86 {
             String number=line.substring(sep+1);
             if(!number.matches("-?[0-9]{1,9}"))throw new IllegalArgumentException("number");
             int n=Integer.parseInt(number);
+            if(o==Option.ACCENT&&n>=0&&n<=0xffffff&&!Identity89.valid(n))n=Identity89.DEFAULT;
             if(o.valid(n)!=n||values.containsKey(o))throw new IllegalArgumentException("value");
             values.put(o,n);
         }

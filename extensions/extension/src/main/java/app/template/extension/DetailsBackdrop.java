@@ -63,7 +63,7 @@ final class DetailsBackdrop {
             layer.image.animate().cancel();
             layer.image.setAlpha(1f);
             layer.image.setImageDrawable(null);
-            layer.image.setBackgroundColor(0xFF14242E);
+            layer.image.setBackgroundColor(Appearance85.color(0xFF14242E,Appearance85.PANEL));
             layer.scroll = byName(coordinator, "root_scroll_view");
             layer.appbar = byName(coordinator, "video_info_appbar");
             size(layer);

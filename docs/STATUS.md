@@ -1739,3 +1739,37 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   task relaunch / partially-applied revert cases; download preference isolation
   and Stage86 backup tests. No Android SDK/emulator/device available; CI and
   real tablet verification still required, not a guarantee for every surface.
+
+## Stage 89 — unified color identity and Material You
+
+- Replaces free-form HEX and the separate player accent picker with a shared
+  identity choice: Original and LocalPlayr's seven fixed swatches (Purple,
+  Red, Blue, Teal, Gold, Pink, Cyan). Old non-preset RGB values safely resolve
+  to Original; legacy player accent keys still parse in backups but no longer
+  recolor the player independently. Existing theme-mode IDs are unchanged.
+- Android 12+ optional Material You uses the OS wallpaper-generated accent
+  family, with light/dark tone selection; falls back to Original if the Android
+  system entries are absent. No system settings or wallpaper changes. It is
+  not a conversion of the original application to Material3/Compose.
+- Central role palette adds low-saturation brand tint to backgrounds, panels,
+  lines, chips and selections; preserves neutral text, OLED pure-black base,
+  and readable foreground colors. Patch preview and player accent share the
+  policy. Native 5.3.3 overlay adds five verified gradientShade2–6 resources
+  (original alpha stops preserved) to the existing semantic surface/primary
+  map; Stage88 locale/color-resolution validation and safe restart retained.
+- Verified TabLayout selected label/indicator for search, category works and
+  seasons, native player SeekBar progress/thumb, profile/settings backgrounds,
+  existing modern filters/menus, playback gesture, hold speed, and formerly
+  fixed purple speed-ruler fills use the chosen identity. Preserve native
+  callbacks, playback, download status/error colors, artwork quality, cache
+  and server. Do not globally recolor arbitrary drawables, logos, raw white
+  or black, third-party surfaces, subtitle colors or error/warning indicators.
+- Theme preview applies immediately; original APK views require Stage88 task
+  restart/reopen. Wallpaper-derived colors refresh on application of palette.
+  Android 11+ native color overlay has its existing original-color fallback.
+  Full native UI coverage and locale safety need on-device confirmation;
+  no promise that every hardcoded native bitmap or SDK control is themed.
+- Local Java syntax parse and stub JVM tests: preset validation, legacy
+  import, dynamic tone/fallback, light/dark contrast, AMOLED black, existing
+  backup/download preference isolation, resource table generation.
+  These are not a full Android build or a real-device test.

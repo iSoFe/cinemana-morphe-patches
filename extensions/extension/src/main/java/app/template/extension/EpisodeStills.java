@@ -109,7 +109,7 @@ public final class EpisodeStills {
             still.setTag(token);
             if(!same || still.getDrawable()==null) {
                 still.setImageDrawable(null);
-                still.setBackgroundColor(0xFF14242E); // local skeleton, never blocks the card
+                still.setBackgroundColor(Appearance85.color(0xFF14242E,Appearance85.PANEL)); // local skeleton, never blocks the card
                 still.setAlpha(1f);
             }
             final Context app=ctx.getApplicationContext();

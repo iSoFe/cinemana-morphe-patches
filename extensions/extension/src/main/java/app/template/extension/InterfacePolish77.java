@@ -96,6 +96,7 @@ public final class InterfacePolish77 {
                 try{
                     if(!root.isAttachedToWindow()){note("page detached "+shortName);return;}
                     Palette p=new Palette(root);
+                    if(name.equals("com.shabakaty.downloader.yy3"))NativeAccent89.tabs(root);
                     if(sheet){sheet(root,p);return;}
                     if(searchFilter){
                         View filterRoot=id(root,"filter_root_linear_layout")?root:find(root,"filter_root_linear_layout");

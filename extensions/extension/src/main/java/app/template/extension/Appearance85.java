@@ -49,16 +49,31 @@ public final class Appearance85 {
         }catch(Throwable e){CrashLog.note("Stage88 context fallback "+e.getClass().getSimpleName());return base;}
     }
     static int get(Option o){Context c=app;return c==null?o.defaultValue:Preferences84.get(c,o);}
-    static int color(int original,int role){
-        int mode=get(Option.THEME),saved=get(Option.ACCENT);
-        int base=preview(mode,original,role);
-        if(role==SELECTED&&saved>=0)return Theme87.mix(base,Theme87.accent(mode,saved,original),.35f);
-        return base;
+    static boolean identityActive(){return get(Option.ACCENT)!=Identity89.DEFAULT||get(Option.THEME)!=Theme87.ORIGINAL;}
+    static int resolvedAccent(int theme,int stored){
+        return Identity89.resolve(app,stored,Theme87.isLight(app,theme));
     }
-    static int preview(int theme,int original,int role){return Theme87.role(theme,original,role);}
-    static int accent(int original){return Theme87.accent(get(Option.THEME),get(Option.ACCENT),original);}
-    static int playerAccent(int original){int v=get(Option.PLAYER_ACCENT);return v<0?(get(Option.ACCENT)<0?original:0xff000000|get(Option.ACCENT)):0xff000000|v;}
-    static int onAccent(int original,int base){if(get(Option.ACCENT)<0&&get(Option.PLAYER_ACCENT)<0)return original;return Color.luminance(playerAccent(base))>.179?Color.BLACK:Color.WHITE;}
+    static int color(int original,int role){
+        return preview(get(Option.THEME),original,role);
+    }
+    static int preview(int theme,int original,int role){
+        return Theme87.surface(theme,original,role,resolvedAccent(theme,get(Option.ACCENT)));
+    }
+    static int accent(int original){
+        int theme=get(Option.THEME),saved=resolvedAccent(theme,get(Option.ACCENT));
+        int color=Theme87.accent(theme,saved,original);
+        if(saved>=0&&Theme87.resolve(theme)==Theme87.ORIGINAL)
+            color=Theme87.readable(color,Theme87.surface(theme,Theme87.isLight(app,theme)?0xffffffff:0xff13252f,PANEL,saved));
+        return color;
+    }
+    static int playerAccent(int original){
+        int saved=Identity89.resolve(app,get(Option.ACCENT),false);
+        int base=saved<0?Theme87.defaultAccent(get(Option.THEME),0xffc4161c):0xff000000|saved;
+        return Theme87.readable(base,0xff15151c);
+    }
+    static int onAccent(int original,int base){
+        return Identity89.onColor(playerAccent(base));
+    }
     static int scale(int value,Option o){int pct=get(o);return pct==100?value:Math.round(value*pct/100f);}
     static float radius(float value){int pct=get(Option.RADIUS);return pct==100?value:value*pct/100f;}
     static long duration(long millis){int pct=get(Option.ANIMATION);return pct==100?millis:Math.round(millis*pct/100.0);}

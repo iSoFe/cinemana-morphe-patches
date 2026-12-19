@@ -61,6 +61,7 @@ public final class SpeedPanel {
             View found = id == 0 ? null : activity.findViewById(id);
             if (found instanceof ImageView) {
                 final ImageView button = (ImageView) found;
+                NativeAccent89.player(activity);
                 button.setImageDrawable(new SpeedIcon(Color.WHITE));
                 button.setOnClickListener(new View.OnClickListener() {
                     @Override
@@ -437,11 +438,12 @@ public final class SpeedPanel {
             float activeX = padX + usable * fraction;
             float baseY = 24f * d - 4f * d;
             float trackH = 2.5f * d;
+            final int accent=Appearance85.playerAccent(ACCENT);
 
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(0x24FFFFFF);
             canvas.drawRoundRect(padX, baseY - trackH / 2f, padX + usable, baseY + trackH / 2f, trackH / 2f, trackH / 2f, paint);
-            paint.setColor(0xC79D7BFF);
+            paint.setColor(Theme87.withAlpha(accent,0xC7000000));
             canvas.drawRoundRect(padX, baseY - trackH / 2f, Math.max(padX, activeX), baseY + trackH / 2f, trackH / 2f, trackH / 2f, paint);
 
             int minorPerSegment = 3;
@@ -455,7 +457,7 @@ public final class SpeedPanel {
                 int color;
                 if (major && passed) color = 0xEBFFFFFF;
                 else if (major) color = 0x7AFFFFFF;
-                else if (passed) color = 0xA69D7BFF;
+                else if (passed) color = Theme87.withAlpha(accent,0xA6000000);
                 else color = 0x38FFFFFF;
                 paint.setColor(color);
                 paint.setStrokeWidth((major ? 1.5f : 0.9f) * d);
@@ -463,11 +465,11 @@ public final class SpeedPanel {
             }
 
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0x479D7BFF);
+            paint.setColor(Theme87.withAlpha(accent,0x47000000));
             canvas.drawCircle(activeX, baseY - 7f * d, 7f * d, paint);
 
             paint.setStyle(Paint.Style.STROKE);
-            paint.setColor(Appearance85.playerAccent(ACCENT));
+            paint.setColor(accent);
             paint.setStrokeWidth(2.4f * d);
             canvas.drawLine(activeX, baseY - 15f * d, activeX, baseY + 1.5f * d, paint);
             paint.setStyle(Paint.Style.FILL);
@@ -479,7 +481,7 @@ public final class SpeedPanel {
                 float x = padX + usable * (i / (float) segments);
                 boolean selected = i == active;
                 text.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-                text.setColor(selected ? Appearance85.playerAccent(ACCENT) : 0x94FFFFFF);
+                text.setColor(selected ? accent : 0x94FFFFFF);
                 canvas.drawText(formatSpeed(SPEEDS[i]), x, labelY, text);
             }
         }

@@ -10,7 +10,7 @@ final class Restart88 {
     private static final Option[] KEYS={
         Option.THEME,Option.ACCENT,Option.FONT,Option.RADIUS,Option.POSTER,Option.GRID,
         Option.NAV_OPACITY,Option.NAV_SIZE,Option.BANNER,Option.STORY,Option.EPISODE,
-        Option.ANIMATION,Option.FLOATING_NAV,Option.PLAYER_ACCENT,Option.SHOW_QUALITY,
+        Option.ANIMATION,Option.FLOATING_NAV,Option.SHOW_QUALITY,
         Option.SHOW_SUBTITLES,Option.SHOW_SPEED,Option.SHOW_LOCK,Option.MODERN_PLAYER,
         Option.MODERN_QUALITY,Option.LOGO_LANGUAGE,Option.SHOW_BACKDROP,Option.SHOW_LOGO,
         Option.SHOW_STILLS,Option.HOME_CONTINUE

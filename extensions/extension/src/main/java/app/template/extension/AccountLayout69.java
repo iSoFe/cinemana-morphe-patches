@@ -177,7 +177,7 @@ public final class AccountLayout69 {
             // Fresco avatar and original controls; its bounds follow native visibility.
             Drawable old=content.getBackground();
             Drawable panel=new ProfilePanel(avatar,content);
-            if(Appearance85.get(Preferences84.Option.THEME)!=0)old=new android.graphics.drawable.ColorDrawable(Appearance85.color(0xff06151e,Appearance85.BG));
+            if(Appearance85.identityActive())old=new android.graphics.drawable.ColorDrawable(Appearance85.color(0xff06151e,Appearance85.BG));
             background(content,old==null?panel:new LayerDrawable(new Drawable[]{old,panel}));
             geometry(avatar,82,82,32,null,24,null);
             geometry(qr,44,44,8,28,null,null);

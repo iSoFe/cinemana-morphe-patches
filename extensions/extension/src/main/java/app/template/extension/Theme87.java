@@ -32,6 +32,13 @@ final class Theme87 {
         return theme;
     }
     static boolean light(int theme){return resolve(theme)==LIGHT;}
+    static boolean isLight(Context c,int theme){
+        if(resolve(theme)!=ORIGINAL)return light(theme);
+        return c!=null&&(c.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_NO;
+    }
+    static int surface(int theme,int fallback,int role,int saved){
+        return Identity89.surface(role(theme,fallback,role),role,saved,resolve(theme)==AMOLED);
+    }
     static int role(int theme,int fallback,int role){
         int n=resolve(theme);
         return n>0&&n<PALETTES.length&&role>=0&&role<PALETTES[n].length?PALETTES[n][role]:fallback;
@@ -63,7 +70,7 @@ final class Theme87 {
         if(saved<0)return defaultAccent(theme,fallback);
         int value=0xff000000|saved;
         if(resolve(theme)==ORIGINAL)return value;
-        return readable(value,role(theme,0xff13252f,Appearance85.PANEL));
+        return readable(value,surface(theme,0xff13252f,Appearance85.PANEL,saved));
     }
     static String status(){return state;}
     static void apply(Context c){
@@ -99,28 +106,43 @@ final class Theme87 {
         }
         static void apply(Context c)throws Exception{
             Resources r=c.getResources();String pkg=c.getPackageName();
-            int theme=resolve(Preferences84.get(c,Option.THEME)),saved=Preferences84.get(c,Option.ACCENT);
-            if(theme==failedTheme&&saved==failedAccent)return;
-            if(provider!=null&&theme==lastTheme&&saved==lastAccent){
+            int theme=resolve(Preferences84.get(c,Option.THEME)),stored=Preferences84.get(c,Option.ACCENT);
+            boolean day=isLight(c,theme);
+            int saved=Identity89.resolve(c,stored,day);
+            // Different original-mode palettes are keyed separately even if the
+            // same user swatch persists across a native day/night change.
+            int key=theme==ORIGINAL&&day?6:theme;
+            if(key==failedTheme&&saved==failedAccent)return;
+            if(provider!=null&&key==lastTheme&&saved==lastAccent){
                 attach(r);
-                if(!matches(r,active)){clear();failedTheme=theme;failedAccent=saved;throw new IllegalStateException("color resolution");}
+                if(!matches(r,active)){clear();failedTheme=key;failedAccent=saved;throw new IllegalStateException("color resolution");}
                 return;
             }
-            if(theme==ORIGINAL&&saved<0){if(provider!=null)clear();lastTheme=theme;lastAccent=saved;failedTheme=-1;state="original";return;}
+            if(theme==ORIGINAL&&saved<0){if(provider!=null)clear();lastTheme=key;lastAccent=saved;failedTheme=-1;state="original";return;}
             Map<Integer,ThemeTable87.Entry> map=new TreeMap<>();
-            if(theme!=ORIGINAL){
-                int bg=role(theme,0,Appearance85.BG),panel=role(theme,0,Appearance85.PANEL),ink=role(theme,0,Appearance85.INK),
-                    muted=role(theme,0,Appearance85.MUTED),line=role(theme,0,Appearance85.LINE),chip=role(theme,0,Appearance85.CHIP);
+            if(theme!=ORIGINAL||saved>=0){
+                int bg=surface(theme,day?0xffeff3f6:0xff051520,Appearance85.BG,saved),
+                    panel=surface(theme,day?0xffffffff:0xff13252f,Appearance85.PANEL,saved),
+                    ink=role(theme,day?0xff030f17:0xffffffff,Appearance85.INK),
+                    muted=role(theme,day?0xff647783:0xff9aadb9,Appearance85.MUTED),
+                    line=surface(theme,day?0xffdce3e8:0xff243640,Appearance85.LINE,saved),
+                    chip=surface(theme,day?0xffeef2f5:0xff081f2f,Appearance85.CHIP,saved);
                 put(r,pkg,map,"colorPrimaryDark",bg);put(r,pkg,map,"colorPrimary",panel);
                 put(r,pkg,map,"backgroundTint",bg);put(r,pkg,map,"cardBackgroundColor",panel);
                 put(r,pkg,map,"primaryTextColor",ink);put(r,pkg,map,"secondaryTextColor",muted);
                 put(r,pkg,map,"grayContrast",line);put(r,pkg,map,"tabsBackground",chip);
                 put(r,pkg,map,"bigStone",panel);
                 put(r,pkg,map,"colorPrimaryTransparent",withAlpha(panel,0x33000000));
-                // Deliberately untouched: raw white/black, contrast-on-artwork, gradients,
+                // These are verified Cinemana background gradients, not image files.
+                int[] opacity={0x22,0x77,0xcc,0xee,0xff};
+                for(int i=0;i<opacity.length;i++)
+                    put(r,pkg,map,"gradientShade"+(i+2),withAlpha(bg,opacity[i]<<24));
+                // Deliberately untouched: raw white/black, contrast-on-artwork, third-party surfaces,
                 // error/warning colors, cast/player/video and subtitle-specific resources.
             }
             int base=defaultAccent(theme,0xffc4161c),color=accent(theme,saved,base);
+            if(saved>=0&&theme==ORIGINAL)
+                color=readable(color,surface(theme,day?0xffffffff:0xff13252f,Appearance85.PANEL,saved));
             put(r,pkg,map,"colorAccent",color);put(r,pkg,map,"colorAccentAlt",color);
             File f=File.createTempFile("theme87_",".arsc",c.getCacheDir());
             android.content.res.loader.ResourcesProvider next=null;
@@ -136,12 +158,12 @@ final class Theme87 {
                 if(prior!=null)try{prior.close();}catch(Throwable ignored){}
                 attach(r);
                 if(!matches(r,map))throw new IllegalStateException("color override mismatch");
-                active=map;lastTheme=theme;lastAccent=saved;failedTheme=-1;
+                active=map;lastTheme=key;lastAccent=saved;failedTheme=-1;
                 state="native "+map.size()+" colors";CrashLog.note("Theme87 "+state);
             }catch(Throwable e){
                 clear();
                 if(next!=null)try{next.close();}catch(Throwable ignored){}
-                failedTheme=theme;failedAccent=saved;
+                failedTheme=key;failedAccent=saved;
                 throw new IllegalStateException("resource fallback",e);
             }finally{f.delete();}
         }
@@ -154,8 +176,10 @@ final class Theme87 {
             if(!attached.containsKey(r)){r.addLoaders(loader);attached.put(r,Boolean.TRUE);}
         }
         private static void rejectLocale(Context c){
-            failedTheme=resolve(Preferences84.get(c,Option.THEME));
-            failedAccent=Preferences84.get(c,Option.ACCENT);
+            int theme=resolve(Preferences84.get(c,Option.THEME));
+            boolean day=isLight(c,theme);
+            failedTheme=theme==ORIGINAL&&day?6:theme;
+            failedAccent=Identity89.resolve(c,Preferences84.get(c,Option.ACCENT),day);
             clear();
         }
         private static void clear(){

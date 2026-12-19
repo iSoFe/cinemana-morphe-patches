@@ -253,7 +253,7 @@ public final class HoldSpeed {
 
         ForwardIcon(Context context) {
             super(context);
-            paint.setColor(ACCENT);
+            paint.setColor(Appearance85.playerAccent(ACCENT));
             paint.setStyle(Paint.Style.FILL);
         }
 

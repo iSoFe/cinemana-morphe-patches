@@ -57,7 +57,7 @@ public final class FloatingNavigation {
     }
 
     private static void tintSelection(View decor){
-        if(Appearance85.get(Preferences84.Option.ACCENT)<0)return;
+        if(!Appearance85.identityActive())return;
         View nav=named(decor,"home_bottom_nav");if(nav==null)return;
         try{
             int background=Appearance85.color(0xff192a35,Appearance85.PANEL);

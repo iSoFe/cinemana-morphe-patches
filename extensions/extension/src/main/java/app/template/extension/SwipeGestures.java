@@ -311,7 +311,7 @@ public final class SwipeGestures {
         BarView(Context context) {
             super(context);
             track.setColor(0x33FFFFFF);
-            fill.setColor(ACCENT);
+            fill.setColor(Appearance85.playerAccent(ACCENT));
         }
 
         void set(float fraction, int color) {

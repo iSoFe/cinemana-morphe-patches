@@ -103,31 +103,6 @@ final class UnifiedSettings84 {
             .setSingleChoiceItems(labels,selected,(d,which)->{try{Preferences84.put(c,o,values[which]);d.dismiss();refresh.run();}catch(Throwable e){CrashLog.note("Settings84 choice: "+e.getClass().getSimpleName());}})
             .setNegativeButton(arabic(c)?"إلغاء":"Cancel",null).show());
     }
-    private static void colorRow(LinearLayout g,Context c,Palette p,String title,Option option,Runnable refresh){
-        boolean ar=arabic(c);int current=Preferences84.get(c,option);
-        String label=current<0?(ar?"افتراضي":"Default"):String.format(java.util.Locale.ROOT,"#%06X",current);
-        row(g,c,p,title,label,()->{
-            LinearLayout content=column(c);content.setPadding(dp(c,20),dp(c,12),dp(c,20),dp(c,12));
-            android.widget.EditText input=new android.widget.EditText(c);input.setSingleLine(true);input.setHint("#82C8F2");input.setTextColor(p.ink);input.setHintTextColor(p.muted);input.setBackgroundTintList(ColorStateList.valueOf(p.accent));
-            input.setText(current<0?String.format(java.util.Locale.ROOT,"#%06X", (option==Option.PLAYER_ACCENT?0xff82c8f2:p.accent)&0xffffff):label);content.addView(input);
-            TextView preview=text(c,ar?"معاينة اللون":"Color preview",16,p.ink);
-            preview.setGravity(Gravity.CENTER);preview.setMinimumHeight(dp(c,64));preview.setPadding(dp(c,12),dp(c,12),dp(c,12),dp(c,12));content.addView(preview);
-            Runnable update=()->{try{int color=parseColor(input.getText().toString());preview.setBackground(shape(c,0xff000000|color,12));preview.setTextColor(Color.luminance(0xff000000|color)>.179?Color.BLACK:Color.WHITE);}catch(IllegalArgumentException ignored){}};
-            input.addTextChangedListener(new android.text.TextWatcher(){
-                public void beforeTextChanged(CharSequence s,int start,int count,int after){}
-                public void onTextChanged(CharSequence s,int start,int before,int count){update.run();}
-                public void afterTextChanged(android.text.Editable e){}
-            });update.run();
-            SettingsDialog88 dialog=new SettingsDialog88.Builder(c).setTitle(title).setView(content)
-                .setPositiveButton(ar?"حفظ":"Save",null)
-                .setNeutralButton(ar?"افتراضي":"Default",(dd,w)->{Preferences84.put(c,option,-1);refresh.run();})
-                .setNegativeButton(ar?"إلغاء":"Cancel",null).create();
-            dialog.show();dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
-                try{Preferences84.put(c,option,parseColor(input.getText().toString()));dialog.dismiss();refresh.run();}
-                catch(IllegalArgumentException e){input.setError(ar?"اكتب ست خانات HEX":"Enter six HEX digits");}
-            });
-        });
-    }
     private static void tintSwitch(Switch sw,Palette p){
         sw.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{p.accent,p.muted}));
         sw.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{Theme87.withAlpha(p.accent,0x66000000),p.line}));
@@ -145,21 +120,27 @@ final class UnifiedSettings84 {
         });
         g.addView(body);if(memory.contains(label)){build.build(body);body.setVisibility(View.VISIBLE);}
     }
-    private static final int[] SWATCHES={-1,0xE53935,0x4C9BFF,0x9D7BFF,0x26A69A,0xFFA726,0xEC407A,0x26C6DA,0xA0ABB8};
-    private static void swatches(LinearLayout parent,Context c,Palette p,Option option,Runnable refresh){
-        int selected=Preferences84.get(c,option);
+    private static final int[] SWATCHES=Identity89.COLORS;
+    private static void swatches(LinearLayout parent,Context c,Palette p,Runnable refresh){
+        int selected=Preferences84.get(c,Option.ACCENT);
         LinearLayout rows=column(c);rows.setPadding(dp(c,10),dp(c,10),dp(c,10),dp(c,8));parent.addView(rows);
-        boolean ar=arabic(c);int perRow=c.getResources().getConfiguration().screenWidthDp>=760?9:5;
+        boolean ar=arabic(c);int perRow=c.getResources().getConfiguration().screenWidthDp>=760?8:4;
+        String[] names=ar?new String[]{"الأصلي","بنفسجي","أحمر","أزرق","أخضر مزرق","ذهبي","وردي","سماوي"}:
+            new String[]{"Original","Purple","Red","Blue","Teal","Gold","Pink","Cyan"};
+        String current=selected==Identity89.DYNAMIC?"Material You":names[0];
+        for(int i=0;i<SWATCHES.length;i++)if(SWATCHES[i]==selected)current=names[i];
+        TextView selectedLabel=text(c,current,15,p.accent);selectedLabel.setGravity(Gravity.CENTER);
+        rows.addView(selectedLabel,new LinearLayout.LayoutParams(-1,-2));
         for(int i=0;i<SWATCHES.length;i+=perRow){
             LinearLayout row=new LinearLayout(c);row.setGravity(Gravity.CENTER);rows.addView(row);
             for(int j=i;j<Math.min(i+perRow,SWATCHES.length);j++){
-                final int value=SWATCHES[j];int color=value<0?(option==Option.PLAYER_ACCENT?0xff82c8f2:Theme87.defaultAccent(Preferences84.get(c,Option.THEME),0xff82c8f2)):0xff000000|value;
+                final int value=SWATCHES[j];int color=value<0?Theme87.defaultAccent(Preferences84.get(c,Option.THEME),0xffc4161c):0xff000000|value;
                 TextView dot=text(c,value==selected?"✓":value<0?"↺":"",20,Color.luminance(color)>.179?Color.BLACK:Color.WHITE);
                 dot.setGravity(Gravity.CENTER);GradientDrawable d=new GradientDrawable();d.setShape(GradientDrawable.OVAL);d.setColor(color);
                 d.setStroke(dp(c,value==selected?3:1),value==selected?p.ink:p.line);dot.setBackground(d);
-                dot.setContentDescription(value<0?(ar?"اللون الافتراضي":"Default color"):String.format(java.util.Locale.ROOT,"#%06X",value));
+                dot.setContentDescription(names[j]);
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(c,40),dp(c,40));lp.setMargins(dp(c,4),dp(c,6),dp(c,4),dp(c,6));row.addView(dot,lp);
-                dot.setOnClickListener(v->{Preferences84.put(c,option,value);refresh.run();});
+                dot.setOnClickListener(v->{Preferences84.put(c,Option.ACCENT,value);refresh.run();});
             }
         }
     }
@@ -188,7 +169,7 @@ final class UnifiedSettings84 {
     private static LinearLayout themeMini(Context c,int mode){
         int bg=Appearance85.preview(mode,0xff06151e,Appearance85.BG),panel=Appearance85.preview(mode,0xff13252f,Appearance85.PANEL),
             ink=Appearance85.preview(mode,0xffeef2f5,Appearance85.INK),line=Appearance85.preview(mode,0xff243640,Appearance85.LINE);
-        int accent=Theme87.accent(mode,Preferences84.get(c,Option.ACCENT),0xff82c8f2);
+        int accent=Theme87.accent(mode,Identity89.resolve(c,Preferences84.get(c,Option.ACCENT),Theme87.isLight(c,mode)),0xff82c8f2);
         LinearLayout l=column(c);l.setPadding(dp(c,8),dp(c,8),dp(c,8),dp(c,8));l.setBackground(shape(c,bg,10));
         View h=new View(c);h.setBackground(shape(c,ink,4));l.addView(h,new LinearLayout.LayoutParams(dp(c,36),dp(c,5)));
         LinearLayout box=new LinearLayout(c);box.setGravity(Gravity.CENTER_VERTICAL);box.setPadding(dp(c,6),0,dp(c,6),0);box.setBackground(shape(c,panel,6));
@@ -197,7 +178,6 @@ final class UnifiedSettings84 {
         View text=new View(c);text.setBackground(shape(c,ink,3));LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,dp(c,4),1);tp.setMarginStart(dp(c,6));box.addView(text,tp);
         View nav=new View(c);nav.setBackground(shape(c,line,8));LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(c,12));np.topMargin=dp(c,8);l.addView(nav,np);return l;
     }
-    private static int parseColor(String s){String v=s.trim();if(v.startsWith("#"))v=v.substring(1);if(!v.matches("[0-9a-fA-F]{6}"))throw new IllegalArgumentException();return Integer.parseInt(v,16);}
     private static void heading(LinearLayout parent,Context c,Palette p,String s){
         TextView t=text(c,s,13,p.muted);t.setPaddingRelative(dp(c,8),dp(c,14),dp(c,8),dp(c,7));parent.addView(t);
     }
@@ -237,7 +217,7 @@ final class UnifiedSettings84 {
     }
     private static final Option[][] RESET86={
         {Option.THEME,Option.ACCENT,Option.FONT,Option.RADIUS,Option.POSTER,Option.GRID,Option.NAV_OPACITY,Option.NAV_SIZE,Option.BANNER,Option.STORY,Option.EPISODE,Option.ANIMATION,Option.FLOATING_NAV},
-        {Option.VOLUME,Option.BRIGHTNESS,Option.BOOST,Option.AUTO_BRIGHTNESS,Option.VOLUME_SENSITIVITY,Option.BRIGHTNESS_SENSITIVITY,Option.EDGE,Option.HOLD,Option.HOLD_ENABLED,Option.SWAP_SIDES,Option.PLAYER_ACCENT,Option.SHOW_QUALITY,Option.SHOW_SUBTITLES,Option.SHOW_SPEED,Option.SHOW_LOCK,Option.MODERN_PLAYER,Option.MODERN_QUALITY},
+        {Option.VOLUME,Option.BRIGHTNESS,Option.BOOST,Option.AUTO_BRIGHTNESS,Option.VOLUME_SENSITIVITY,Option.BRIGHTNESS_SENSITIVITY,Option.EDGE,Option.HOLD,Option.HOLD_ENABLED,Option.SWAP_SIDES,Option.SHOW_QUALITY,Option.SHOW_SUBTITLES,Option.SHOW_SPEED,Option.SHOW_LOCK,Option.MODERN_PLAYER,Option.MODERN_QUALITY},
         {Option.SEASON_QUALITY,Option.DOWNLOAD_QUALITY,Option.REMEMBER_DOWNLOAD,Option.LAST_DOWNLOAD},
         {Option.LOGO_LANGUAGE,Option.HOME_CONTINUE,Option.SHOW_BACKDROP,Option.SHOW_LOGO,Option.SHOW_STILLS}
     };
@@ -370,9 +350,15 @@ final class UnifiedSettings84 {
             heading(detail,c,p,ar?"الثيم":"Theme");
             detail.addView(themeTiles(c,p,ar,refresh));
             heading(detail,c,p,ar?"لون التمييز":"Accent color");g=group(c,p);detail.addView(g);
-            swatches(g,c,p,Option.ACCENT,refresh);
-            colorRow(g,c,p,ar?"لون مخصص (HEX)":"Custom color (HEX)",Option.ACCENT,refresh);
-            heading(detail,c,p,ar?"تتحدث المعاينة فوراً. طبّق التغييرات بإعادة تشغيل الواجهة. لون التمييز للأزرار والعناصر المحددة، وليس خلفية التطبيق. الثيم الأصلي يتبع المظهر العام.":"Preview updates immediately. Restart the interface to apply changes. Accent colors highlights and controls, not the background. Original follows General.");
+            swatches(g,c,p,refresh);
+            if(android.os.Build.VERSION.SDK_INT>=31){
+                divider(g,c,p);
+                row(g,c,p,"Material You",Preferences84.get(c,Option.ACCENT)==Identity89.DYNAMIC?(ar?"مفعّل":"On"):(ar?"غير مفعّل":"Off"),()->{
+                    Preferences84.put(c,Option.ACCENT,Preferences84.get(c,Option.ACCENT)==Identity89.DYNAMIC?Identity89.DEFAULT:Identity89.DYNAMIC);
+                    refresh.run();
+                });
+            }
+            heading(detail,c,p,ar?"معاينة فورية للهوية اللونية. تطبق الألوان في المشغل وبقية الواجهة بعد إعادة فتحها. Material You يتبع ألوان خلفية النظام (Android 12+).":"Preview the shared app and player palette. Restart the interface to apply it. Material You follows system wallpaper colors (Android 12+).");
             if(android.os.Build.VERSION.SDK_INT<30)heading(detail,c,p,ar?"تلوين موارد التطبيق الأصلية يحتاج Android 11 أو أحدث.":"Native resource colors require Android 11 or newer.");
             else if(Theme87.status().startsWith("fallback"))heading(detail,c,p,ar?"تعذر تلوين موارد التطبيق على هذا الجهاز. تبقى الألوان الأصلية متاحة؛ راجع سجل التشخيص.":"Native resource override unavailable; original colors remain available. See diagnostics.");
         }else if(section==5){
@@ -390,8 +376,8 @@ final class UnifiedSettings84 {
             choice(g,c,p,ar?"حركات الواجهات المعدلة":"Custom animations",Option.ANIMATION,new int[]{100,70,0},ar?new String[]{"عادية","سريعة","تقليل الحركة"}:new String[]{"Normal","Fast","Reduced motion"},refresh);
             heading(detail,c,p,ar?"100% يعني الحجم الحالي حسب خط النظام، ولا يعدل إعدادات النظام. استخدم زر إعادة التشغيل بعد التغيير.":"100% follows the current system font without changing it. Use Restart after changes.");
         }else if(section==6){
+            heading(detail,c,p,ar?"ألوان المشغل تتبع هوية التطبيق.":"Player colors follow the app identity.");
             detail.addView(g);
-            swatches(g,c,p,Option.PLAYER_ACCENT,refresh);colorRow(g,c,p,ar?"لون المشغل المخصص":"Custom player accent",Option.PLAYER_ACCENT,refresh);divider(g,c,p);
             toggle(g,c,p,ar?"زر الجودة الإضافي":"Quality shortcut",Option.SHOW_QUALITY,refresh);divider(g,c,p);
             toggle(g,c,p,ar?"زر الترجمة الإضافي":"Subtitle shortcut",Option.SHOW_SUBTITLES,refresh);divider(g,c,p);
             toggle(g,c,p,ar?"زر السرعة الإضافي":"Speed shortcut",Option.SHOW_SPEED,refresh);divider(g,c,p);

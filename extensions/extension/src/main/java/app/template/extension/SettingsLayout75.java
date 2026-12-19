@@ -123,7 +123,7 @@ public final class SettingsLayout75 {
     private static void list(View root,Palette p,Tx tx)throws Exception{
         String[] ids={"settings_general_item","settings_filter_item","settings_subtitles_item"};View[] rows=new View[3];
         for(int i=0;i<3;i++)rows[i]=need(root,ids[i]);ViewGroup content=parent(rows[0]);same(content,rows);
-        if(Appearance85.get(Preferences84.Option.THEME)!=0)tx.bg(root,new android.graphics.drawable.ColorDrawable(Appearance85.color(0xff06151e,Appearance85.BG)));
+        if(Appearance85.identityActive())tx.bg(root,new android.graphics.drawable.ColorDrawable(Appearance85.color(0xff06151e,Appearance85.BG)));
         for(int i=0;i<3;i++){
             ViewGroup card=(ViewGroup)rows[i];if(card.getChildCount()!=1)throw new IllegalStateException("card");
             ViewGroup inside=(ViewGroup)card.getChildAt(0);if(inside.getChildCount()!=2)throw new IllegalStateException("row");

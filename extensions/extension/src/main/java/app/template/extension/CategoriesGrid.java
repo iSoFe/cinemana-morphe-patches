@@ -56,6 +56,9 @@ public final class CategoriesGrid {
     public static void markWorks(Object fragment) {
         try {
             if (fragment == null || !fragment.getClass().getName().equals("com.shabakaty.downloader.ux")) return;
+            try{Object page=fragment.getClass().getMethod("getView").invoke(fragment);
+                if(page instanceof View)NativeAccent89.tabs((View)page);
+            }catch(Throwable ignored){}
             Object binding = readField(fragment,"t");
             Object list = readField(readField(binding,"M"),"N");
             if (list instanceof ViewGroup) markWorksList((ViewGroup)list);

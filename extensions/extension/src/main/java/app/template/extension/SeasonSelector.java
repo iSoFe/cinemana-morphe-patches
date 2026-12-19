@@ -37,6 +37,7 @@ public final class SeasonSelector {
             Object anchor = field(binding, "M");
             if (!(anchor instanceof View)) return;
             final View tabs = (View) anchor;
+            NativeAccent89.tabs(tabs);
             Configuration c = tabs.getResources().getConfiguration();
             if (c.smallestScreenWidthDp < 600 || c.orientation != Configuration.ORIENTATION_LANDSCAPE) return;
             tabs.post(new Runnable() {
