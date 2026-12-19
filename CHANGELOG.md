@@ -1,3 +1,9 @@
+## [1.55.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.5...v1.55.0) (2026-12-19)
+
+### ✨ New Features
+
+* **ui:** refine episode and continue watching cards (stage 97) ([a08e100](https://github.com/iSoFe/cinemana-morphe-patches/commit/a08e100bda5d87ee250a72a7960b84c2b99fb0bc))
+
 ## [1.54.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.4...v1.54.5) (2026-12-19)
 
 ### 🐛 Bug Fixes
