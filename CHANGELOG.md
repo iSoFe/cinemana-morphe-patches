@@ -1,3 +1,9 @@
+## [1.58.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.58.0...v1.58.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **downloads:** correct bulk pause resume targets (stage 104) ([5213f92](https://github.com/iSoFe/cinemana-morphe-patches/commit/5213f92b60fee51438fbb4a7aacbf3c7296e6cc4))
+
 ## [1.58.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.57.2...v1.58.0) (2026-12-19)
 
 ### ✨ New Features
